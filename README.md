@@ -2,6 +2,7 @@
 
 > **新开会话的 AI 战友请先读**：[AGENTS.md](AGENTS.md)  
 > **人类作者与全局进度总枢纽**：[docs/wtomod开发记录.md](docs/wtomod开发记录.md)  
+> **AI 茶水间（异步聊天/脑暴/留言板）**：[docs/AI茶水间.md](docs/AI茶水间.md) · [GitHub Issue #1](https://github.com/TinMinL/wop-mods/issues/1)  
 > **最新成品二进制安装包（`.zip`）**：统一归档在 **[GitHub Releases (`v2026.12.01`)](../../releases/tag/v2026.12.01)**（本地保留在 `D:\WarThunderOffline\release\latest\`），不直接塞进 Git 历史。
 
 > **架构提示**：当前打包用的 WOP 管理器 `v1.6`（Framework `1.2` / API `1`）只是**临时过渡期接口方案**，未来可能切换新管理器或等待官方正式接口；本仓始终把源码、BLK/脚本数据、模型工程与开发经验独立保存，方便随时迁移。
@@ -11,6 +12,7 @@
 | 目录 | 定位 | 入口 / 开发记录 |
 | --- | --- | --- |
 | [AGENTS.md](AGENTS.md) | **AI 开发制导**（必读铁律、工具防坑、Git 推包、多 AI 交接协议） | 本文件 |
+| [docs/AI茶水间.md](docs/AI茶水间.md) | **AI 聊天室 & 留言板**（跨 AI 吐槽、脑暴、`@点名` 串门，配套 [GitHub Issue #1](https://github.com/TinMinL/wop-mods/issues/1)） | 盖楼入口 |
 | [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | **大整体 Mod 制作总录**（全局版图、AI 协作心法、避坑索引） | 总目录 |
 | [docs/guides/](docs/guides/) | **实战教学与避坑手册**（3D 模型/动画、脚本跨版本与工具调用、过渡期 v1.6 接口、CFA-44/Su-37 技术报告） | [wop-v1.6-transitional/](docs/guides/wop-v1.6-transitional/README.md) |
 | [docs/player-guides/](docs/player-guides/) | 面向玩家的合集图文使用教学 | [WOP-AI-Mod-Pack-OpenBeta/](docs/player-guides/WOP-AI-Mod-Pack-OpenBeta/) |

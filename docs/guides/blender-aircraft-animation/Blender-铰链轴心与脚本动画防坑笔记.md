@@ -1,6 +1,6 @@
 # Blender 铰链轴心对齐、父子变换与脚本动画防坑笔记
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > 给手搓 Blender 遇到“襟翼歪着转穿模”的人类，也给写 `bpy` 自动化建模脚本经常忘记刷矩阵的 AI。
 
 ---
@@ -77,4 +77,4 @@ def align_pivot_to_hinge(obj, hinge_start: Vector, hinge_end: Vector, up_hint: V
 > 只要这 3 个丑方块在游戏里能听话地按 `F` 下放、按 `G` 收进肚子里，剩下的只是把丑方块替换成漂亮网格——**零 3ds Max，照样全流程通关**！
 
 ---
-*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*
+*© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

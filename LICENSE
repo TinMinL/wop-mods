@@ -1,16 +1,37 @@
-# License & Authorship Declaration / 全仓统一授权协议（CC BY-NC-SA 4.0）
+# TinMinL Non-Commercial Copyleft License v1.0
+# TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0
 
 Copyright (c) 2026 TinMinL (https://github.com/TinMinL/wop-mods)  
-All rights reserved except as expressly licensed below.
+All rights reserved except as expressly granted below. / 除本许可证明确授予的权限外，作者保留全部权利。
 
-## 1. Unified License for All Original Content（全仓原创内容统一授权）
-All original materials authored by **TinMinL** in this repository — including documentation, tutorials, dev logs, artwork, Python/PowerShell/daScript/Quirrel source code, build scripts, configuration generators, and `.blend` model projects — are uniformly licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)**.
+---
 
-- **Canonical License Text**: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
-- **中文核心约束（同时覆盖文档与全部自研源码/工程）**：
-  - **必须署名（BY）**：任何转载、引用、整理、二次开发或打包分发，均须明显保留原作者 **TinMinL** 与原仓库链接 `https://github.com/TinMinL/wop-mods`。
-  - **严禁商用（NC）**：严禁将本仓任何文档、源码、编译打包产物或配图用于闲鱼、淘宝、拼多多、付费群、付费网盘等任何商业售卖或变相收费变现。
-  - **相同方式共享 / 严禁闭源（SA）**：基于本仓源码或文档的任何修改、改编、二次打包与再分发，**必须继续以 CC BY-NC-SA 4.0 相同协议公开分享全部修改内容及对应源码**，严禁改完后闭源分发或剥离原始版权标识。
+## 第一条 适用范围 / Scope
+本许可证适用于本仓库中由 **TinMinL** 原创编写的全部内容，包括但不限于：源代码、构建与校验脚本（Python / PowerShell / daScript / Quirrel 等）、配置文件、Blender 模型工程（`.blend`）、开发记录、实战教学文档与原创配图（下称“**本作品**”）。  
+第三方参考文档、外部模型及上游游戏/引擎资产不受本许可证授权约束，详见 [NOTICE.md](NOTICE.md)。
 
-## 2. Third-Party Exclusions（第三方内容排除说明）
-Third-party reference manuals, community handoff notes, and upstream game/engine identifiers included or referenced for compatibility/interoperability retain their respective original authors' copyrights and are **excluded** from TinMinL's license grant above. See [NOTICE.md](NOTICE.md) for full details and removal contact.
+## 第二条 授权条件（必须同时全部满足）/ Conditions
+
+在**同时完全满足**以下全部条件的前提下，个人可免费查阅、学习、运行、修改与再分发本作品或基于本作品生成的衍生作品（包括二改模组包、修改后的脚本、整合包、改编或翻译教程等）：
+
+1. **强制署名（Attribution）**  
+   必须在所有副本、衍生作品、打包产物的 `README` / 说明页以及引用文档中，清晰保留原作者 **`TinMinL`**、原始仓库链接 **`https://github.com/TinMinL/wop-mods`** 及本 `LICENSE` 文件全文，不得删除、隐藏或替换原始署名与页眉页脚标识（包括将教程喂给 AI 二次整理、摘要或重写后发布）。
+
+2. **严禁任何商业用途（Non-Commercial）**  
+   **严格禁止**将本作品或其任何衍生作品（含编译/打包后的 `.zip` 模组包、教程合集、配图）用于任何直接或间接的商业用途，包括但不限于：在闲鱼、淘宝、拼多多、小红书、B站充电/付费专栏、爱发电、付费网盘、付费 QQ/微信群等任何渠道售卖、捆绑收费、有偿代装或引流变现。
+
+3. **强传染开源与严禁闭源（Strong Copyleft / Share-Alike）**  
+   只要你对本作品进行了任何修改、整合、二次开发、编译打包，并向任何第三方提供或公开分发该衍生作品（哪怕免费分发）：
+   - **必须同协议开源全部衍生代码与工程**：你**必须**同步、免费、无门槛地以**本许可证（或条款完全等价、同样具备「强制署名 + 严禁商业 + 强传染开源」约束的许可证）**公开提供你修改和新增的**全部完整源代码、脚本、配置、模型工程与文档**，不得加密、混淆或仅发布编译后的二进制 `.zip` 成品包；
+   - **严禁降级与闭源**：不得将本作品或其衍生作品改用 MIT / BSD / 商业专有协议等允许闭源或商用的条款重新发布，也不得对衍生作品附加任何限制他人继续查阅源码与同协议分享的技术锁或额外条款。
+
+4. **仅限单机离线学习与违规自动终止（Offline Study & Termination）**  
+   - 本作品仅限 **War Thunder Offline（WOP 单机离线环境）** 个人技术研究与学习交流使用，**严禁用于 War Thunder 官方联机服务器**。
+   - **一旦违反上述任何一条款，本许可证授予你的全部使用、修改与分发权限立即自动终止**；作者保留在相关平台发起版权投诉、下架侵权内容及追究法律责任的权利。
+
+## 第三条 免责声明 / Disclaimer (AS-IS)
+本作品按“现状（AS-IS）”提供，不附带任何明示或暗示的适用性或无缺陷保证。使用前请自行备份游戏客户端与存档；因使用、修改或部署本作品导致的任何直接或间接损失，由使用者自行承担。
+
+---
+
+*English Summary*: You may inspect, study, modify, and redistribute original materials by **TinMinL** in this repository **strictly for non-commercial, offline-only personal use**, PROVIDED THAT: (1) you retain clear attribution to **TinMinL**, `https://github.com/TinMinL/wop-mods`, and this `LICENSE`; (2) you never sell or monetize the work or derivatives; and (3) **Strong Copyleft** — any distributed modification or derivative package MUST disclose its complete, un-obfuscated source/project files for free under these exact same Attribution + Non-Commercial + Strong-Copyleft terms (no closed-source redistribution). Any violation automatically terminates all granted rights.

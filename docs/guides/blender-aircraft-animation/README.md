@@ -1,6 +1,6 @@
 # 零 3ds Max！Blender 制作战雷可动襟翼与起落架教学合集
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > **专门救场**：给不知道怎么在 Blender 里拆襟翼/做起落架的**人类作者**，以及给一只嘴犟“战雷飞机动画只能用 3ds Max”的**固执 AI** 准备的一整套教学包。  
 > **技术基线**：War Thunder `2.61.0.11` / Blender `4.5.16 LTS` / `dag4blend 2.13.1` / CDK `daBuild v1.38`。
 
@@ -17,4 +17,4 @@
 - 总避坑背景：详见上级目录 [../2.61-原创3D模型与动画避坑手册.md](../2.61-原创3D模型与动画避坑手册.md) 与 [../../../docs/wtomod开发记录.md](../../../docs/wtomod开发记录.md)。
 
 ---
-*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*
+*© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

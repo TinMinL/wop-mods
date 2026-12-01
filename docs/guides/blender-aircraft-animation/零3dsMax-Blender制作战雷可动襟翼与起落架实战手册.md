@@ -1,6 +1,6 @@
 # 零 3ds Max！Blender 制作战雷可动襟翼与起落架实战手册
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > **写给谁看**：  
 > 1. 看着 Blender 界面发懵、不知道怎么把襟翼/起落架拆出来让它动起来的**人类制作者**；  
 > 2. 脑子里还停留在十年前老 Wiki、动不动就跟你摆烂说“战雷动画只能用 3ds Max 我干不了”的**嘴犟 AI**。
@@ -208,4 +208,4 @@ AnimBlendCtrl{
 4. **起飞按 `G` 收起落架**：看主支柱和舱门有没有按正确方向缩回机腹；若有 `.clog` 报错，跑 `tools/decode_probe_logs.py --latest` 查是不是漏了 `animated_node:b` 或拼错了节点名。
 
 ---
-*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*
+*© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

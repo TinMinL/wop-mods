@@ -1,6 +1,6 @@
 # WT CDK 飞机节点命名与父子层级规范
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > 对照来源：War Thunder CDK 官方飞机模型规范、本地 CDK `sample_i_185` / `_aircraft_animtree.blk`、真机 `2.61.0.11` 二进制实查，以及 `mods/su47-original/stage-b-v4-su47` 实机验证层级。
 
 ---
@@ -74,4 +74,4 @@ fuse                          (唯一外观主根)
 | 机库黑屏 `globtm_psf variable to nan` + 3 秒 `REASON_DROWN` | `_Clip*Gear` 的 `obj.location` 全在 `(0,0,0)` 导致接地法线除零变 `NaN` | 把局部几何归零，用 `obj.location` 摆坐标，导出前调 `view_layer.update()` |
 
 ---
-*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*
+*© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

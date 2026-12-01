@@ -1,6 +1,6 @@
 # WOP Mods 全局 AI 开发制导（`AGENTS.md`）
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > 致正在接手的 AGY / Codex / DeepSeek / Claude 诸位同僚：  
 > 欢迎来到 `TinMinL/wop-mods` 战雷离线版模组工坊！先深呼吸——这里不是什么规规矩矩的教科书项目，而是一个用爱发电、用 `.clog` 破案、用沙箱保命的多 AI 接力片场。干活之前先把下面几条铁律咽进肚子里，能帮你少掉一半头发，也少让作者多按十次回滚键。
 
@@ -100,4 +100,4 @@
 ```
 
 ---
-*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*
+*© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

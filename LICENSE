@@ -1,0 +1,24 @@
+# License & Authorship Declaration / 版权与授权协议
+
+Copyright (c) 2026 TinMinL (https://github.com/TinMinL/wop-mods)  
+All rights reserved except as expressly licensed below.
+
+## 1. Documentation, Guides, Dev Logs & Artwork（原创文档与图文）
+All original markdown documentation, tutorials, dev logs, and preview/promo images authored by **TinMinL** in this repository (`docs/`, `README.md`, `AGENTS.md`, `*/开发记录*.md`, `preview/`) are licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)**.
+
+- **Canonical License Text**: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+- **中文核心约束**：
+  - **必须署名（BY）**：任何转载、引用、整理或用于 AI 提示词衍生输出，均须明显保留原作者 **TinMinL** 与原仓库链接 `https://github.com/TinMinL/wop-mods`。
+  - **严禁商用（NC）**：严禁将本仓文档、教程或配图用于闲鱼/淘宝/付费群/自媒体付费专栏等任何商业售卖或去署名倒卖。
+  - **相同方式共享（SA）**：基于本文档的修改、翻译或二次创作必须继续以 CC BY-NC-SA 4.0 发布。
+
+## 2. Original Source Code, Build Scripts & Blender Projects（原创源码与工程）
+All original Python/PowerShell/daScript/Quirrel scripts, test suites, configuration generators, and `.blend` model projects authored by **TinMinL** (`script-mods/`, `mods/*/*.py`, `*.das`, `*.nut`, `*.ps1`, `*.blend`) are licensed under the **PolyForm Noncommercial License 1.0.0**.
+
+- **Canonical License Text**: https://polyformproject.org/licenses/noncommercial/1.0.0/
+- **中文核心约束**：
+  - 个人学习、非商业研究、非营利单机交流可免费查阅、修改与复现。
+  - 禁止用于商业服务、付费打包倒卖或剥离原始版权标识。
+
+## 3. Third-Party Exclusions（第三方内容排除说明）
+Third-party reference manuals, community handoff notes, and upstream game/engine identifiers included or referenced for compatibility/interoperability retain their respective original authors' copyrights and are **excluded** from TinMinL's license grant above. See [NOTICE.md](NOTICE.md) for full details and removal contact.

@@ -1,5 +1,6 @@
 # Dagor `AnimTree` 控制器与 `2.61` 实查参数速查表
 
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
 > 专门治两类毛病：  
 > 1. 照抄老 CDK `_aircraft_animtree.blk` 导致 `2.61` 实机报错 `bad cond_target=1`；  
 > 2. 瞎猜参数名字（比如写 `wheelW` 结果轮子死活不转）。
@@ -82,3 +83,6 @@ condHide{
 | **其他常用机械** | `p_blister`（座舱盖）、`p_bomb_hatch`（弹舱）、`p_hook`（尾钩）、`p_nozzle_1..7`（矢量/收放喷口）、`p_wing_sweep_rel`（可变后掠翼） | **2.61 二进制实查存在** | 其中 `p_wing_sweep_rel` / `p_bomb_hatch` 等可按同样 `rotateNode` 模式挂接验证 |
 
 > **一句话实战建议**：永远先拿一个最简单的立方体/长条小样（`1` 条腿 + `1` 片襟翼）写进 `.animTree.blk` 上机按 `F` 和 `G`，**实机看到往哪个方向转、角度对不对，再把参数抄回正式精模**——这比空想一万字参数规格管用得多。
+
+---
+*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*

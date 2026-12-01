@@ -1,5 +1,6 @@
 # 零 3ds Max！Blender 制作战雷可动襟翼与起落架教学合集
 
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：CC BY-NC-SA 4.0（须署名、严禁倒卖或去署名搬运，详见仓库 LICENSE 与 NOTICE.md）
 > **专门救场**：给不知道怎么在 Blender 里拆襟翼/做起落架的**人类作者**，以及给一只嘴犟“战雷飞机动画只能用 3ds Max”的**固执 AI** 准备的一整套教学包。  
 > **技术基线**：War Thunder `2.61.0.11` / Blender `4.5.16 LTS` / `dag4blend 2.13.1` / CDK `daBuild v1.38`。
 
@@ -14,3 +15,6 @@
 | **4** | [Blender-铰链轴心与脚本动画防坑笔记.md](Blender-铰链轴心与脚本动画防坑笔记.md) | **防穿模 / `bpy` 脚本** | 后掠翼斜铰链怎么对齐局部 `+Y` 轴、右手定则正负号判断、`obj.location` `NaN` 黑屏排雷与 `view_layer.update()` |
 
 - 总避坑背景：详见上级目录 [../2.61-原创3D模型与动画避坑手册.md](../2.61-原创3D模型与动画避坑手册.md) 与 [../../../docs/wtomod开发记录.md](../../../docs/wtomod开发记录.md)。
+
+---
+*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0 许可，仅限个人离线学习与署名分享，严禁商业倒卖与去署名搬运。*

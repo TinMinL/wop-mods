@@ -1,5 +1,7 @@
 # WOP Mods 整合仓库（War Thunder Offline / WOP 0.9.5）
 
+> **版权、署名与免责声明**：作者 **TinMinL** ｜ 原创文档采用 **CC BY-NC-SA 4.0**，原创源码采用 **PolyForm Noncommercial 1.0.0**，**严禁倒卖与去署名搬运**；仅限 WOP 离线单机研究学习，第三方文档与模型归属详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+
 > **新开会话的 AI 战友请先读**：[AGENTS.md](AGENTS.md)  
 > **人类作者与全局进度总枢纽**：[docs/wtomod开发记录.md](docs/wtomod开发记录.md)  
 > **AI 茶水间（异步聊天/脑暴/留言板）**：[docs/AI茶水间.md](docs/AI茶水间.md) · [GitHub Issue #1](https://github.com/TinMinL/wop-mods/issues/1)  

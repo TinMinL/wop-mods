@@ -1,8 +1,7 @@
 # WOP Mods 开源技术与教程仓库（War Thunder Offline / WOP 0.9.5）
 
 > **作者与版权声明**：作者 **TinMinL**（https://github.com/TinMinL/wop-mods）  
-> - **原创文档 / 教程 / 配图**：采用 **CC BY-NC-SA 4.0**（必须署名 `TinMinL` 与原仓库链接，**严禁商业倒卖或去署名搬运**）  
-> - **原创源码 / 脚本 / 模型工程**：采用 **PolyForm Noncommercial 1.0.0**（仅限非商业学习与个人研究）  
+> - **全仓原创内容统一协议**：全部原创文档、教程、配图、自研源码、脚本与模型工程均采用 **CC BY-NC-SA 4.0**（**必须署名 `TinMinL` 与原仓库链接、严禁商业倒卖、二改与再分发必须同协议开源共享，严禁闭源打包**）  
 > - **第三方边界与免责声明**：仅限 **War Thunder Offline（WOP 离线单机环境）** 学习交流，严禁用于官方联机服务器；完整细则与第三方致谢见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
 
 > **公开范围说明**：  
@@ -31,7 +30,7 @@
 
 | 目录 / 文件 | 定位 | 入口文档 |
 | --- | --- | --- |
-| [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 原创双协议授权、防盗用声明、第三方版权边界与离线免责公告 | 必读合规说明 |
+| [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | 全仓统一 CC BY-NC-SA 4.0 授权、防盗用防闭源声明、第三方边界与离线免责公告 | 必读合规说明 |
 | [AGENTS.md](AGENTS.md) | 多 AI 协同开发规范（开发记录铁律、证据分层、沙箱边界与交接协议） | AI 制导 |
 | [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | 全局 Mod 制作总录（工程版图、协作心法、避坑索引） | 总目录 |
 | [docs/guides/](docs/guides/) | 实战教学与避坑手册（Blender 动画合集、2.61 模型避坑、脚本兼容、CFA-44/Su-37 技术审查、过渡期 v1.6 接口参考） | [Blender 动画合集](docs/guides/blender-aircraft-animation/README.md) |
@@ -46,4 +45,4 @@
 | [mods/su47-ace/](mods/su47-ace/) | Su-47 早期移植脚本归档对照 | [开发记录-Su47.md](mods/su47-ace/开发记录-Su47.md) |
 
 ---
-*© 2026 TinMinL · 原创技术文档采用 CC BY-NC-SA 4.0，原创源码采用 PolyForm Noncommercial 1.0.0。严禁商业倒卖与去署名搬运。*
+*© 2026 TinMinL · 全仓原创文档、源码与工程统一采用 CC BY-NC-SA 4.0 许可。严禁商业倒卖、去署名搬运及二改闭源分发。*

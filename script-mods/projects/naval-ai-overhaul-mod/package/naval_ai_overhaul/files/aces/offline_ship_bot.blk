@@ -1,0 +1,40 @@
+parallel{
+  name:t="offlineShipBot"
+
+  selector{
+    selectStrategy:t="ordered"
+
+    sequencer{
+
+      selector{
+        selectStrategy:t="ordered"
+        selectOnSuccess:b=yes
+
+        findNextShipWaypoint{
+        }
+
+        checkIfShipHasDestination{
+        }
+
+        recalculatePathToTarget{
+        }
+
+        findCapturePointToSail{
+          canCapture:b=yes
+        }
+      }
+
+      shipSail{
+      }
+    }
+
+    stopShipEngine{
+    }
+  }
+
+  sendSupportAircraft{
+    timeOutRange:p2=10.0, 30.0
+    attackersPerTargetMax:i=1
+    attacksMax:i=3
+  }
+}

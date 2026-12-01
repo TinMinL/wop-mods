@@ -1,0 +1,417 @@
+{
+  "packageSha": "45872febcef293bf9d03cbd87075be2ba2b91de5a07860629aa236dafbe226f1",
+  "installedVersion": "2.3.0",
+  "baseJ16Preserved": true,
+  "newChoiceCount": 90,
+  "presets": {
+    "mod_pl15_flankers_j16_kh38ml_10": {
+      "ammo": {
+        "rocketguns_su_kh_38ml": 10
+      },
+      "slots": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1
+      },
+      "missileKg": 5200.0,
+      "distinctEmitters": 10
+    },
+    "mod_pl15_flankers_j16_kh38ml_18": {
+      "ammo": {
+        "rocketguns_su_kh_38ml": 18
+      },
+      "slots": {
+        "2": 1,
+        "3": 3,
+        "4": 1,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "9": 1,
+        "10": 3,
+        "11": 1,
+        "1": 1,
+        "12": 1
+      },
+      "missileKg": 9360.0,
+      "distinctEmitters": 18
+    },
+    "mod_pl15_flankers_j16_kh38ml_20": {
+      "ammo": {
+        "rocketguns_su_kh_38ml": 20
+      },
+      "slots": {
+        "2": 1,
+        "3": 3,
+        "4": 1,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 1,
+        "10": 3,
+        "11": 1,
+        "1": 1,
+        "12": 1
+      },
+      "missileKg": 10400.0,
+      "distinctEmitters": 20
+    },
+    "mod_pl15_flankers_j16_kh38mt_10": {
+      "ammo": {
+        "rocketguns_su_kh_38mt": 10
+      },
+      "slots": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1
+      },
+      "missileKg": 5200.0,
+      "distinctEmitters": 10
+    },
+    "mod_pl15_flankers_j16_kh38mt_18": {
+      "ammo": {
+        "rocketguns_su_kh_38mt": 18
+      },
+      "slots": {
+        "2": 1,
+        "3": 3,
+        "4": 1,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "9": 1,
+        "10": 3,
+        "11": 1,
+        "1": 1,
+        "12": 1
+      },
+      "missileKg": 9360.0,
+      "distinctEmitters": 18
+    },
+    "mod_pl15_flankers_j16_kh38mt_20": {
+      "ammo": {
+        "rocketguns_su_kh_38mt": 20
+      },
+      "slots": {
+        "2": 1,
+        "3": 3,
+        "4": 1,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 1,
+        "10": 3,
+        "11": 1,
+        "1": 1,
+        "12": 1
+      },
+      "missileKg": 10400.0,
+      "distinctEmitters": 20
+    },
+    "mod_pl15_flankers_j16_pl15_10": {
+      "ammo": {
+        "rocketguns_cn_pl15": 10
+      },
+      "slots": {
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1
+      },
+      "missileKg": 2100.0,
+      "distinctEmitters": 10
+    },
+    "mod_pl15_flankers_j16_pl15_18": {
+      "ammo": {
+        "rocketguns_cn_pl15": 18
+      },
+      "slots": {
+        "2": 1,
+        "3": 3,
+        "4": 1,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 2,
+        "9": 1,
+        "10": 3,
+        "11": 1,
+        "1": 1,
+        "12": 1
+      },
+      "missileKg": 3780.0,
+      "distinctEmitters": 18
+    },
+    "mod_pl15_flankers_j16_pl15_20": {
+      "ammo": {
+        "rocketguns_cn_pl15": 20
+      },
+      "slots": {
+        "2": 1,
+        "3": 3,
+        "4": 1,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 1,
+        "10": 3,
+        "11": 1,
+        "1": 1,
+        "12": 1
+      },
+      "missileKg": 4200.0,
+      "distinctEmitters": 20
+    }
+  },
+  "errors": [],
+  "installedIconDifferences": [
+    [
+      1,
+      "mod_pl15_flankers_pl15_outer_1",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      2,
+      "mod_pl15_flankers_pl15_2",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      3,
+      "mod_pl15_flankers_pl15_3",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      4,
+      "mod_pl15_flankers_pl15_4",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      5,
+      "mod_pl15_flankers_pl15_5",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      6,
+      "mod_pl15_flankers_pl15_6",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      7,
+      "mod_pl15_flankers_pl15_7",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      8,
+      "mod_pl15_flankers_pl15_8",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      9,
+      "mod_pl15_flankers_pl15_9",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      10,
+      "mod_pl15_flankers_pl15_10",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      11,
+      "mod_pl15_flankers_pl15_11",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ],
+    [
+      12,
+      "mod_pl15_flankers_pl15_outer_12",
+      "missile_type_b_air_to_air_midrange",
+      "missile_type_s_air_to_air_midrange"
+    ]
+  ],
+  "staleWpcostPresets": [
+    "mod_pl15_flankers_j_16",
+    "mod_pl15_flankers_j16_14",
+    "mod_pl15_flankers_j16_14_2",
+    "mod_pl15_flankers_j16_16",
+    "mod_pl15_flankers_j16_belly_16_2",
+    "mod_pl15_flankers_j16_belly_18"
+  ],
+  "staleWpcostChoices": [
+    [
+      1,
+      "mod_pl15_flankers_outer_1"
+    ],
+    [
+      2,
+      "mod_pl15_flankers_2"
+    ],
+    [
+      3,
+      "mod_pl15_flankers_3"
+    ],
+    [
+      3,
+      "mod_pl15_flankers_heavy_3"
+    ],
+    [
+      3,
+      "mod_pl15_flankers_kh38ml_heavy_3"
+    ],
+    [
+      3,
+      "mod_pl15_flankers_kh38mt_heavy_3"
+    ],
+    [
+      4,
+      "mod_pl15_flankers_4"
+    ],
+    [
+      5,
+      "mod_pl15_flankers_5"
+    ],
+    [
+      5,
+      "mod_pl15_flankers_heavy_5"
+    ],
+    [
+      5,
+      "mod_pl15_flankers_kh38ml_heavy_5"
+    ],
+    [
+      5,
+      "mod_pl15_flankers_kh38mt_heavy_5"
+    ],
+    [
+      6,
+      "mod_pl15_flankers_6"
+    ],
+    [
+      6,
+      "mod_pl15_flankers_belly_6"
+    ],
+    [
+      7,
+      "mod_pl15_flankers_7"
+    ],
+    [
+      7,
+      "mod_pl15_flankers_belly_7"
+    ],
+    [
+      8,
+      "mod_pl15_flankers_8"
+    ],
+    [
+      8,
+      "mod_pl15_flankers_heavy_8"
+    ],
+    [
+      8,
+      "mod_pl15_flankers_kh38ml_heavy_8"
+    ],
+    [
+      8,
+      "mod_pl15_flankers_kh38mt_heavy_8"
+    ],
+    [
+      9,
+      "mod_pl15_flankers_9"
+    ],
+    [
+      10,
+      "mod_pl15_flankers_10"
+    ],
+    [
+      10,
+      "mod_pl15_flankers_heavy_10"
+    ],
+    [
+      10,
+      "mod_pl15_flankers_kh38ml_heavy_10"
+    ],
+    [
+      10,
+      "mod_pl15_flankers_kh38mt_heavy_10"
+    ],
+    [
+      11,
+      "mod_pl15_flankers_11"
+    ],
+    [
+      12,
+      "mod_pl15_flankers_outer_12"
+    ]
+  ],
+  "changedWpcostUnits": [
+    "j_16",
+    "j_11b",
+    "j_15t"
+  ],
+  "economyUnlock": {
+    "rocketguns_cn_pl15": "cn_pl12",
+    "mod_pl15_flankers_j16_kh38ml_10": "None",
+    "mod_pl15_flankers_j16_kh38ml_18": "None",
+    "mod_pl15_flankers_j16_kh38ml_20": "None",
+    "mod_pl15_flankers_j16_kh38mt_10": "None",
+    "mod_pl15_flankers_j16_kh38mt_18": "None",
+    "mod_pl15_flankers_j16_kh38mt_20": "None",
+    "mod_pl15_flankers_j16_pl15_10": "None",
+    "mod_pl15_flankers_j16_pl15_18": "None",
+    "mod_pl15_flankers_j16_pl15_20": "None"
+  },
+  "observedLimits": {
+    "maxloadMass": 8040.0,
+    "maxloadMassLeftConsoles": 3100.0,
+    "maxloadMassRightConsoles": 3100.0,
+    "maxDisbalance": 1500.0
+  },
+  "clientModelChunkSha": "3a6640f17f7ab67a3c7992c4100da549fc8ec600110101348d5ee54bf54fc4b8",
+  "toolChunkSha": {
+    "before": "2efd29f8fe517fb01696ec0617b03f644495df94e11e01d2c71605ecdd822ed0",
+    "after": "3a6640f17f7ab67a3c7992c4100da549fc8ec600110101348d5ee54bf54fc4b8"
+  },
+  "aces": {
+    "error": "[Errno 13] Permission denied: 'D:\\\\WarThunderOffline\\\\WarThunderOffline\\\\client\\\\aces.vromfs.bin'"
+  },
+  "char": {
+    "hashMatchesBuild": true,
+    "deployedMatchesZip": true,
+    "deployedMatchesInstalled": true,
+    "sha256": "14c29844f44975b17bf0282a0a3058ccbd85dc1502af057e2dd53b233fbda4c1"
+  }
+}

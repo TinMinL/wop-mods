@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "id": "naval_ai_overhaul",
+  "name": "海战 AI 优化重构",
+  "version": "0.2.7-mvp",
+  "clientVersion": ">=2.61.0.0 <3.0.0",
+  "description": "海战 AI 默认全权重混编，开局和重生按舰种分配同队原版泊位。包含分舰种配弹、自动损管与避浅脱困。",
+  "author": "WarThunderOffline",
+  "priority": 110,
+  "dependencies": [],
+  "conflicts": [],
+  "runtimeConfig": {
+    "source": "config/defaults.json",
+    "targetName": "naval_ai_overhaul.json"
+  },
+  "addFiles": [
+    {
+      "archive": "game",
+      "source": "files/game/mod_naval_ai_policy_common.das",
+      "target": "game/es/mod_naval_ai_policy_common.das"
+    },
+    {
+      "archive": "game",
+      "source": "files/game/mod_naval_ai.das",
+      "target": "game/es/mod_naval_ai.das"
+    },
+    {
+      "archive": "gui",
+      "source": "files/gui/mod_naval_ai.nut",
+      "target": "scripts/offline/mod_naval_ai.nut"
+    }
+  ],
+  "textPatches": [
+    {
+      "archive": "gui",
+      "target": "scripts/offline/missionbuilder.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "from \"unitCalculcation\" import get_aircraft_fuel_consumption, get_aircraft_max_fuel\n",
+        "from \"%globalScripts/logs.nut\" import log\n",
+        "import \"DataBlock\" as DataBlock\n"
+      ],
+      "skipIfPresent": "let modNavalAi = require(\"%scripts/offline/mod_naval_ai.nut\")",
+      "content": "let modNavalAi = require(\"%scripts/offline/mod_naval_ai.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/missionbuilder.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "function configure(full, active) {\n  let mode = active.modeRules\n",
+        "  let mode = active.modeRules\n  let sources = {}\n"
+      ],
+      "skipIfPresent": "modNavalAi.syncActiveBattle(",
+      "content": "  if (mode.group == \"fleet\" && modNavalAi.isEnabled())\n    modNavalAi.syncActiveBattle(active)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/missionbuilder.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "      if (mode.group == \"army\")\n        require(\"%scripts/offline/botammo.nut\").apply(actor, bot.unit,\n          require(\"%scripts/offline/profile.nut\").getUnitClass(bot.unit) == \"exp_tank_destroyer\")\n",
+        "      foreach (modification in fullMods(bot.unit))\n        actor.addStr(\"modification\", modification)\n"
+      ],
+      "skipIfPresent": "modNavalAi.applyNavalAmmo(actor,",
+      "content": "      if (mode.group == \"fleet\" && modNavalAi.isEnabled())\n        modNavalAi.applyNavalAmmo(actor, bot.unit, bot.actor)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/missionbuilder.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "        properties.speed = mode.group == \"army\" ? 70.0 : mode.group == \"fleet\" ? 30.0 : 250.0\n",
+        "      properties.accuracy = bot.antiAir ? 0.45 : bot.persona == \"veteran\" ? 0.95 : bot.persona == \"premium\" ? 0.6 : 0.85\n",
+        "      if (bot.antiAir)\n        properties.effShootingRate = 0.45\n"
+      ],
+      "skipIfPresent": "modNavalAi.applyStartProperties(",
+      "content": "      if (mode.group == \"fleet\" && modNavalAi.isEnabled())\n        modNavalAi.applyStartProperties(properties, bot, mode)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/missionbuilder.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "      else if (mode.group != \"army\") {\n",
+        "      else if (mode.group != \"army\") {\n        let move = actions.addNewBlock(\"unitMoveTo\")\n"
+      ],
+      "skipIfPresent": "modNavalAi.addStartOrders(",
+      "content": "      else if (mode.group == \"fleet\" && modNavalAi.isEnabled())\n        modNavalAi.addStartOrders(actions, full, active, bot, index, team)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/profile.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  runtime = nextRuntime\n  snapshot = nextSnapshot\n  nativeMods.sync(snapshot.profile)\n",
+        "  snapshot = nextSnapshot\n  nativeMods.sync(snapshot.profile)\n"
+      ],
+      "skipIfPresent": "modNavalAiBindSync",
+      "content": "  // modNavalAiBindSync\n  if (snapshot?.profile?.activeBattle?.modeRules?.group == \"fleet\")\n    try { require(\"%scripts/offline/mod_naval_ai.nut\").syncActiveBattle(snapshot.profile.activeBattle) } catch (_navalErr) {}\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/profile.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "      if (success) {\n        let previous = snapshot\n        snapshot = result\n",
+        "        let previous = snapshot\n        snapshot = result\n        if (!unchanged)\n          publish(operation.action, previous)\n"
+      ],
+      "skipIfPresent": "modNavalAiSuccessSync",
+      "content": "        // modNavalAiSuccessSync\n        if (snapshot?.profile?.activeBattle?.modeRules?.group == \"fleet\")\n          try { require(\"%scripts/offline/mod_naval_ai.nut\").syncActiveBattle(snapshot.profile.activeBattle) } catch (_navalErr) {}\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/profile.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "      else if (result?.current?.profile != null) {\n        let previous = snapshot\n        snapshot = result.current\n        publish(\"refresh\", previous)\n",
+        "        snapshot = result.current\n        publish(\"refresh\", previous)\n"
+      ],
+      "skipIfPresent": "modNavalAiFallbackSync",
+      "content": "        // modNavalAiFallbackSync\n        if (snapshot?.profile?.activeBattle?.modeRules?.group == \"fleet\")\n          try { require(\"%scripts/offline/mod_naval_ai.nut\").syncActiveBattle(snapshot.profile.activeBattle) } catch (_navalErr) {}\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/aidirector.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let nuclearCinematic = require(\"%scripts/offline/nuclearcinematic.nut\")\n",
+        "let worldBuilder = require(\"%scripts/offline/worldbuilder.nut\")\n",
+        "let builder = require(\"%scripts/offline/missionbuilder.nut\")\n"
+      ],
+      "skipIfPresent": "let modNavalAi = require(\"%scripts/offline/mod_naval_ai.nut\")",
+      "content": "let modNavalAi = require(\"%scripts/offline/mod_naval_ai.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/aidirector.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "      request.props.avoidObstacles = true\n",
+        "      request.props.moveSysTraceRI = true\n",
+        "      request.props.ignoreCollisions = false\n"
+      ],
+      "skipIfPresent": "modNavalAi.applyRespawnRequest(",
+      "content": "      if ([\"ships\", \"boats\"].contains(group) && modNavalAi.isEnabled())\n        modNavalAi.applyRespawnRequest(request, next, current)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/aidirector.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "      if (group == \"army\")\n        require(\"%scripts/offline/botammo.nut\").apply(request, next.unit,\n          profile.getUnitClass(next.unit) == \"exp_tank_destroyer\")\n",
+        "      for (local slot = 0; slot < 4; slot++)\n        request[$\"bulletsCount{slot}\"] <- 1000\n"
+      ],
+      "skipIfPresent": "modNavalAi.applyNavalAmmo(request,",
+      "content": "      if ([\"ships\", \"boats\"].contains(group) && modNavalAi.isEnabled())\n        modNavalAi.applyNavalAmmo(request, next.unit, next.actor)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/aidirector.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "      if (!request.saveToTextFile(path))\n",
+        "      if (!request.saveToTextFile(path))\n        return\n"
+      ],
+      "skipIfPresent": "modNavalAi.buildRespawnActions(",
+      "content": "      if (flightPayload == \"\" && greatWar == null && !air && [\"ships\", \"boats\"].contains(group) && modNavalAi.isEnabled()) {\n        let navalPayload = $\"{basePath}-naval.blk\"\n        if (modNavalAi.buildRespawnActions(next, current).saveToTextFile(navalPayload))\n          flightPayload = navalPayload\n      }\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/aidirector.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "  if (active.modeRules.group != \"army\")\n    return\n",
+        "  if (active.modeRules.group != \"army\")\n"
+      ],
+      "skipIfPresent": "modNavalAi.tick(",
+      "content": "  if (active.modeRules.group == \"fleet\") {\n    modNavalAi.tick(active)\n    return\n  }\n"
+    },
+    {
+      "archive": "aces",
+      "target": "wtlibs/templates/units.blk",
+      "mode": "insert_after",
+      "anchors": [
+        "  wtoffline_ai__enabled:b=no\n",
+        "  wtoffline_ai__airSafetyEnabled:b=no\n",
+        "  wtoffline_replay__observe:b=no\n"
+      ],
+      "skipIfPresent": "wtoffline_naval_ai__enabled:b=",
+      "content": "  wtoffline_naval_ai__enabled:b=no\n  wtoffline_naval_ai__classTier:i=0\n  wtoffline_naval_ai__persona:i=2\n  wtoffline_naval_ai__era:i=0\n  wtoffline_naval_ai__formationSlot:i=0\n  wtoffline_naval_ai__aaKeepDefense:b=yes\n  wtoffline_naval_ai__useShipBot:b=yes\n  wtoffline_naval_ai__treeName:t=\"offlineShipBot\"\n  wtoffline_naval_ai__fixRespawn:b=yes\n  wtoffline_naval_ai__autoDamageControl:b=yes\n  wtoffline_naval_ai__avoidTriplePenalty:b=yes\n  wtoffline_naval_ai__dcInterval:r=1.0\n  wtoffline_naval_ai__dcOrder:i=0\n  wtoffline_naval_ai__stuckWindow:r=20.0\n  wtoffline_naval_ai__deepStuckWindow:r=60.0\n  wtoffline_naval_ai__combatHoldSec:r=35.0\n  wtoffline_naval_ai__deepThreshold:r=20.0\n  wtoffline_naval_ai__stuckMinMove:r=25.0\n  wtoffline_naval_ai__capitalArrival:r=450.0\n  wtoffline_naval_ai__smallArrival:r=220.0\n  wtoffline_naval_ai__lookAhead:r=250.0\n  wtoffline_naval_ai__minDepth:r=5.0\n  wtoffline_naval_ai__cruiseSpeedKmh:r=50.0\n  wtoffline_naval_ai__boatsNearest:b=yes\n  wtoffline_naval_ai__destroyersSupport:b=yes\n  wtoffline_naval_ai__capitalsFlank:b=yes\n  wtoffline_naval_ai__lastCombatAt:r=-1000.0\n  wtoffline_naval_ai__lastUnitId:i=-1\n  wtoffline_naval_ai__treeLoaded:b=no\n  wtoffline_naval_ai__navThink:r=0.0\n  wtoffline_naval_ai__dcThink:r=0.0\n  wtoffline_naval_ai__progressTime:r=0.0\n  wtoffline_naval_ai__progressOrigin:p3=0.0, 0.0, 0.0\n  wtoffline_naval_ai__unstuckUntil:r=0.0\n  wtoffline_naval_ai__unstuckCooldown:r=0.0\n  wtoffline_naval_ai__unstuckSide:r=1.0\n  wtoffline_naval_ai__unstuckCount:i=0\n  wtoffline_naval_ai__shallowCount:i=0\n  wtoffline_naval_ai__consecutiveStucks:i=0\n  wtoffline_naval_ai__repairing:b=no\n  wtoffline_naval_ai__lastGoal:t=\"\"\n  wtoffline_naval_ai__goalIndex:i=-1\n  wtoffline_naval_ai__diagnosed:b=no\n  wtoffline_naval_ai__lastDcAction:i=-1\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/worldbuilder.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "function botSpawnTarget(bot, group) {\n",
+        "function botSpawnTarget(bot, group)\n{\n"
+      ],
+      "skipIfPresent": "resolveBotRespawnTarget(bot, group)",
+      "content": "  if ([\"ships\", \"boats\"].contains(group)) {\n    let navalTarget = require(\"%scripts/offline/mod_naval_ai.nut\").resolveBotRespawnTarget(bot, group)\n    if (navalTarget != null)\n      return navalTarget\n  }\n"
+    }
+  ],
+  "blkAppendBlocks": [
+    {
+      "archive": "aces",
+      "target": "gamedata/ai/ailist.blk",
+      "source": "files/aces/offline_ship_bot.blk"
+    }
+  ]
+}

@@ -1,0 +1,1615 @@
+=== seq=1945 [write] D:\WarThunderOffline\work\su47\blender_export_test.py (chars=993) ===
+
+=== seq=1967 [write] D:\WarThunderOffline\work\su47\blender_export_test.py (chars=1206) ===
+
+=== seq=2067 [write] D:\WarThunderOffline\tools\build_su47_blockout.py (chars=10631) ===
+
+=== seq=2081 [write] D:\WarThunderOffline\tools\build_su47_model_package.py (chars=3712) ===
+
+=== seq=2087 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_model_package.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = "    for dag in SRC.glob('*.dag'):`n        shutil.copy2(dag, ASSETS / dag.name)"
+$new = "    for dag in SRC.glob('*.dag'):`n        shutil.copy2(dag, ASSETS / dag.name)`n    if not (ASSETS / f'{NAME}_dm.dag').exists():`n        shutil.copy2(ASSETS / f'{NAME}.lod00.dag', ASSETS / f'{NAME}_dm.dag')"
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "patched dm fallback" } else { "MISS" }
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 12
+
+=== seq=2103 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_model_package.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = "    shutil.copy2(TEXTURE, ASSETS / f'{NAME}_c.tga')"
+$new = "    # Keep the texture basename the DAG references (the material was built from it).`n    shutil.copy2(TEXTURE, ASSETS / TEXTURE.name)"
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "patched texture name" } else { "MISS" }
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 10
+
+=== seq=2145 [write] D:\WarThunderOffline\tools\render_su47_preview.py (chars=1534) ===
+
+=== seq=2175 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$start = $t.IndexOf('    # Fuselage: length 22.6 m')
+$end = $t.IndexOf('    # Report the bounding box')
+$new_body = @'
+    # Fuselage: length 22.6 m, nose +X, fighter-like cross-section.
+    # (x, half width, centre z, half height)
+    fuselage_sections = [
+        (-11.30, 0.25, 0.10, 0.28),
+        (-10.40, 0.45, 0.08, 0.42),
+        (-9.00, 0.66, 0.06, 0.55),
+        (-7.20, 0.85, 0.04, 0.65),
+        (-5.00, 1.00, 0.04, 0.72),
+        (-3.00, 1.12, 0.06, 0.78),
+        (-1.00, 1.20, 0.10, 0.85),
+        (1.50, 1.20, 0.16, 0.90),
+        (3.50, 1.12, 0.22, 0.86),
+        (5.50, 0.92, 0.26, 0.75),
+        (7.50, 0.66, 0.24, 0.58),
+        (9.50, 0.42, 0.18, 0.40),
+        (10.90, 0.22, 0.12, 0.26),
+        (11.30, 0.08, 0.10, 0.10),
+    ]
+    fuse = loft('fuse', [ellipse_ring(*s) for s in fuselage_sections], material=mat)
+    parts.append(fuse)
+
+    # Canopy: sits on the fuselage spine, not floating above it.
+    canopy_sections = []
+    for x, w, z, h in ((4.0, 0.44, 1.00, 0.10), (3.2, 0.52, 1.12, 0.15),
+                       (2.2, 0.52, 1.22, 0.17), (1.0, 0.46, 1.20, 0.15),
+                       (0.0, 0.34, 1.08, 0.11)):
+        canopy_sections.append(ellipse_ring(x, w, z, h, 12))
+    parts.append(loft('blister1', canopy_sections, material=mat))
+
+    # Forward-swept wings: root LE +2.0 / TE -4.2, tip LE +4.6 / TE +1.9.
+    wing_plan = [
+        (1.15, 2.00, -4.20, 0.30, 0.05),
+        (2.80, 2.55, -3.60, 0.26, 0.00),
+        (4.80, 3.25, -2.60, 0.20, -0.05),
+        (6.80, 3.95, -1.40, 0.15, -0.10),
+        (8.35, 4.60, 1.90, 0.10, -0.15),
+    ]
+    for side, sign in (('wing_l', 1.0), ('wing_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in wing_plan]
+        parts.append(loft(side, sections, material=mat))
+
+    # Canards ahead of the wing, rooted on the fuselage.
+    canard_plan = [(1.00, 5.00, 3.30, 0.18, 0.34),
+                   (1.90, 5.10, 3.70, 0.14, 0.30),
+                   (3.20, 5.20, 4.20, 0.09, 0.24)]
+    for name, sign in (('canard_l', 1.0), ('canard_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in canard_plan]
+        parts.append(loft(name, sections, material=mat))
+
+    # Tail booms outboard of the nozzles.
+    for name, sign in (('boom_l', 1.0), ('boom_r', -1.0)):
+        sections = []
+        for x, w, z, h in ((-6.20, 0.24, 0.10, 0.20), (-8.00, 0.22, 0.14, 0.18),
+                           (-9.60, 0.18, 0.18, 0.15), (-10.80, 0.12, 0.20, 0.10)):
+            sections.append(ellipse_ring(x, w, sign * 2.20, h, 10))
+        parts.append(loft(name, sections, material=mat))
+
+    # Twin vertical fins, canted outboard.
+    for name, sign in (('fin_l', 1.0), ('fin_r', -1.0)):
+        fin_sections = []
+        for z, chord_front, chord_back, thick in ((0.10, -6.20, -9.60, 0.12),
+                                                  (1.20, -6.50, -9.50, 0.11),
+                                                  (2.20, -7.00, -9.30, 0.09),
+                                                  (3.00, -7.70, -9.00, 0.06)):
+            y0 = sign * (2.20 + 0.10 * z)
+            fin_sections.append([
+                Vector((chord_front, y0, z)),
+                Vector((chord_front - 0.02, y0, z + thick)),
+                Vector((chord_back, y0, z + thick)),
+                Vector((chord_back, y0, z)),
+            ])
+        parts.append(loft(name, fin_sections, material=mat))
+
+    # Horizontal stabilisers, mounted on the booms.
+    stab_plan = [(2.00, -8.00, -10.00, 0.16, 0.16),
+                 (3.00, -8.30, -9.90, 0.12, 0.12),
+                 (3.80, -8.60, -9.75, 0.08, 0.08)]
+    for name, sign in (('elevator0', 1.0), ('elevator1', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in stab_plan]
+        parts.append(loft(name, sections, material=mat))
+
+    # Engine nacelles, merged into the aft fuselage.
+    for name, sign in (('engine1', 1.0), ('engine2', -1.0)):
+        sections = []
+        for x, r, z in ((-5.40, 0.58, 0.02), (-8.00, 0.56, 0.02),
+                        (-9.80, 0.50, 0.02), (-10.90, 0.42, 0.02)):
+            sections.append(ellipse_ring(x, r, sign * 0.92, r * 0.95, 14))
+        parts.append(loft(name, sections, material=mat))
+
+    # Landing gear (fixed down for the blockout).
+    parts.append(box('gear_c', (7.40, 0.0, -0.95), (0.14, 0.14, 1.50), mat))
+    parts.append(box('wheel_c', (7.40, 0.0, -1.80), (0.40, 0.12, 0.40), mat))
+    for name, sign in (('gear_l', 1.0), ('gear_r', -1.0)):
+        parts.append(box(name, (-1.00, sign * 1.35, -1.00), (0.16, 0.16, 1.65), mat))
+        parts.append(box(('wheel_l' if sign > 0 else 'wheel_r'),
+                         (-1.00, sign * 1.35, -1.90), (0.52, 0.16, 0.52), mat))
+
+'@
+$t = $t.Substring(0,$start) + $new_body + $t.Substring($end)
+Set-Content $p -Value $t -Encoding utf8
+"rewritten"
+
+=== seq=2226 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+    wing_plan = [
+        (1.15, 2.00, -4.20, 0.30, 0.05),
+        (2.80, 2.55, -3.60, 0.26, 0.00),
+        (4.80, 3.25, -2.60, 0.20, -0.05),
+        (6.80, 3.95, -1.40, 0.15, -0.10),
+        (8.35, 4.60, 1.90, 0.10, -0.15),
+    ]
+'@
+$new = @'
+    # Chord trimmed to a realistic area (~44 m2 of wing + fuselage lift ~= 56 m2).
+    wing_plan = [
+        (1.15, 2.00, -2.60, 0.20, 0.05),
+        (2.80, 2.55, -2.10, 0.17, 0.00),
+        (4.80, 3.10, -1.20, 0.13, -0.05),
+        (6.80, 3.60, -0.30, 0.09, -0.10),
+        (8.35, 4.20, 2.60, 0.06, -0.15),
+    ]
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "wing chord reduced" } else { "PATTERN MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED|Error'
+
+=== seq=2242 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+        (-5.00, 1.00, 0.04, 0.72),
+        (-3.00, 1.12, 0.06, 0.78),
+        (-1.00, 1.20, 0.10, 0.85),
+        (1.50, 1.20, 0.16, 0.90),
+        (3.50, 1.12, 0.22, 0.86),
+        (5.50, 0.92, 0.26, 0.75),
+'@
+$new = @'
+        (-5.00, 1.12, 0.04, 0.72),
+        (-3.00, 1.26, 0.06, 0.78),
+        (-1.00, 1.34, 0.10, 0.85),
+        (1.50, 1.34, 0.16, 0.90),
+        (3.50, 1.24, 0.22, 0.86),
+        (5.50, 1.00, 0.26, 0.75),
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "fuselage widened" } else { "MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|EXPORTED|Error'
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 4
+Copy-Item 'work\su47\model\package\output\pkg_local\res\pkg_local_su47.grp' 'client\content\pkg_local\res' -Force
+Copy-Item 'work\su47\model\package\output\pkg_local\res\pkg_local_su47.dxp.bin' 'client\content\pkg_local\res' -Force
+"installed: " + (Get-Item 'client\content\pkg_local\res\pkg_local_su47.grp').Length
+
+=== seq=2287 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+    # Chord trimmed to a realistic area (~44 m2 of wing + fuselage lift ~= 56 m2).
+    wing_plan = [
+        (1.15, 2.00, -2.60, 0.20, 0.05),
+        (2.80, 2.55, -2.10, 0.17, 0.00),
+        (4.80, 3.10, -1.20, 0.13, -0.05),
+        (6.80, 3.60, -0.30, 0.09, -0.10),
+        (8.35, 4.20, 2.60, 0.06, -0.15),
+    ]
+'@
+$new = @'
+    # Slimmer, strongly tapered forward-swept planform closer to the real aircraft:
+    # root chord 4.4 m, tip chord 1.2 m, leading edge sweep ~23 degrees forward.
+    wing_plan = [
+        (1.30, 2.10, -2.30, 0.20, 0.05),
+        (2.80, 2.90, -1.60, 0.17, 0.02),
+        (4.80, 3.75, -0.60, 0.13, -0.02),
+        (6.80, 4.55, 0.60, 0.09, -0.06),
+        (8.35, 5.15, 3.95, 0.06, -0.10),
+    ]
+'@
+if ($t.Contains($old)) { $t = $t.Replace($old,$new); "wing planform updated" } else { "WING MISS" }
+# add LERX wedges after the wing loop
+$anchor = "    # Canards ahead of the wing, rooted on the fuselage."
+$lerx = @'
+    # Leading-edge root extensions blending the wing root into the fuselage.
+    lerx_plan = [(0.55, 5.40, 0.60, 0.06, 0.10),
+                 (1.00, 3.60, -0.90, 0.12, 0.08),
+                 (1.35, 2.40, -2.00, 0.16, 0.06)]
+    for name, sign in (('lerx_l', 1.0), ('lerx_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in lerx_plan]
+        parts.append(loft(name, sections, material=mat))
+
+'@
+if ($t.Contains($anchor)) { $t = $t.Replace($anchor, $lerx + $anchor); "lerx added" } else { "ANCHOR MISS" }
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|PARTS|TRIANGLES|EXPORTED|Error|Traceback'
+
+=== seq=2309 [write] D:\WarThunderOffline\tools\make_su47_texture.py (chars=888) ===
+
+=== seq=2315 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -X utf8 tools\make_su47_texture.py
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = "TEXTURE = os.path.join(ROOT, 'work', 'su47', 'probe', 'assets', 'mod_su47_probe_wedge_c.tga')"
+$new = "TEXTURE = os.path.join(ROOT, 'work', 'su47', 'model', 'tex', 'su_47_c.tga')"
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "texture path -> su_47_c.tga" } else { "MISS" }
+$q='tools\build_su47_model_package.py'
+$s=Get-Content $q -Raw -Encoding utf8
+$o2 = "TEXTURE = ROOT / 'work/su47/probe/assets/mod_su47_probe_wedge_c.tga'"
+$n2 = "TEXTURE = ROOT / 'work/su47/model/tex/su_47_c.tga'"
+if ($s.Contains($o2)) { Set-Content $q -Value ($s.Replace($o2,$n2)) -Encoding utf8; "package texture path updated" } else { "MISS2" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'EXPORTED|Error'
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 4
+Copy-Item 'work\su47\model\package\output\pkg_local\res\pkg_local_su47.grp' 'client\content\pkg_local\res' -Force
+Copy-Item 'work\su47\model\package\output\pkg_local\res\pkg_local_su47.dxp.bin' 'client\content\pkg_local\res' -Force
+"installed grp: " + (Get-Item 'client\content\pkg_local\res\pkg_local_su47.grp').Length + " dxp: " + (Get-Item 'client\content\pkg_local\res\pkg_local_su47.dxp.bin').Length
+
+=== seq=2345 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+    wing_plan = [
+        (1.30, 2.10, -2.30, 0.20, 0.05),
+        (2.80, 2.90, -1.60, 0.17, 0.02),
+        (4.80, 3.75, -0.60, 0.13, -0.02),
+        (6.80, 4.55, 0.60, 0.09, -0.06),
+        (8.35, 5.15, 3.95, 0.06, -0.10),
+    ]
+'@
+$new = @'
+    # Exposed wing area ~40 m2 (both sides) before the fuselage carry-through,
+    # which with the LERX and body lift lands near the real 56 m2 reference area.
+    wing_plan = [
+        (1.30, 2.10, -1.50, 0.16, 0.05),
+        (2.80, 2.75, -0.75, 0.14, 0.02),
+        (4.80, 3.61, 0.51, 0.11, -0.02),
+        (6.80, 4.48, 2.08, 0.08, -0.06),
+        (8.35, 5.15, 4.15, 0.05, -0.10),
+    ]
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "wing area reduced" } else { "MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED' | Select-Object -Last 1
+
+=== seq=2386 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$start = $t.IndexOf('    # Fuselage: length 22.6 m')
+$end = $t.IndexOf('    # Report the bounding box')
+$body = @'
+    # Fuselage: length 22.6 m, nose +X. Wide flat aft deck for the twin nozzles.
+    # (x, half width, centre z, half height)
+    fuselage_sections = [
+        (-11.30, 0.35, 0.10, 0.30),
+        (-10.90, 0.90, 0.06, 0.36),
+        (-9.80, 1.20, 0.04, 0.42),
+        (-8.20, 1.38, 0.02, 0.48),
+        (-6.20, 1.44, 0.02, 0.58),
+        (-4.00, 1.40, 0.05, 0.72),
+        (-1.00, 1.34, 0.10, 0.85),
+        (1.50, 1.34, 0.16, 0.90),
+        (3.50, 1.24, 0.22, 0.86),
+        (5.50, 1.00, 0.26, 0.75),
+        (7.50, 0.66, 0.24, 0.58),
+        (9.50, 0.42, 0.18, 0.40),
+        (10.90, 0.22, 0.12, 0.26),
+        (11.30, 0.08, 0.10, 0.10),
+    ]
+    parts.append(loft('fuse', [ellipse_ring(*s) for s in fuselage_sections], material=mat))
+
+    # Canopy on the spine.
+    canopy_sections = []
+    for x, w, z, h in ((4.0, 0.44, 1.00, 0.10), (3.2, 0.52, 1.12, 0.15),
+                       (2.2, 0.52, 1.22, 0.17), (1.0, 0.46, 1.20, 0.15),
+                       (0.0, 0.34, 1.08, 0.11)):
+        canopy_sections.append(ellipse_ring(x, w, z, h, 12))
+    parts.append(loft('blister1', canopy_sections, material=mat))
+
+    # Forward-swept wing, chord tapering to a pointed tip.
+    wing_plan = [
+        (1.30, 2.10, -1.50, 0.16, 0.05),
+        (2.80, 2.75, -0.75, 0.14, 0.02),
+        (4.80, 3.61, 0.51, 0.11, -0.02),
+        (6.80, 4.48, 2.08, 0.08, -0.06),
+        (8.20, 5.10, 4.20, 0.05, -0.10),
+        (8.35, 5.15, 4.55, 0.03, -0.10),
+    ]
+    for side, sign in (('wing_l', 1.0), ('wing_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in wing_plan]
+        parts.append(loft(side, sections, material=mat))
+
+    # LERX blending the wing root into the fuselage.
+    lerx_plan = [(0.55, 5.40, 0.60, 0.06, 0.10),
+                 (1.00, 3.60, -0.90, 0.12, 0.08),
+                 (1.35, 2.40, -2.00, 0.16, 0.06)]
+    for name, sign in (('lerx_l', 1.0), ('lerx_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in lerx_plan]
+        parts.append(loft(name, sections, material=mat))
+
+    # Larger canards, moved forward next to the cockpit.
+    canard_plan = [(0.95, 6.60, 4.20, 0.18, 0.32),
+                   (2.30, 6.50, 4.60, 0.15, 0.26),
+                   (3.60, 6.30, 5.10, 0.10, 0.20)]
+    for name, sign in (('canard_l', 1.0), ('canard_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in canard_plan]
+        parts.append(loft(name, sections, material=mat))
+
+    # Engine intakes under the LERX.
+    for name, sign in (('intake_l', 1.0), ('intake_r', -1.0)):
+        sections = []
+        for x, w, z, h in ((3.40, 0.42, 0.02, 0.30), (1.20, 0.48, 0.02, 0.34),
+                           (-1.20, 0.52, 0.02, 0.38)):
+            sections.append(ellipse_ring(x, w, sign * 1.05, h, 10))
+        parts.append(loft(name, sections, str(True), True, mat))
+
+    # Tail booms outboard of the nozzles.
+    for name, sign in (('boom_l', 1.0), ('boom_r', -1.0)):
+        sections = []
+        for x, w, z, h in ((-6.20, 0.22, 0.10, 0.18), (-8.00, 0.20, 0.14, 0.16),
+                           (-9.60, 0.17, 0.18, 0.14), (-10.90, 0.11, 0.20, 0.09)):
+            sections.append(ellipse_ring(x, w, sign * 2.05, h, 10))
+        parts.append(loft(name, sections, material=mat))
+
+    # Twin vertical fins, canted outboard.
+    for name, sign in (('fin_l', 1.0), ('fin_r', -1.0)):
+        fin_sections = []
+        for z, chord_front, chord_back, thick in ((0.15, -6.60, -9.90, 0.13),
+                                                  (1.20, -6.85, -9.75, 0.11),
+                                                  (2.20, -7.30, -9.55, 0.09),
+                                                  (3.00, -7.95, -9.20, 0.06)):
+            y0 = sign * (1.75 + 0.10 * z)
+            fin_sections.append([
+                Vector((chord_front, y0, z)),
+                Vector((chord_front - 0.02, y0, z + thick)),
+                Vector((chord_back, y0, z + thick)),
+                Vector((chord_back, y0, z)),
+            ])
+        parts.append(loft(name, fin_sections, material=mat))
+
+    # Horizontal stabilisers on the booms.
+    stab_plan = [(1.90, -8.20, -10.20, 0.16, 0.16),
+                 (2.80, -8.45, -10.10, 0.12, 0.12),
+                 (3.40, -8.70, -9.95, 0.08, 0.08)]
+    for name, sign in (('elevator0', 1.0), ('elevator1', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in stab_plan]
+        parts.append(loft(name, sections, material=mat))
+
+    # Twin nozzles.
+    for name, sign in (('engine1', 1.0), ('engine2', -1.0)):
+        sections = []
+        for x, r, z in ((-8.60, 0.50, 0.02), (-10.20, 0.48, 0.02),
+                        (-11.20, 0.44, 0.02), (-11.60, 0.40, 0.02)):
+            sections.append(ellipse_ring(x, r, sign * 0.85, r * 0.95, 14))
+        parts.append(loft(name, sections, material=mat))
+
+    # Landing gear (fixed down for the blockout).
+    parts.append(box('gear_c', (7.40, 0.0, -0.95), (0.14, 0.14, 1.50), mat))
+    parts.append(box('wheel_c', (7.40, 0.0, -1.80), (0.40, 0.12, 0.40), mat))
+    for name, sign in (('gear_l', 1.0), ('gear_r', -1.0)):
+        parts.append(box(name, (-1.00, sign * 1.35, -1.00), (0.16, 0.16, 1.65), mat))
+        parts.append(box(('wheel_l' if sign > 0 else 'wheel_r'),
+                         (-1.00, sign * 1.35, -1.90), (0.52, 0.16, 0.52), mat))
+
+'@
+$t = $t.Substring(0,$start) + $body + $t.Substring($end)
+Set-Content $p -Value $t -Encoding utf8
+"geometry rewritten"
+
+=== seq=2394 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$t=$t.Replace("parts.append(loft(name, sections, str(True), True, mat))","parts.append(loft(name, sections, material=mat))")
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|PARTS|TRIANGLES|EXPORTED|Error|Traceback|line ' -Context 0,2
+
+=== seq=2480 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+# slimmer nose
+$t=$t.Replace("        (5.50, 1.00, 0.26, 0.75),`n        (7.50, 0.66, 0.24, 0.58),`n        (9.50, 0.42, 0.18, 0.40),`n        (10.90, 0.22, 0.12, 0.26),",
+                "        (5.50, 0.90, 0.26, 0.70),`n        (7.50, 0.58, 0.24, 0.52),`n        (9.50, 0.36, 0.18, 0.36),`n        (10.90, 0.18, 0.12, 0.22),")
+# smaller canards closer to the reference silhouette
+$t=$t.Replace("    canard_plan = [(0.95, 6.60, 4.20, 0.18, 0.32),`n                   (2.30, 6.50, 4.60, 0.15, 0.26),`n                   (3.60, 6.30, 5.10, 0.10, 0.20)]",
+                "    canard_plan = [(0.90, 6.40, 4.60, 0.14, 0.34),`n                   (1.60, 6.30, 4.90, 0.11, 0.30),`n                   (2.30, 6.20, 5.20, 0.08, 0.26)]")
+# smaller stabilisers
+$t=$t.Replace("    stab_plan = [(1.90, -8.20, -10.20, 0.16, 0.16),`n                 (2.80, -8.45, -10.10, 0.12, 0.12),`n                 (3.40, -8.70, -9.95, 0.08, 0.08)]",
+                "    stab_plan = [(1.70, -8.30, -10.10, 0.12, 0.14),`n                 (2.40, -8.50, -10.00, 0.09, 0.11),`n                 (2.90, -8.70, -9.90, 0.06, 0.08)]")
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\work\su47\orient_test.py' 2>&1 | Select-String -Pattern 'OK'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED' | Select-Object -Last 1
+
+=== seq=2518 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$oldWing = @'
+    wing_plan = [
+        (1.30, 2.10, -1.50, 0.16, 0.05),
+        (2.80, 2.75, -0.75, 0.14, 0.02),
+        (4.80, 3.61, 0.51, 0.11, -0.02),
+        (6.80, 4.48, 2.08, 0.08, -0.06),
+        (8.20, 5.10, 4.20, 0.05, -0.10),
+        (8.35, 5.15, 4.55, 0.03, -0.10),
+    ]
+'@
+$newWing = @'
+    # Planform measured off the public top-view silhouette: root leading edge at
+    # roughly 52% of the fuselage length, chord 5.6 m at the root, 2.7 m at the tip.
+    wing_plan = [
+        (1.30, -0.60, -6.20, 0.16, 0.05),
+        (2.80, -0.32, -5.30, 0.14, 0.02),
+        (4.80, 0.09, -4.00, 0.11, -0.02),
+        (6.80, 0.51, -2.85, 0.08, -0.06),
+        (8.20, 0.93, -1.86, 0.05, -0.10),
+        (8.35, 1.00, -1.70, 0.03, -0.10),
+    ]
+'@
+if ($t.Contains($oldWing)) { $t=$t.Replace($oldWing,$newWing); "wing moved aft" } else { "WING MISS" }
+$oldLerx = @'
+    lerx_plan = [(0.55, 5.40, 0.60, 0.06, 0.10),
+                 (1.00, 3.60, -0.90, 0.12, 0.08),
+                 (1.35, 2.40, -2.00, 0.16, 0.06)]
+'@
+$newLerx = @'
+    lerx_plan = [(0.55, 4.00, -0.40, 0.06, 0.10),
+                 (0.95, 1.60, -3.00, 0.12, 0.08),
+                 (1.32, -0.20, -5.20, 0.16, 0.06)]
+'@
+if ($t.Contains($oldLerx)) { $t=$t.Replace($oldLerx,$newLerx); "lerx adjusted" } else { "LERX MISS" }
+$oldCanard = @'
+    canard_plan = [(0.90, 6.40, 4.60, 0.14, 0.34),
+                   (1.60, 6.30, 4.90, 0.11, 0.30),
+                   (2.30, 6.20, 5.20, 0.08, 0.26)]
+'@
+$newCanard = @'
+    canard_plan = [(1.00, 3.60, 1.60, 0.14, 0.34),
+                   (2.10, 3.45, 1.85, 0.11, 0.30),
+                   (3.20, 3.20, 2.10, 0.08, 0.26)]
+'@
+if ($t.Contains($oldCanard)) { $t=$t.Replace($oldCanard,$newCanard); "canards placed" } else { "CANARD MISS" }
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\work\su47\orient_test.py' 2>&1 | Select-String -Pattern 'OK'
+
+=== seq=2532 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+    wing_plan = [
+        (1.30, -0.60, -6.20, 0.16, 0.05),
+        (2.80, -0.32, -5.30, 0.14, 0.02),
+        (4.80, 0.09, -4.00, 0.11, -0.02),
+        (6.80, 0.51, -2.85, 0.08, -0.06),
+        (8.20, 0.93, -1.86, 0.05, -0.10),
+        (8.35, 1.00, -1.70, 0.03, -0.10),
+    ]
+'@
+$new = @'
+    wing_plan = [
+        (1.30, -0.60, -4.20, 0.16, 0.05),
+        (2.80, 0.05, -3.45, 0.14, 0.02),
+        (4.80, 0.91, -2.19, 0.11, -0.02),
+        (6.80, 1.78, -0.62, 0.08, -0.06),
+        (8.20, 2.40, 1.50, 0.05, -0.10),
+        (8.35, 2.45, 1.85, 0.03, -0.10),
+    ]
+'@
+if ($t.Contains($old)) { $t=$t.Replace($old,$new); "wing translated aft with sweep kept" } else { "MISS" }
+$oldL = @'
+    lerx_plan = [(0.55, 4.00, -0.40, 0.06, 0.10),
+                 (0.95, 1.60, -3.00, 0.12, 0.08),
+                 (1.32, -0.20, -5.20, 0.16, 0.06)]
+'@
+$newL = @'
+    lerx_plan = [(0.55, 3.20, -0.60, 0.06, 0.10),
+                 (0.95, 1.40, -2.60, 0.12, 0.08),
+                 (1.32, -0.20, -4.30, 0.16, 0.06)]
+'@
+if ($t.Contains($oldL)) { $t=$t.Replace($oldL,$newL); "lerx shifted" } else { "L MISS" }
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\work\su47\orient_test.py' 2>&1 | Select-String -Pattern 'OK'
+
+=== seq=2546 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+    dag_path = os.path.join(EXPORT_DIR, 'su_47.lod00.dag')
+    bpy.ops.export_scene.dag(filepath=dag_path)
+    print('EXPORTED', dag_path, os.path.getsize(dag_path))
+'@
+$new = @'
+    dag_path = os.path.join(EXPORT_DIR, 'su_47.lod00.dag')
+    bpy.ops.export_scene.dag(filepath=dag_path)
+    print('EXPORTED', dag_path, os.path.getsize(dag_path))
+
+    # Coarse LODs: decimate the visible meshes progressively and export each level.
+    for index, ratio in ((1, 0.45), (2, 0.16), (3, 0.06)):
+        for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
+            bpy.context.view_layer.objects.active = obj
+            modifier = obj.modifiers.new(name='lod', type='DECIMATE')
+            modifier.ratio = ratio
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+        path = os.path.join(EXPORT_DIR, 'su_47.lod%02d.dag' % index)
+        bpy.ops.export_scene.dag(filepath=path)
+        tris = sum(sum(max(0, len(p.vertices) - 2) for p in o.data.polygons)
+                   for o in bpy.data.objects if o.type == 'MESH')
+        print('EXPORTED', path, os.path.getsize(path), 'tris', tris)
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "lod export added" } else { "MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|tris|Error|Traceback'
+
+=== seq=2554 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_model_package.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = "  contents { lod { range:r=10000; } ref_skeleton:t=`"`$1_skeleton`"; all_animated:b=no; }"
+$new = @'
+  contents {
+    lod { range:r=70; }
+    lod { range:r=200; }
+    lod { range:r=550; }
+    lod { range:r=3000; }
+    ref_skeleton:t="$1_skeleton"; all_animated:b=no;
+  }
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "folder.blk updated to 4 LODs" } else { "MISS"; Select-String -Path $p -Pattern 'range:r=' | ForEach-Object { $_.Line } }
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 6
+
+=== seq=2562 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+# 1) add planar UVs inside loft() and box()
+$oldLoft = @'
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    return obj
+'@
+$newLoft = @'
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    add_planar_uv(mesh)
+    return obj
+'@
+if ($t.Contains($oldLoft)) { $t=$t.Replace($oldLoft,$newLoft) } else { "LOFT MISS" }
+# helper function before loft definition
+$anchor = "def loft(name, sections, cap_start=True, cap_end=True, material=None):"
+$helper = @'
+def add_planar_uv(mesh, span_x=23.0, span_z=8.0):
+    """Simple planar UV so the procedural texture lands on every surface."""
+    uv_layer = mesh.uv_layers.new(name='UVMap')
+    for loop in mesh.loops:
+        co = mesh.vertices[loop.vertex_index].co
+        uv_layer.data[loop.index].uv = (co.x / span_x + 0.5, co.z / span_z + 0.5)
+
+
+def loft(name, sections, cap_start=True, cap_end=True, material=None):
+'@
+if ($t.Contains($anchor)) { $t=$t.Replace($anchor,$helper) } else { "ANCHOR MISS" }
+# 2) box() also needs UVs
+$oldBox = @'
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if material is not None:
+        obj.data.materials.append(material)
+    return obj
+
+
+def make_material():
+'@
+$newBox = @'
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if material is not None:
+        obj.data.materials.append(material)
+    add_planar_uv(mesh)
+    return obj
+
+
+def make_material():
+'@
+if ($t.Contains($oldBox)) { $t=$t.Replace($oldBox,$newBox); "box uv added" } else { "BOX MISS" }
+Set-Content $p -Value $t -Encoding utf8
+"patched uv generation"
+
+=== seq=2570 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$anchor = "    # Engine intakes under the LERX."
+$surfaces = @'
+    # Moveable surfaces (separate objects so animations can be added later).
+    def wing_te(y):
+        for (y0, _le0, te0, _t0, _z0), (y1, _le1, te1, _t1, _z1) in zip(wing_plan, wing_plan[1:]):
+            if y0 <= y <= y1:
+                return te0 + (te1 - te0) * (y - y0) / (y1 - y0)
+        return wing_plan[-1][2]
+
+    for name, sign, ys, chord in (('aileron_l', 1.0, (5.0, 6.4, 7.8), 0.50),
+                                  ('aileron_r', -1.0, (5.0, 6.4, 7.8), 0.50),
+                                  ('flap_l', 1.0, (2.2, 3.4, 4.6), 0.60),
+                                  ('flap_r', -1.0, (2.2, 3.4, 4.6), 0.60)):
+        sections = [airfoil_ring(sign * y, wing_te(y), wing_te(y) - chord, 0.05, -0.04)
+                    for y in ys]
+        parts.append(loft(name, sections, material=mat))
+
+    # Rudders: the aft quarter of each vertical fin.
+    for name, sign in (('rudder0', 1.0), ('rudder1', -1.0)):
+        rudder_sections = []
+        for z, x_front, x_back in ((0.20, -9.55, -9.95), (1.20, -9.45, -9.85),
+                                   (2.20, -9.30, -9.68), (2.98, -8.88, -9.26)):
+            y0 = sign * (1.75 + 0.10 * z)
+            rudder_sections.append([
+                Vector((x_front, y0 - 0.05, z)),
+                Vector((x_front, y0 + 0.05, z)),
+                Vector((x_back, y0 + 0.05, z)),
+                Vector((x_back, y0 - 0.05, z)),
+            ])
+        parts.append(loft(name, rudder_sections, material=mat))
+
+'@
+if ($t.Contains($anchor)) { Set-Content $p -Value ($t.Replace($anchor, $surfaces + $anchor)) -Encoding utf8; "control surfaces added" } else { "ANCHOR MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|PARTS|EXPORTED|Error|Traceback' -Context 0,2
+
+=== seq=2578 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+def add_planar_uv(mesh, span_x=23.0, span_z=8.0):
+    """Simple planar UV so the procedural texture lands on every surface."""
+    uv_layer = mesh.uv_layers.new(name='UVMap')
+    for loop in mesh.loops:
+        co = mesh.vertices[loop.vertex_index].co
+        uv_layer.data[loop.index].uv = (co.x / span_x + 0.5, co.z / span_z + 0.5)
+'@
+$new = @'
+def add_planar_uv(mesh):
+    """Triplanar UVs: pick the projection plane from each face normal."""
+    uv_layer = mesh.uv_layers.new(name='UVMap')
+    for poly in mesh.polygons:
+        nx, ny, nz = (abs(v) for v in poly.normal)
+        for li in poly.loop_indices:
+            co = mesh.vertices[mesh.loops[li].vertex_index].co
+            if nz >= nx and nz >= ny:
+                u, v = co.x / 24.0 + 0.5, co.y / 18.0 + 0.5
+            elif nx >= ny:
+                u, v = co.y / 18.0 + 0.5, co.z / 7.0 + 0.5
+            else:
+                u, v = co.x / 24.0 + 0.5, co.z / 7.0 + 0.5
+            uv_layer.data[li].uv = (u, v)
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "triplanar uv" } else { "MISS" }
+
+=== seq=2582 [write] D:\WarThunderOffline\tools\make_su47_texture.py (chars=2003) ===
+
+=== seq=2604 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\render_su47_preview.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$t=$t.Replace("shading.color_type = 'SINGLE'","shading.color_type = 'TEXTURE'")
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED|Error' | Select-Object -Last 4
+
+=== seq=2620 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+        (-11.30, 0.35, 0.10, 0.30),
+        (-10.90, 0.90, 0.06, 0.36),
+        (-9.80, 1.20, 0.04, 0.42),
+        (-8.20, 1.38, 0.02, 0.48),
+        (-6.20, 1.44, 0.02, 0.58),
+        (-4.00, 1.40, 0.05, 0.72),
+        (-1.00, 1.34, 0.10, 0.85),
+        (1.50, 1.34, 0.16, 0.90),
+        (3.50, 1.24, 0.22, 0.86),
+        (5.50, 0.90, 0.26, 0.70),
+        (7.50, 0.58, 0.24, 0.52),
+        (9.50, 0.36, 0.18, 0.36),
+        (10.90, 0.18, 0.12, 0.22),
+        (11.30, 0.08, 0.10, 0.10),
+'@
+$new = @'
+        (-11.30, 0.35, 0.10, 0.30),
+        (-10.90, 0.90, 0.06, 0.40),
+        (-9.80, 1.20, 0.02, 0.55),
+        (-8.20, 1.38, 0.00, 0.68),
+        (-6.20, 1.44, -0.02, 0.80),
+        (-4.00, 1.40, 0.00, 0.92),
+        (-1.00, 1.34, 0.05, 1.00),
+        (1.50, 1.34, 0.10, 1.02),
+        (3.50, 1.24, 0.18, 0.95),
+        (5.50, 0.90, 0.24, 0.80),
+        (7.50, 0.58, 0.22, 0.60),
+        (9.50, 0.36, 0.16, 0.40),
+        (10.90, 0.18, 0.10, 0.24),
+        (11.30, 0.08, 0.08, 0.10),
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "fuselage deepened" } else { "MISS" }
+$q='tools\make_su47_texture.py'
+$s=Get-Content $q -Raw -Encoding utf8
+$s=$s.Replace("stars = [`n    star_points(560, 1180, 150, 62),`n    star_points(1490, 1180, 150, 62),`n]","stars = [`n    star_points(1126, 82, 190, 78),`n    star_points(1126, 1966, 190, 78),`n]")
+Set-Content $q -Value $s -Encoding utf8
+"stars repositioned"
+& runtime\python\python.exe -X utf8 tools\make_su47_texture.py
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED' | Select-Object -Last 1
+
+=== seq=2644 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+def ellipse_ring(x, half_width, z_centre, half_height, count=16):
+    """Points of a rounded cross-section in the YZ plane at a given X."""
+    pts = []
+    for i in range(count):
+        a = 2.0 * math.pi * i / count
+        pts.append(Vector((x, half_width * math.cos(a), z_centre + half_height * math.sin(a))))
+    return pts
+'@
+$new = @'
+def ellipse_ring(x, half_width, z_centre, half_height, count=16, exponent=3.0):
+    """Superellipse cross-section: boxier than an ellipse, like a fighter body."""
+    pts = []
+    for i in range(count):
+        a = 2.0 * math.pi * i / count
+        c, s = math.cos(a), math.sin(a)
+        y = half_width * math.copysign(abs(c) ** (2.0 / exponent), c)
+        z = z_centre + half_height * math.copysign(abs(s) ** (2.0 / exponent), s)
+        pts.append(Vector((x, y, z)))
+    return pts
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "superellipse sections" } else { "MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED' | Select-Object -Last 1
+
+=== seq=2695 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+    # Canopy on the spine.
+    canopy_sections = []
+    for x, w, z, h in ((4.0, 0.44, 1.00, 0.10), (3.2, 0.52, 1.12, 0.15),
+                       (2.2, 0.52, 1.22, 0.17), (1.0, 0.46, 1.20, 0.15),
+                       (0.0, 0.34, 1.08, 0.11)):
+        canopy_sections.append(ellipse_ring(x, w, z, h, 12))
+    parts.append(loft('blister1', canopy_sections, material=mat))
+'@
+$new = @'
+    # Canopy + dorsal spine as one continuous fairing that sinks into the fuselage.
+    canopy_sections = []
+    for x, w, z, h in ((4.80, 0.26, 0.98, 0.08), (3.80, 0.44, 1.02, 0.22),
+                       (2.60, 0.50, 1.04, 0.30), (1.20, 0.52, 1.02, 0.32),
+                       (-0.60, 0.48, 0.97, 0.28), (-2.40, 0.40, 0.90, 0.22),
+                       (-4.00, 0.30, 0.82, 0.14)):
+        canopy_sections.append(ellipse_ring(x, w, z, h, 14))
+    parts.append(loft('blister1', canopy_sections, material=mat))
+'@
+if ($t.Contains($old)) { $t=$t.Replace($old,$new); "spine+canopy merged" } else { "CANOPY MISS" }
+$oldL = @'
+    lerx_plan = [(0.55, 3.20, -0.60, 0.06, 0.10),
+                 (0.95, 1.40, -2.60, 0.12, 0.08),
+                 (1.32, -0.20, -4.30, 0.16, 0.06)]
+'@
+$newL = @'
+    lerx_plan = [(0.55, 3.40, -1.10, 0.10, 0.10),
+                 (1.05, 1.60, -2.70, 0.16, 0.08),
+                 (1.55, 0.10, -4.10, 0.20, 0.05)]
+'@
+if ($t.Contains($oldL)) { $t=$t.Replace($oldL,$newL); "lerx widened" } else { "LERX MISS" }
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED' | Select-Object -Last 1
+
+=== seq=2709 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\render_su47_preview.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = @'
+for name, (loc, rot) in views.items():
+    cam.location = loc
+    cam.rotation_euler = rot
+    scene.render.filepath = os.path.join(OUT, f'su47_{name}.png')
+    bpy.ops.render.render(write_still=True)
+    print('RENDERED', name, scene.render.filepath)
+'@
+$new = @'
+shading.color_type = 'SINGLE'
+shading.single_color = (0.70, 0.72, 0.76)
+for name, (loc, rot) in views.items():
+    cam.location = loc
+    cam.rotation_euler = rot
+    scene.render.filepath = os.path.join(OUT, f'su47_{name}.png')
+    bpy.ops.render.render(write_still=True)
+    print('RENDERED', name, scene.render.filepath)
+
+# One textured pass for the paint check.
+shading.color_type = 'TEXTURE'
+cam.location, cam.rotation_euler = views['quarter']
+scene.render.filepath = os.path.join(OUT, 'su47_quarter_tex.png')
+bpy.ops.render.render(write_still=True)
+print('RENDERED quarter_tex', scene.render.filepath)
+'@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new)) -Encoding utf8; "dual render" } else { "MISS" }
+$q='tools\make_su47_texture.py'
+$s=Get-Content $q -Raw -Encoding utf8
+$s=$s.Replace("BASE = (72, 74, 80)","BASE = (108, 111, 118)")
+$s=$s.Replace("LINE = (52, 54, 58)","LINE = (84, 86, 92)")
+$s=$s.Replace("LIGHT = (88, 90, 96)","LIGHT = (124, 127, 134)")
+Set-Content $q -Value $s -Encoding utf8
+"texture brightened"
+& runtime\python\python.exe -X utf8 tools\make_su47_texture.py
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED'
+
+=== seq=2725 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+# 1) remove LERX objects entirely (they read as shelves)
+$oldLerx = @'
+    # LERX blending the wing root into the fuselage.
+    lerx_plan = [(0.55, 3.40, -1.10, 0.10, 0.10),
+                 (1.05, 1.60, -2.70, 0.16, 0.08),
+                 (1.55, 0.10, -4.10, 0.20, 0.05)]
+    for name, sign in (('lerx_l', 1.0), ('lerx_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in lerx_plan]
+        parts.append(loft(name, sections, material=mat))
+
+'@
+if ($t.Contains($oldLerx)) { $t=$t.Replace($oldLerx,''); "lerx removed" } else { "LERX BLOCK MISS" }
+# 2) wing root inside the body, slightly raised
+$t=$t.Replace("        (1.30, -0.60, -4.20, 0.16, 0.05),","        (0.95, -0.60, -4.20, 0.30, 0.15),")
+$t=$t.Replace("        (2.80, 0.05, -3.45, 0.14, 0.02),","        (2.80, 0.05, -3.45, 0.20, 0.10),")
+$t=$t.Replace("        (4.80, 0.91, -2.19, 0.11, -0.02),","        (4.80, 0.91, -2.19, 0.13, 0.04),")
+# 3) fins closer to the deck
+$t=$t.Replace("            y0 = sign * (1.75 + 0.10 * z)","            y0 = sign * (1.50 + 0.12 * z)")
+$t=$t.Replace("            y0 = sign * (1.75 + 0.10 * z)","            y0 = sign * (1.50 + 0.12 * z)")
+# 4) stabilisers closer in
+$t=$t.Replace("    stab_plan = [(1.70, -8.30, -10.10, 0.12, 0.14),`n                 (2.40, -8.50, -10.00, 0.09, 0.11),`n                 (2.90, -8.70, -9.90, 0.06, 0.08)]",
+                "    stab_plan = [(1.50, -8.30, -10.10, 0.12, 0.14),`n                 (2.20, -8.50, -10.00, 0.09, 0.11),`n                 (2.75, -8.70, -9.90, 0.06, 0.08)]")
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|PARTS|TRIANGLES'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED quarter '
+
+=== seq=2741 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$anchor = "    # Coarse LODs: decimate the visible meshes progressively and export each level."
+$dm = @'
+    # Simplified damage-model collision: a handful of boxes instead of the full mesh.
+    for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    box('dm_fuse', (0.0, 0.0, 0.05), (21.5, 2.6, 2.0), mat)
+    box('dm_wing_l', (-2.4, 4.6, 0.10), (4.6, 7.4, 0.35), mat)
+    box('dm_wing_r', (-2.4, -4.6, 0.10), (4.6, 7.4, 0.35), mat)
+    box('dm_tail', (-9.0, 0.0, 0.70), (4.2, 4.6, 1.4), mat)
+    dm_path = os.path.join(EXPORT_DIR, 'su_47_dm.dag')
+    bpy.ops.export_scene.dag(filepath=dm_path)
+    print('EXPORTED', dm_path, os.path.getsize(dm_path))
+
+'@
+if ($t.Contains($anchor)) { Set-Content $p -Value ($t.Replace($anchor, $dm + $anchor)) -Encoding utf8; "dm export added" } else { "MISS" }
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'EXPORTED|BBOX|TRIANGLES|Error'
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 4
+
+=== seq=2749 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -X utf8 -c @"
+from pathlib import Path
+p = Path('tools/build_su47_blockout.py')
+s = p.read_text(encoding='utf8')
+start = s.index('    # Simplified damage-model collision')
+end = s.index(\"print('EXPORTED', dm_path, os.path.getsize(dm_path))\") + len(\"print('EXPORTED', dm_path, os.path.getsize(dm_path))\") + 1
+dm = s[start:end]
+s = s[:start] + s[end:]
+anchor = \"        print('EXPORTED', path, os.path.getsize(path), 'tris', tris)\"
+i = s.index(anchor) + len(anchor)
+s = s[:i] + '\n\n' + dm + s[i:]
+p.write_text(s, encoding='utf8')
+print('moved dm block; length', len(s))
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'EXPORTED|BBOX|TRIANGLES'
+
+=== seq=2830 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_blockout.py'
+$t=Get-Content $p -Raw -Encoding utf8
+# add rect ring helper after airfoil_ring
+$anchor = "def loft(name, sections"
+$helper = @'
+def rect_ring(x, y0, y1, z0, z1, count=8):
+    """Rounded rectangle ring in the YZ plane (used for the intake ducts)."""
+    cy, cz = (y0 + y1) / 2.0, (z0 + z1) / 2.0
+    hy, hz = (y1 - y0) / 2.0, (z1 - z0) / 2.0
+    pts = []
+    for i in range(count):
+        a = 2.0 * math.pi * i / count
+        c, s = math.cos(a), math.sin(a)
+        y = cy + hy * math.copysign(abs(c) ** 0.45, c)
+        z = cz + hz * math.copysign(abs(s) ** 0.45, s)
+        pts.append(Vector((x, y, z)))
+    return pts
+
+
+def loft(name, sections
+'@
+if ($t.Contains($anchor)) { $t=$t.Replace($anchor,$helper,1) } else { "ANCHOR MISS" }
+# replace intake construction
+$oldIntake = @'
+    # Engine intakes under the LERX.
+    for name, sign in (('intake_l', 1.0), ('intake_r', -1.0)):
+        sections = []
+        for x, w, z, h in ((3.40, 0.42, 0.02, 0.30), (1.20, 0.48, 0.02, 0.34),
+                           (-1.20, 0.52, 0.02, 0.38)):
+            sections.append(ellipse_ring(x, w, sign * 1.05, h, 10))
+        parts.append(loft(name, sections, material=mat))
+'@
+$newIntake = @'
+    # Side intake ducts under the LERX: visible lips that blend into the body.
+    for name, sign in (('intake_l', 1.0), ('intake_r', -1.0)):
+        sections = []
+        for x, y0, y1, z0, z1 in ((3.55, 0.80, 1.42, -0.40, 0.22),
+                                  (2.60, 0.86, 1.44, -0.44, 0.20),
+                                  (1.20, 0.94, 1.46, -0.48, 0.16),
+                                  (0.10, 1.00, 1.48, -0.50, 0.12)):
+            sections.append(rect_ring(x, sign * y0, sign * y1, z0, z1))
+        parts.append(loft(name, sections, material=mat))
+'@
+if ($t.Contains($oldIntake)) { $t=$t.Replace($oldIntake,$newIntake); "intakes rebuilt" } else { "INTAKE MISS" }
+Set-Content $p -Value $t -Encoding utf8
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED' | Select-Object -First 4
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED quarter '
+
+=== seq=2846 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+
+helper = '''def rect_ring(x, y0, y1, z0, z1, count=8):
+    \"\"\"Rounded rectangle ring in the YZ plane (used for the intake ducts).\"\"\"
+    cy, cz = (y0 + y1) / 2.0, (z0 + z1) / 2.0
+    hy, hz = (y1 - y0) / 2.0, (z1 - z0) / 2.0
+    pts = []
+    for i in range(count):
+        a = 2.0 * math.pi * i / count
+        c, s_ = math.cos(a), math.sin(a)
+        y = cy + hy * math.copysign(abs(c) ** 0.45, c)
+        z = cz + hz * math.copysign(abs(s_) ** 0.45, s_)
+        pts.append(Vector((x, y, z)))
+    return pts
+
+
+'''
+anchor = 'def loft(name, sections'
+assert anchor in s
+s = s.replace(anchor, helper + anchor, 1)
+
+old = '''    # Engine intakes under the LERX.
+    for name, sign in (('intake_l', 1.0), ('intake_r', -1.0)):
+        sections = []
+        for x, w, z, h in ((3.40, 0.42, 0.02, 0.30), (1.20, 0.48, 0.02, 0.34),
+                           (-1.20, 0.52, 0.02, 0.38)):
+            sections.append(ellipse_ring(x, w, sign * 1.05, h, 10))
+        parts.append(loft(name, sections, material=mat))
+'''
+new = '''    # Side intake ducts under the LERX: visible lips blending into the body.
+    for name, sign in (('intake_l', 1.0), ('intake_r', -1.0)):
+        sections = []
+        for x, y0, y1, z0, z1 in ((3.55, 0.80, 1.42, -0.40, 0.22),
+                                  (2.60, 0.86, 1.44, -0.44, 0.20),
+                                  (1.20, 0.94, 1.46, -0.48, 0.16),
+                                  (0.10, 1.00, 1.48, -0.50, 0.12)):
+            sections.append(rect_ring(x, sign * y0, sign * y1, z0, z1))
+        parts.append(loft(name, sections, material=mat))
+'''
+assert old in s
+s = s.replace(old, new, 1)
+p.write_text(s, encoding='utf8')
+print('patched rect_ring + intakes')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED' | Select-Object -First 3
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED quarter '
+
+=== seq=2958 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+# thinner wing root, slightly thinner fins
+s=s.replace('        (0.95, -0.60, -4.20, 0.30, 0.15),','        (0.95, -0.60, -4.20, 0.24, 0.15),')
+s=s.replace(\"for z, chord_front, chord_back, thick in ((0.15, -6.60, -9.90, 0.13),\",\"for z, chord_front, chord_back, thick in ((0.15, -6.60, -9.90, 0.11),\")
+s=s.replace('(1.20, -6.85, -9.75, 0.11),','(1.20, -6.85, -9.75, 0.09),')
+# pitot + antennas before the control-surface block
+anchor = '    # Moveable surfaces (separate objects so animations can be added later).'
+extra = '''    # Nose pitot probe and spine antennas.
+    pitot_sections = []
+    for x, r in ((11.30, 0.045), (11.90, 0.035), (12.45, 0.02)):
+        pitot_sections.append(ellipse_ring(x, r, 0.10, r, 8))
+    parts.append(loft('pitot', pitot_sections, material=mat))
+    for name, sign in (('antenna_l', 1.0), ('antenna_r', -1.0)):
+        parts.append(box(name, (-3.20, sign * 0.30, 1.02), (0.5, 0.03, 0.22), mat))
+
+'''
+assert anchor in s
+s=s.replace(anchor, extra + anchor, 1)
+p.write_text(s, encoding='utf8')
+print('detail pass applied')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED' | Select-Object -First 3
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED quarter '
+
+=== seq=3023 [write] D:\WarThunderOffline\tools\inspect_dag.py (chars=2437) ===
+
+=== seq=3053 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/inspect_dag.py')
+s=p.read_text(encoding='utf8')
+s=s.replace('''            node_id, parent_id, name_len = struct.unpack_from('<HHI', data, body_start)
+            name = data[body_start + 8:body_start + 8 + name_len].decode('utf8', 'replace')
+            out.append((depth, node_id, parent_id, name))
+            counters['nodes'] += 1
+            # children of this node live in a nested chunk list right after the name
+            walk(data, body_start + 8 + name_len, body_end, depth + 1, out, counters)''','''            node_id, children, flags = struct.unpack_from('<HHI', data, body_start)
+            name_len = data[body_start + 8]
+            name = data[body_start + 9:body_start + 9 + name_len].decode('utf8', 'replace')
+            out.append((depth, node_id, children, name))
+            counters['nodes'] += 1
+            walk(data, body_start + 9 + name_len, body_end, depth + 1, out, counters)''')
+p.write_text(s, encoding='utf8')
+print('inspector fixed')
+"@
+& runtime\python\python.exe -X utf8 tools\inspect_dag.py work\su47\model\export\su_47.lod00.dag work\su47\model\export\su_47.lod01.dag work\su47\model\export\su_47.lod02.dag work\su47\model\export\su_47.lod03.dag work\su47\model\export\su_47_dm.dag 2>&1 | Select-Object -First 30
+
+=== seq=3061 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/inspect_dag.py')
+s=p.read_text(encoding='utf8')
+s=s.replace('''        size, kind = struct.unpack_from('<II', data, offset)
+        if size < 4 or offset + size > end:
+            return
+        yield kind, offset + 8, offset + size
+        offset += size''','''        size, kind = struct.unpack_from('<II', data, offset)
+        total = size + 4          # declared size excludes its own 4-byte length field
+        if size < 4 or offset + total > end:
+            return
+        yield kind, offset + 8, offset + total
+        offset += total''')
+p.write_text(s, encoding='utf8')
+print('framing fixed')
+"@
+& runtime\python\python.exe -X utf8 tools\inspect_dag.py work\su47\model\export\su_47.lod00.dag work\su47\model\export\su_47.lod01.dag work\su47\model\export\su_47.lod02.dag work\su47\model\export\su_47.lod03.dag work\su47\model\export\su_47_dm.dag 2>&1 | Select-Object -First 12
+
+=== seq=3069 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/inspect_dag.py')
+s=p.read_text(encoding='utf8')
+s=s.replace('''            node_id, children, flags = struct.unpack_from('<HHI', data, body_start)
+            name_len = data[body_start + 8]
+            name = data[body_start + 9:body_start + 9 + name_len].decode('utf8', 'replace')
+            out.append((depth, node_id, children, name))
+            counters['nodes'] += 1
+            walk(data, body_start + 9 + name_len, body_end, depth + 1, out, counters)''','''            counters['nodes'] += 1
+            if body_end - body_start > 12:
+                raw = data[body_start + 9:body_start + 40]
+                name = raw.split(b'\\x00')[0].decode('latin-1', 'replace')
+                out.append((depth, 0, 0, name))
+            walk(data, body_start + 9, body_end, depth + 1, out, counters)''')
+p.write_text(s, encoding='utf8')
+print('patched')
+"@
+& runtime\python\python.exe -X utf8 tools\inspect_dag.py work\su47\model\export\su_47.lod00.dag work\su47\model\export\su_47.lod01.dag work\su47\model\export\su_47.lod02.dag work\su47\model\export\su_47.lod03.dag work\su47\model\export\su_47_dm.dag 2>&1 | Select-Object -First 10
+
+=== seq=3077 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/inspect_dag.py')
+s=p.read_text(encoding='utf8')
+s=s.replace('raw = data[body_start + 9:body_start + 40]','raw = data[body_start + 8:body_start + 40]')
+p.write_text(s, encoding='utf8')
+"@
+& runtime\python\python.exe -X utf8 tools\inspect_dag.py work\su47\model\export\su_47.lod00.dag work\su47\model\export\su_47.lod01.dag work\su47\model\export\su_47.lod02.dag work\su47\model\export\su_47.lod03.dag work\su47\model\export\su_47_dm.dag 2>&1 | Select-Object -First 4
+
+=== seq=3652 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+anchor = '    # Report the bounding box'
+extra = '''    # Smooth the lofted surfaces with one Catmull-Clark level (boxes stay crisp).
+    smooth_skip = ('gear_', 'wheel_', 'antenna_', 'pitot')
+    for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
+        if any(obj.name.startswith(pre) for pre in smooth_skip):
+            continue
+        bpy.context.view_layer.objects.active = obj
+        mod = obj.modifiers.new(name='smooth', type='SUBSURF')
+        mod.levels = 1
+        mod.render_levels = 1
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+'''
+assert anchor in s
+s = s.replace(anchor, extra + anchor, 1)
+p.write_text(s, encoding='utf8')
+print('subdivision added')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED'
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED quarter '
+
+=== seq=3666 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+s=s.replace(\"smooth_skip = ('gear_', 'wheel_', 'antenna_', 'pitot')\",
+            \"smooth_skip = ('gear_', 'wheel_', 'antenna_', 'pitot', 'aileron_', 'flap_', 'rudder', 'elevator')\")
+s=s.replace('sections = [airfoil_ring(sign * y, wing_te(y), wing_te(y) - chord, 0.05, -0.04)',
+            'sections = [airfoil_ring(sign * y, wing_te(y) + 0.06, wing_te(y) + 0.06 - chord, 0.05, -0.04)')
+p.write_text(s, encoding='utf8')
+print('control surfaces kept crisp and overlapped')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED' | Select-Object -First 3
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\render_su47_preview.py' 2>&1 | Select-String -Pattern 'RENDERED quarter '
+
+=== seq=3856 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+start=s.index('    # Simplified damage-model collision')
+end=s.index(\"print('EXPORTED', dm_path, os.path.getsize(dm_path))\")+len(\"print('EXPORTED', dm_path, os.path.getsize(dm_path))\")
+new = '''    # Damage-model collision: one box per damage part the unit config expects,
+    # so every dmPart resolves instead of being treated as a destroyed surface.
+    import re as _re
+    blk = (ROOT_WORK / 'Mod' / 'su47_probe' / 'native' / 'wedge.blk').read_text(encoding='utf8')
+    block = blk[blk.index('\"DamageParts\"'):]
+    block = block[:block.index('\"DamageEffects\"')] if '\"DamageEffects\"' in block else block[:8000]
+    dm_names = sorted(set(_re.findall(r'\"([a-z0-9_]+_dm)\"', block)))
+
+    def dm_position(name):
+        if name.startswith(('mgun',)):
+            return (8.6, 0.0, 0.9)
+        if name.startswith(('pilot', 'armor1', 'cover')):
+            return (2.4, 0.0, 1.1)
+        if name.startswith(('engine', 'oil')):
+            return (-1.0, 0.0, 0.2)
+        if name.startswith(('elevator', 'stab', 'tail', 'fin', 'rudder')):
+            side = -1.0 if name.endswith(('1_dm', 'r_dm')) else 1.0
+            return (-9.0, side * 2.0, 0.3)
+        if name.startswith(('wing', 'spar', 'flaperon')):
+            side = -1.0 if ('_r' in name) else 1.0
+            return (-2.0, side * 4.5, 0.1)
+        if name.startswith('gear'):
+            return (-1.0, 1.35 if name.endswith('l_dm') else -1.35, -1.2)
+        if name.startswith('tank'):
+            return (0.0, 0.8, 0.2)
+        return (0.0, 0.0, 0.1)
+
+    for obj in [o for o in bpy.data.objects if o.type == 'MESH']:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for name in dm_names:
+        pos = dm_position(name)
+        box(name, pos, (0.9, 0.9, 0.5), mat)
+    dm_path = os.path.join(EXPORT_DIR, 'su_47_dm.dag')
+    bpy.ops.export_scene.dag(filepath=dm_path)
+    print('EXPORTED', dm_path, os.path.getsize(dm_path), 'parts', len(dm_names))'''
+s = s[:start] + new + s[end:]
+if 'ROOT_WORK' not in s.split('def build')[0]:
+    s = s.replace(\"ROOT = r'D:\\WarThunderOffline'\", \"ROOT = r'D:\\WarThunderOffline'\\nROOT_WORK = Path(ROOT)\", 1)
+p.write_text(s, encoding='utf8')
+print('dm generator replaced')
+"@
+Select-String -Path 'tools\build_su47_blockout.py' -Pattern 'ROOT_WORK|dm_names|import re as _re' | Select-Object -First 5 | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+
+=== seq=3864 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+s=s.replace(\"ROOT = r'D:\\WarThunderOffline'\\nROOT_WORK = Path(ROOT)\",
+            \"ROOT = r'D:\\WarThunderOffline'\\nROOT_WORK = Path(ROOT)\".replace('\\\\n','\\n'))
+p.write_text(s, encoding='utf8')
+print(repr(p.read_text(encoding='utf8').splitlines()[17]))
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error|Traceback' -Context 0,2 | Select-Object -First 12
+
+=== seq=3878 [edit] D:\WarThunderOffline\tools\build_su47_blockout.py ===
+--- OLD ---
+ROOT = r'D:\WarThunderOffline'\nROOT_WORK = Path(ROOT)
+--- NEW ---
+ROOT = r'D:\WarThunderOffline'
+ROOT_WORK = Path(ROOT)
+
+=== seq=3892 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+if 'from pathlib import Path' not in s:
+    s=s.replace('import os\n','import os\nfrom pathlib import Path\n',1)
+p.write_text(s, encoding='utf8')
+print('import added:', 'from pathlib import Path' in s)
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' 2>&1 | Select-String -Pattern 'BBOX|TRIANGLES|EXPORTED|Error|Traceback' -Context 0,1 | Select-Object -First 14
+
+=== seq=4010 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+anchor = '    # Damage-model collision: one box per damage part'
+extra = '''    # Pilot attach node (WT expects a pilot1 pivot; empty object becomes a node).
+    pilot = bpy.data.objects.new('pilot1', None)
+    pilot.location = (2.60, 0.0, 1.10)
+    bpy.context.scene.collection.objects.link(pilot)
+
+    # Ventral fins and wing pylons for silhouette detail.
+    for name, sign in (('ventral_l', 1.0), ('ventral_r', -1.0)):
+        sections = []
+        for z, x_le, x_te in ((-0.55, -7.20, -9.30), (-0.20, -7.60, -9.10), (0.10, -8.10, -8.90)):
+            y0 = sign * 1.05
+            sections.append([
+                Vector((x_le, y0, z)),
+                Vector((x_le, y0, z + 0.06)),
+                Vector((x_te, y0, z + 0.06)),
+                Vector((x_te, y0, z)),
+            ])
+        parts.append(loft(name, sections, material=mat))
+    for name, x, y in (('pylon1', -1.6, 3.4), ('pylon2', -1.6, -3.4),
+                       ('pylon3', -3.4, 5.6), ('pylon4', -3.4, -5.6)):
+        parts.append(box(name, (x, y, -0.18), (1.10, 0.16, 0.22), mat))
+
+'''
+assert anchor in s
+s=s.replace(anchor, extra + anchor, 1)
+p.write_text(s, encoding='utf8')
+print('added pilot node, ventral fins, pylons')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' *> work\su47\model\build-stdout.txt
+Get-Content work\su47\model\build-stdout.txt -Encoding utf8 | Where-Object { $_ -match 'BBOX|TRIANGLES|EXPORTED|Traceback|Error' } | Select-Object -Last 8
+
+=== seq=4018 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+start=s.index('    # Pilot attach node')
+end=s.index('    # Damage-model collision: one box per damage part')
+block=s[start:end]
+s=s[:start]+s[end:]
+anchor='    # Report the bounding box'
+s=s.replace(anchor, block + anchor, 1)
+p.write_text(s, encoding='utf8')
+print('moved detail block before export')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' *> work\su47\model\build-stdout.txt
+Get-Content work\su47\model\build-stdout.txt -Encoding utf8 | Where-Object { $_ -match 'BBOX|TRIANGLES|EXPORTED su_47.lod00|EXPORTED.*dm|Traceback' } | Select-Object -Last 6
+
+=== seq=4034 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+old = '''    # Pilot attach node (WT expects a pilot1 pivot; empty object becomes a node).
+    pilot = bpy.data.objects.new('pilot1', None)
+    pilot.location = (2.60, 0.0, 1.10)
+    bpy.context.scene.collection.objects.link(pilot)
+'''
+new = '''    # Pilot attach node: a tiny mesh so the exporter writes it as a real node.
+    parts.append(box('pilot1', (2.60, 0.0, 1.10), (0.06, 0.06, 0.06), mat))
+'''
+assert old in s
+s=s.replace(old,new,1)
+p.write_text(s, encoding='utf8')
+print('pilot node as tiny mesh')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' *> work\su47\model\build-stdout.txt
+& runtime\python\python.exe -X utf8 tools\inspect_dag.py work\su47\model\export\su_47.lod00.dag 2>&1 | Select-Object -First 2
+
+=== seq=4080 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+s=s.replace(\"for name, x, y in (('pylon1', -1.6, 3.4), ('pylon2', -1.6, -3.4),\\n                       ('pylon3', -3.4, 5.6), ('pylon4', -3.4, -5.6)):\\n        parts.append(box(name, (x, y, -0.18), (1.10, 0.16, 0.22), mat))\",
+            \"for name, x, y in (('pylon1', -1.4, 3.4), ('pylon2', -1.4, -3.4),\\n                       ('pylon3', -0.9, 5.4), ('pylon4', -0.9, -5.4)):\\n        parts.append(box(name, (x, y, -0.12), (1.20, 0.16, 0.30), mat))\")
+s=s.replace(\"for z, x_le, x_te in ((-0.55, -7.20, -9.30), (-0.20, -7.60, -9.10), (0.10, -8.10, -8.90)):\",
+            \"for z, x_le, x_te in ((-0.95, -7.20, -9.30), (-0.62, -7.60, -9.10), (-0.30, -8.10, -8.90)):\")
+p.write_text(s, encoding='utf8')
+print('pylons and ventral fins repositioned')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' *> work\su47\model\build-stdout.txt
+Get-Content work\su47\model\build-stdout.txt -Encoding utf8 | Where-Object { $_ -match 'TRIANGLES|EXPORTED.*lod00' } | Select-Object -Last 2
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 3
+
+=== seq=4102 [edit] D:\WarThunderOffline\tools\build_su47_blockout.py ===
+--- OLD ---
+    for name, x, y in (('pylon1', -1.6, 3.4), ('pylon2', -1.6, -3.4),
+                       ('pylon3', -3.4, 5.6), ('pylon4', -3.4, -5.6)):
+        parts.append(box(name, (x, y, -0.18), (1.10, 0.16, 0.22), mat))
+--- NEW ---
+    for name, x, y in (('pylon1', -1.4, 3.4), ('pylon2', -1.4, -3.4),
+                       ('pylon3', -0.9, 5.4), ('pylon4', -0.9, -5.4)):
+        parts.append(box(name, (x, y, -0.12), (1.20, 0.16, 0.30), mat))
+
+=== seq=4141 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/make_su47_texture.py')
+s=p.read_text(encoding='utf8')
+if 'su_47_glass' not in s:
+    s += '''
+
+# Glass/canopy texture: dark blue-grey with a soft gradient.
+GLASS = Path(r'D:\\WarThunderOffline\\work\\su47\\model\\tex\\su_47_glass.tga')
+rows = []
+for y in range(512):
+    row = bytearray()
+    for x in range(512):
+        r = 34 + (y * 26) // 511
+        g = 44 + (y * 30) // 511
+        b = 58 + (y * 34) // 511
+        if (x - 256) ** 2 + (y - 256) ** 2 > 250 ** 2:
+            r, g, b = 90, 94, 100
+        row += bytes((b, g, r))
+    rows.append(bytes(row))
+GLASS.write_bytes(struct.pack('<BBBHHBHHHHBB', 0, 0, 2, 0, 0, 0, 0, 0, 512, 512, 24, 0) + b''.join(rows))
+print('WROTE', GLASS, GLASS.stat().st_size)
+'''
+    p.write_text(s, encoding='utf8')
+    print('glass texture generator added')
+"@
+& runtime\python\python.exe -X utf8 tools\make_su47_texture.py
+
+=== seq=4149 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_blockout.py')
+s=p.read_text(encoding='utf8')
+
+# 1) glass material factory
+if 'def make_glass_material' not in s:
+    s=s.replace('''def build():''','''def make_glass_material():
+    mat = bpy.data.materials.new('su47_glass')
+    mat.use_nodes = True
+    dm = mat.dagormat
+    dm.textures.tex0 = os.path.join(ROOT, 'work', 'su47', 'model', 'tex', 'su_47_glass.tga')
+    dm.use_shader_enum = True
+    dm.shader_class_enum = 'dynamic_simple'
+    return mat
+
+
+def build():''',1)
+
+# 2) use it for the canopy and split spine from canopy
+s=s.replace('''    mat = make_material()
+    parts = []''','''    mat = make_material()
+    glass = make_glass_material()
+    parts = []''',1)
+
+# 3) blunter radome
+s=s.replace('''        (10.90, 0.18, 0.10, 0.22),
+        (11.30, 0.08, 0.08, 0.10),''','''        (10.60, 0.30, 0.12, 0.26),
+        (11.20, 0.20, 0.10, 0.19),
+        (11.60, 0.10, 0.09, 0.11),''',1)
+
+# 4) canopy becomes its own glass object on top of the spine
+s=s.replace('''    for x, w, z, h in ((4.80, 0.26, 0.98, 0.08), (3.80, 0.44, 1.02, 0.22),
+                       (2.60, 0.50, 1.04, 0.30), (1.20, 0.52, 1.02, 0.32),
+                       (-0.60, 0.48, 0.97, 0.28), (-2.40, 0.40, 0.90, 0.22),
+                       (-4.00, 0.30, 0.82, 0.14)):
+        canopy_sections.append(ellipse_ring(x, w, z, h, 14))
+    parts.append(loft('blister1', canopy_sections, material=mat))''',
+'''    for x, w, z, h in ((4.80, 0.24, 0.95, 0.06), (3.80, 0.40, 0.99, 0.14),
+                       (2.60, 0.46, 1.01, 0.20), (1.20, 0.48, 0.99, 0.22),
+                       (-0.60, 0.44, 0.94, 0.19), (-2.40, 0.36, 0.88, 0.15),
+                       (-4.00, 0.28, 0.80, 0.10)):
+        canopy_sections.append(ellipse_ring(x, w, z, h, 14))
+    parts.append(loft('blister1', canopy_sections, material=mat))
+    glass_sections = []
+    for x, w, z, h in ((4.10, 0.30, 1.05, 0.16), (3.30, 0.38, 1.12, 0.22),
+                       (2.30, 0.40, 1.16, 0.24), (1.30, 0.36, 1.12, 0.20),
+                       (0.50, 0.28, 1.04, 0.14)):
+        glass_sections.append(ellipse_ring(x, w, z, h, 14))
+    parts.append(loft('canopy_glass', glass_sections, material=glass))''',1)
+
+# 5) fillet between wing root and body
+if 'fillet_plan' not in s:
+    s=s.replace('''    # Larger canards, moved forward next to the cockpit.''','''    # Wing-root fillets so the wing does not meet the body at a hard edge.
+    fillet_plan = [(0.85, -0.60, -4.20, 0.24, 0.10),
+                   (1.20, -0.50, -3.90, 0.30, 0.08),
+                   (1.60, -0.35, -3.40, 0.26, 0.06)]
+    for name, sign in (('fillet_l', 1.0), ('fillet_r', -1.0)):
+        sections = [airfoil_ring(sign * y, x_le, x_te, t, z)
+                    for y, x_le, x_te, t, z in fillet_plan]
+        parts.append(loft(name, sections, material=mat))
+
+    # Larger canards, moved forward next to the cockpit.''',1)
+
+# 6) nozzle: converging-diverging
+s=s.replace('''        for x, r, z in ((-8.60, 0.50, 0.02), (-10.20, 0.48, 0.02),
+                        (-11.20, 0.44, 0.02), (-11.60, 0.40, 0.02)):''',
+'''        for x, r, z in ((-8.60, 0.52, 0.02), (-10.10, 0.46, 0.02),
+                        (-10.90, 0.40, 0.02), (-11.45, 0.47, 0.02)):''',1)
+p.write_text(s, encoding='utf8')
+print('model edits applied')
+"@
+$d='work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+& "$d\blender\blender.exe" -b --python 'D:\WarThunderOffline\tools\build_su47_blockout.py' *> work\su47\model\build-stdout.txt
+Get-Content work\su47\model\build-stdout.txt -Encoding utf8 | Where-Object { $_ -match 'TRIANGLES|Traceback|Error|EXPORTED.*lod00' } | Select-Object -Last 4
+
+=== seq=4157 [pwsh] ===
+Set-Location 'D:\WarThunderOffline'
+& runtime\python\python.exe -c @"
+from pathlib import Path
+p=Path('tools/build_su47_model_package.py')
+s=p.read_text(encoding='utf8')
+old=\"    # Keep the texture basename the DAG references (the material was built from it).\n    shutil.copy2(TEXTURE, ASSETS / TEXTURE.name)\"
+new=\"    # Copy every texture the materials reference (body + canopy glass).\n    for tga in (ROOT / 'work/su47/model/tex').glob('*.tga'):\n        shutil.copy2(tga, ASSETS / tga.name)\"
+if old in s:
+    s=s.replace(old,new,1); p.write_text(s,encoding='utf8'); print('package copies all textures')
+else:
+    print('PATTERN MISS'); print([l for l in s.splitlines() if 'TEXTURE' in l])
+"@
+& runtime\python\python.exe -X utf8 tools\build_su47_model_package.py 2>&1 | Select-Object -Last 5
+
+=== seq=4197 [edit] D:\WarThunderOffline\tools\build_su47_blockout.py ===
+--- OLD ---
+        (9.50, 0.36, 0.16, 0.40),
+        (10.90, 0.18, 0.10, 0.24),
+        (11.30, 0.08, 0.08, 0.10),
+    ]
+--- NEW ---
+        (9.50, 0.44, 0.16, 0.46),
+        (10.60, 0.34, 0.12, 0.34),
+        (11.20, 0.22, 0.10, 0.22),
+        (11.60, 0.10, 0.09, 0.11),
+    ]

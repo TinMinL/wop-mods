@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.blend1
+.cache/
+manager-smoke/
+manager-lab/
+dabuild-out/
+dabuild-assets/
+test-profile/
+release-stage-*/
+*.zip
+*.7z
+*.tmp
+*.temp

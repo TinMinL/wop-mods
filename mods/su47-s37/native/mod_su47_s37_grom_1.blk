@@ -1,0 +1,19 @@
+Weapon{
+  slot:i=4
+  preset:t="grom1_slot4"
+}
+
+Weapon{
+  slot:i=6
+  preset:t="grom1_slot6"
+}
+
+Weapon{
+  slot:i=7
+  preset:t="grom1_slot7"
+}
+
+Weapon{
+  slot:i=9
+  preset:t="grom1_slot9"
+}

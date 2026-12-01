@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 1,
+  "id": "air_wingman_ac8",
+  "name": "空战 AI 编队飞行与 AC8 友军指令",
+  "version": "0.4.16-mvp",
+  "clientVersion": ">=2.61.0.0 <3.0.0",
+  "description": "空战僚机紧致编队飞行与皇牌空战风格六大友军战术指令模组（Phase 1 MVP：无线电轮盘指令、玩家锁敌集火、护航拦截、停火与特殊武器门控、返航补给及 20 Hz 编队纵向控制）。",
+  "author": "WarThunderOffline",
+  "priority": 100,
+  "dependencies": [],
+  "conflicts": [],
+  "runtimeConfig": {
+    "source": "config/defaults.json",
+    "targetName": "air_wingman_ac8.json"
+  },
+  "addFiles": [
+    {
+      "archive": "game",
+      "source": "files/game/mod_air_wingman_policy_common.das",
+      "target": "game/es/mod_air_wingman_policy_common.das"
+    },
+    {
+      "archive": "game",
+      "source": "files/game/mod_air_wingman.das",
+      "target": "game/es/mod_air_wingman.das"
+    },
+    {
+      "archive": "gui",
+      "source": "files/gui/mod_air_wingman_orders.nut",
+      "target": "scripts/offline/mod_air_wingman_orders.nut"
+    }
+  ],
+  "textPatches": [
+    {
+      "archive": "gui",
+      "target": "reactivegui/twsstate.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "import \"%rGui/interopGen.nut\" as interopGen\n",
+        "import \"%rGui/rwrSetting.nut\" as rwrSetting\n"
+      ],
+      "skipIfPresent": "import log as wtofflineWingmanThreatLog",
+      "content": "from \"dagor.system\" import get_arg_value_by_name as wtofflineThreatArg\nfrom \"dagor.time\" import get_time_msec as wtofflineThreatTime\nfrom \"%globalScripts/logs.nut\" import log as wtofflineWingmanThreatLog\nfrom \"%rGui/hudState.nut\" import isSpectatorMode, isPlayingReplay, isUnitAlive, isInKillerCamera, playerUnitName\n"
+    },
+    {
+      "archive": "gui",
+      "target": "reactivegui/twsstate.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "interop.clearMlwsTargets <- function() {\n",
+        "interop.clearLwsTargets <- function() {\n"
+      ],
+      "skipIfPresent": "function wtofflineWingmanThreatProbe(",
+      "content": "let wtofflineWingmanThreatOffline = wtofflineThreatArg(\"offlineProjectDir\") != null\nlet wtofflineWingmanThreatLast = {}\nfunction wtofflineWingmanThreatProbe(signal, enemy, index, x, y, age, relativeRange) {\n  if (!wtofflineWingmanThreatOffline || !enemy || isSpectatorMode.get() || isPlayingReplay.get()\n      || isInKillerCamera.get() || !isUnitAlive.get())\n    return\n  let now = wtofflineThreatTime()\n  let last = wtofflineWingmanThreatLast?[signal]\n  if (last != null && now - last < 750)\n    return\n  wtofflineWingmanThreatLast[signal] <- now\n  let unitName = playerUnitName.get()\n  wtofflineWingmanThreatLog($\"WTOFFLINE wingman threat probe scope=player_hud signal={signal} unit={unitName} hudIndex={index} x={x} y={y} age={age} rangeRel={relativeRange}\")\n}\nif (wtofflineWingmanThreatOffline)\n  wtofflineWingmanThreatLog(\"WTOFFLINE wingman threat probe ready scope=player_hud\")\n\n"
+    },
+    {
+      "archive": "gui",
+      "target": "reactivegui/twsstate.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "interop.updateMlwsTarget <- function(index, x, y, _age0, age, enemy, _track, _launch, sector, _group_id, range_rel, _priority = null, _elev = null) {\n",
+        "interop.updateMlwsTarget <- function(index, x, y, _age0, age, enemy, _track, _launch, sector, _group_id, range_rel, _priority = null, _elev = 0.0) {\n"
+      ],
+      "skipIfPresent": "wtofflineWingmanThreatProbe(\"missile_warning\"",
+      "content": "  wtofflineWingmanThreatProbe(\"missile_warning\", enemy, index, x, y, age, range_rel)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "reactivegui/twsstate.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "interop.updateRwrTarget <- function(index, x, y, age0, age, enemy, track, launch, sector, group_id = null, range_rel = null, priority = null, elev = 0.0) {\n",
+        "interop.updateRwrTarget <- function(index, x, y, age0, age, enemy, track, launch, sector, group_id = null, range_rel = null, priority = null, elev = null) {\n"
+      ],
+      "skipIfPresent": "wtofflineWingmanThreatProbe(\"radar_launch\"",
+      "content": "  if (track)\n    wtofflineWingmanThreatProbe(\"radar_track\", enemy, index, x, y, age, range_rel)\n  if (launch)\n    wtofflineWingmanThreatProbe(\"radar_launch\", enemy, index, x, y, age, range_rel)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let { handlersManager } = require(\"%scripts/baseGuiHandlerManagerWT.nut\")\n",
+        "const HIDDEN_CATEGORY_NAME = \"hidden\"\n",
+        "local localNativeRadio = false\n"
+      ],
+      "skipIfPresent": "mod_air_wingman_orders.nut",
+      "content": "let wingmanOrders = require(\"%scripts/offline/mod_air_wingman_orders.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "replace_exact",
+      "anchors": [
+        "let getCategoryLoc = @(category) loc($\"voice_message_category/{category}\")\n",
+        "let getCategoryLoc = @(category) loc(\"voice_message_category/\" + category)\n"
+      ],
+      "skipIfPresent": "let isWingmanCategory =",
+      "content": "let isWingmanCategory = @(category) category == \"wingman\" || category == \"wingman_rejoin\"\nlet getCategoryLoc = @(category) category == \"wingman\" ? \"AC8 编队指令\"\n  : category == \"wingman_rejoin\" ? \"集合与归队\" : loc($\"voice_message_category/{category}\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "  foreach (idx, record in voiceMessageNames) {\n",
+        "  foreach (idx, record in voiceMessageNames)\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.getWheelMenuItems?(squad, category)",
+      "content": "  if (isWingmanCategory(category) && (wingmanOrders?.isWheelAvailable?() ?? false)) {\n    foreach (wItem in (wingmanOrders?.getWheelMenuItems?(squad, category) ?? [])) {\n      shortcutTable = getVoiceMessageListLine(menu.len(), true, category, squad, targetName, -1)\n      if (wItem?.category != null) {\n        shortcutTable.type <- \"group\"\n        shortcutTable.offlineCategory <- wItem.category\n      }\n      else {\n        shortcutTable.type <- \"shortcut\"\n        shortcutTable.wingmanOrderId <- wItem.id\n      }\n      shortcutTable.name = wItem.label\n      menu.append(shortcutTable)\n    }\n  }\n\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  foreach (idx, record in voiceMessageNames) {\n",
+        "  foreach (idx, record in voiceMessageNames)\n"
+      ],
+      "skipIfPresent": "if (isWingmanCategory(category))\n      break",
+      "content": "    if (isWingmanCategory(category))\n      break\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "  if (category == \"\") {\n    for (local i = 0; i < NUM_FAVORITE_VOICE_MESSAGES; i++) {\n",
+        "  if (category == \"\") {\n    for (local i = 0; i < NUM_FAVORITE_VOICE_MESSAGES; ++i) {\n"
+      ],
+      "skipIfPresent": "shortcutTable.offlineCategory <- \"wingman\"",
+      "content": "  if (category == \"\" && (wingmanOrders?.isWheelAvailable?() ?? false)) {\n    shortcutTable = getVoiceMessageListLine(menu.len(), true, \"wingman\", squad, targetName, -1)\n    shortcutTable.type <- \"group\"\n    shortcutTable.offlineCategory <- \"wingman\"\n    shortcutTable.name = \"AC8 编队指令\"\n    menu.append(shortcutTable)\n  }\n\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  let callback = require(\"%scripts/offline/chat.nut\").active() ? function(index) {\n    let item = menu?[index]\n",
+        "  let callback = require(\"%scripts/offline/chat.nut\")?.active() ? function(index) {\n    let item = menu?[index]\n"
+      ],
+      "skipIfPresent": "if (isWingmanCategory(item?.offlineCategory))",
+      "content": "    if (isWingmanCategory(item?.offlineCategory)) {\n      if (localNativeRadio) {\n        localNativeRadio = false\n        try {\n          on_voice_message_button(-1)\n        }\n        catch (_err) {}\n      }\n      showVoiceMessageList(true, item.offlineCategory, squad, targetName)\n      return\n    }\n    if (item?.wingmanOrderId != null) {\n      localNativeRadio = false\n      closeCurVoicemenu()\n      wingmanOrders?.issueOrder?(item.wingmanOrderId)\n      return\n    }\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/wheelmenu/voicemessages.nut",
+      "mode": "replace_exact",
+      "anchors": [
+        "  request_voice_message_list(squad, function() { localNativeRadio = false })\n",
+        "  localNativeRadio = true\n  request_voice_message_list(squad, function() { localNativeRadio = false })\n"
+      ],
+      "skipIfPresent": "request_voice_message_list(squad)",
+      "optional": true,
+      "content": "  try {\n    request_voice_message_list(squad)\n  }\n  catch (_err) {\n    localNativeRadio = false\n  }\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let radioAudio = require(\"%scripts/offline/radioaudio.nut\")\n",
+        "let profile = require(\"%scripts/offline/profile.nut\")\n",
+        "local battleId = null\n"
+      ],
+      "skipIfPresent": "mod_air_wingman_orders.nut",
+      "content": "let wingmanOrders = require(\"%scripts/offline/mod_air_wingman_orders.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  radioAudio.reset()\n",
+        "  lastTick = -100.0\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.reset?(",
+      "content": "  wingmanOrders?.reset?(id)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "function send(text, mode = CHAT_MODE_TEAM) {\n  if (text == \"\")\n    return\n",
+        "function send(text, mode = CHAT_MODE_TEAM) {\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.tryHandleChatCommand?(",
+      "content": "  if (wingmanOrders?.tryHandleChatCommand?(text) ?? false)\n    return\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "function quick(id, squad = false) {\n",
+        "function quick(id, squad = false)\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.onNativeQuickMessage?(",
+      "content": "  wingmanOrders?.onNativeQuickMessage?(id, squad)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  reset()\n  radioAudio.tick()\n",
+        "  radioAudio.tick()\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.tickRadio?()",
+      "content": "  wingmanOrders?.tickRadio?()\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let profile = require(\"%scripts/offline/profile.nut\")\n",
+        "let states = {}\n"
+      ],
+      "skipIfPresent": "mod_air_wingman_orders.nut",
+      "content": "let wingmanOrders = require(\"%scripts/offline/mod_air_wingman_orders.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  let zoneClaims = [{}, {}, {}]\n",
+        "      ground.append({name, team, pos = comp.wtoffline_life__pos})\n  })\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.preAirUpdate?(",
+      "content": "  wingmanOrders?.preAirUpdate?(active, nativeRows, byEid, states, now)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "replace_exact",
+      "anchors": [
+        "  })\n}\n\nreturn {update, landing = @(eid) [5, 7].contains(states?[eid.tostring()].phase)}\n",
+        "  })\n}\n\nreturn {update, landing = @(eid) [5, 7].contains(states?[eid.tostring()]?.phase)}\n"
+      ],
+      "skipIfPresent": "wingmanOrders?.postAirUpdate?(",
+      "content": "  })\n  wingmanOrders?.postAirUpdate?(active, nativeRows, byEid, states, now, boundaryTracks, pursued)\n}\n\nreturn {update, landing = @(eid) [5, 7].contains(states?[eid.tostring()]?.phase), pursued}\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let aircraft = ecs.SqQuery(\"wtoffline_air_participant_intent\", {\n  comps_ro = [\n",
+        "let aircraft = ecs.SqQuery(\"wtoffline_air_participant_intent\",{\n  comps_ro = [\n"
+      ],
+      "skipIfPresent": "[\"wtoffline_wingman__isPlayerWingman\", ecs.TYPE_BOOL, false]",
+      "content": "    [\"wtoffline_wingman__isPlayerWingman\", ecs.TYPE_BOOL, false],\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "    local phase = 1\n    local target = \"battle_center\"\n",
+        "    let fields = active.modeRules.map?.airfields?[row.team == 1 ? \"t1\" : \"t2\"] ?? []\n"
+      ],
+      "skipIfPresent": "wingmanOrders.isWingmanOwned(eid, comp, state, boundary)",
+      "content": "    if (wingmanOrders.isWingmanOwned(eid, comp, state, boundary))\n      return\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/offline_air_participants.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "                                var wtoffline_air_ai__diagnosticAge : float&)\n",
+        "                                var wtoffline_air_ai__diagnosticAge: float&)\n"
+      ],
+      "skipIfPresent": "wtoffline_ai_phase9_participant",
+      "content": "                                var wtoffline_air_ai__diagnosticAge : float&;\n                                wtoffline_wingman__isPlayerWingman : bool = false)\n  // wtoffline_ai_phase9_participant\n  if wtoffline_wingman__isPlayerWingman && wtoffline_air_ai__phase == 9\n    return\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/offline_air_participants.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "  let cruise = phase == 1 || phase == 4 || wtoffline_air_ai__keepCruise\n",
+        "  let cruise = (phase == 1 || phase == 4 || wtoffline_air_ai__keepCruise)\n"
+      ],
+      "skipIfPresent": "wtoffline_wingman_combat_cruise",
+      "content": "  // wtoffline_wingman_combat_cruise\n  let cruise = (phase == 1 && !wtoffline_wingman__isPlayerWingman) || phase == 4 || wtoffline_air_ai__keepCruise\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/offline_air_participants.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "        if searching || (phase == 2 && wtoffline_air_ai__keepCruise)\n",
+        "        if (searching || (phase == 2 && wtoffline_air_ai__keepCruise))\n"
+      ],
+      "skipIfPresent": "wtoffline_wingman_combat_alt_range",
+      "content": "        // wtoffline_wingman_combat_alt_range\n        if (searching && cruise) || (phase == 2 && wtoffline_air_ai__keepCruise)\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/offline_air_participants.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "  var wtoffline_air_ai__cmRadarCooldown : float&; var wtoffline_air_ai__cmRadarEpoch : int&)\n",
+        "  var wtoffline_air_ai__cmRadarCooldown : float&;\n  var wtoffline_air_ai__cmRadarEpoch : int&)\n"
+      ],
+      "skipIfPresent": "wtoffline_ai_phase9_countermeasures",
+      "content": "  var wtoffline_air_ai__cmRadarCooldown : float&; var wtoffline_air_ai__cmRadarEpoch : int&;\n  wtoffline_wingman__isPlayerWingman : bool = false)\n  // wtoffline_ai_phase9_countermeasures\n  if wtoffline_wingman__isPlayerWingman && wtoffline_air_ai__phase == 9\n    return\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/unit_spawn_and_route.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "                                  var wtoffline_ai__airAvoiding : bool&)\n",
+        "                                  var wtoffline_ai__airAvoiding: bool&)\n"
+      ],
+      "skipIfPresent": "wtoffline_ai_phase9_terrain",
+      "content": "                                  var wtoffline_ai__airAvoiding : bool&;\n                                  wtoffline_wingman__isPlayerWingman : bool = false;\n                                  wtoffline_air_ai__phase : int = 0)\n  // wtoffline_ai_phase9_terrain\n  if wtoffline_wingman__isPlayerWingman && wtoffline_air_ai__phase == 9\n    return\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/unit_spawn_and_route.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "                           var wtoffline_ai__casTargetIsAir : bool&;\n                           var wtoffline_ai__airAttackTarget : das_string&)\n",
+        "                           var wtoffline_ai__casTargetIsAir : bool&;\n                           var wtoffline_ai__airAttackTarget: das_string&)\n"
+      ],
+      "skipIfPresent": "wtoffline_ai_phase9_cas",
+      "content": "                           var wtoffline_ai__casTargetIsAir : bool&;\n                           var wtoffline_ai__airAttackTarget : das_string&;\n                           wtoffline_wingman__isPlayerWingman : bool = false;\n                           wtoffline_air_ai__phase : int = 0)\n  // wtoffline_ai_phase9_cas\n  if wtoffline_wingman__isPlayerWingman && wtoffline_air_ai__phase == 9\n    return\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/missionbuilder.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  let player = sources.player\n",
+        "    sources[block.name] <- {kind = block.getBlockName(), data = copyBlock(block)}\n  }\n  let player=sources.player\n"
+      ],
+      "skipIfPresent": "wingmanOpeningRoster",
+      "content": "  // wingmanOpeningRoster\n  if (mode.group == \"aviation\")\n    require(\"%scripts/offline/mod_air_wingman_orders.nut\").prepareSquadRoster(active, player.data.tm, botWeapon)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/profile.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "function publish(action, previous = null) {\n",
+        "function publish(action,previous = null) {\n"
+      ],
+      "skipIfPresent": "wingmanSnapshotRoster",
+      "content": "  // wingmanSnapshotRoster\n  if (snapshot?.profile?.activeBattle?.modeRules?.group == \"aviation\")\n    require(\"%scripts/offline/mod_air_wingman_orders.nut\").syncSquadRoster(snapshot.profile.activeBattle)\n"
+    },
+    {
+      "archive": "aces",
+      "target": "wtlibs/templates/units.blk",
+      "mode": "insert_after",
+      "anchors": [
+        "  wtoffline_air_ai__orderAge:r=0.0\n  wtoffline_air_ai__diagnosticAge:r=0.0\n",
+        "  wtoffline_air_ai__diagnosticAge:r=0.0\n",
+        "  wtoffline_air_ai__avoiding:b=no\n",
+        "  wtoffline_air_resource__enabled:b=no\n"
+      ],
+      "skipIfPresent": "wtoffline_wingman__modEnabled:b=",
+      "content": "  wtoffline_wingman__modEnabled:b=yes\n  wtoffline_wingman__isPlayerWingman:b=no\n  wtoffline_wingman__slot:i=-1\n  wtoffline_wingman__leaderActor:t=\"player\"\n  wtoffline_wingman__command:i=3\n  wtoffline_wingman__formation:i=0\n  wtoffline_wingman__targetActor:t=\"\"\n  wtoffline_wingman__holdFire:b=no\n  wtoffline_wingman__allowSpWeapon:b=yes\n  wtoffline_wingman__commandSeq:i=0\n  wtoffline_wingman__forceRejoinSeq:i=0\n  wtoffline_wingman__slotOffset:p3=-95.0, 15.0, 105.0\n  wtoffline_wingman__rejoinEnterDistM:r=300.0\n  wtoffline_wingman__rejoinExitDistM:r=200.0\n  wtoffline_wingman__rejoinEnterFwdM:r=180.0\n  wtoffline_wingman__rejoinExitFwdM:r=110.0\n  wtoffline_wingman__rejoinEnterAngDeg:r=55.0\n  wtoffline_wingman__rejoinExitAngDeg:r=35.0\n  wtoffline_wingman__posKp:r=0.28\n  wtoffline_wingman__posKd:r=0.65\n  wtoffline_wingman__rejoinPosKp:r=0.22\n  wtoffline_wingman__rejoinPosKd:r=0.55\n  wtoffline_wingman__throttleAccelFfGain:r=0.018\n  wtoffline_wingman__throttleSpeedKp:r=0.022\n  wtoffline_wingman__rejoinSpeedKp:r=0.025\n  wtoffline_wingman__wepEnterErrMps:r=18.0\n  wtoffline_wingman__wepExitErrMps:r=8.0\n  wtoffline_wingman__brakeDeadbandMps:r=7.0\n  wtoffline_wingman__brakeFullScaleMps:r=25.0\n  wtoffline_wingman__brakeOvershoot:r=35.0\n    wtoffline_wingman__overshootThrottleLimit:r=0.40\n    wtoffline_wingman__overshootAirbrakeLimit:r=0.40\n  wtoffline_wingman__brakeDisableAoaDeg:r=11.0\n  wtoffline_wingman__brakeDisableMaxG:r=3.5\n  wtoffline_wingman__brakeMaxDist:r=450.0\n  wtoffline_wingman__jetMinSpeed:r=165.0\n  wtoffline_wingman__stall1gIasMps:r=105.0\n  wtoffline_wingman__critStallIasMps:r=125.0\n  wtoffline_wingman__farCatchupCap:r=140.0\n  wtoffline_wingman__useFollowTarget:b=yes\n  wtoffline_wingman__followAggressiveness:r=1.0\n  wtoffline_wingman__ctrlInterval:r=0.05\n  wtoffline_wingman__enableLeaderSafety:b=no\n  wtoffline_wingman__leaderSafetyM:r=18.0\n  wtoffline_wingman__wingmanSepM:r=20.0\n  wtoffline_wingman__enableEmergencyStallImpulse:b=yes\n  wtoffline_wingman__diagEnabled:b=yes\n  wtoffline_wingman__diagInterval:r=1.0\n  wtoffline_wingman__prevSample:r=0.0\n  wtoffline_wingman__behTreeOwned:b=no\n  wtoffline_wingman__lastAppliedSeq:i=-1\n  wtoffline_wingman__lastAppliedCmd:i=-1\n  wtoffline_wingman__lastAppliedHold:b=no\n  wtoffline_wingman__lastAppliedSp:b=yes\n  wtoffline_wingman__forcedPower:b=no\n  wtoffline_wingman__forcedBrake:b=no\n  wtoffline_wingman__boundLeader:t=\"\"\n  \"wtoffline_wingman__boundLeaderEid:eid\"{}\n  wtoffline_wingman__boundForm:i=-1\n  wtoffline_wingman__boundSlot:i=-1\n  wtoffline_wingman__boundOffset:p3=0.0, 0.0, 0.0\n  wtoffline_wingman__bindSentCount:i=0\n  wtoffline_wingman__ctrlAccumSec:r=0.0\n  wtoffline_wingman__diagAccumSec:r=0.0\n  wtoffline_wingman__combatDiagAge:r=0.0\n  wtoffline_wingman__combatDiagSeq:i=-1\n  wtoffline_wingman__combatDiagGuns:i=-1\n  wtoffline_wingman__combatDiagMissiles:i=-1\n  wtoffline_wingman__rejoinActive:b=yes\n  wtoffline_wingman__stallTier:i=0\n  wtoffline_wingman__abLatch:b=no\n  wtoffline_wingman__prevLeadVel:p3=0.0, 0.0, 0.0\n  wtoffline_wingman__accelReady:b=no\n  wtoffline_wingman__cmdPwr:r=0.0\n  wtoffline_wingman__cmdBrk:r=0.0\n  wtoffline_wingman__tgtTas:r=0.0\n  wtoffline_wingman__lastImpDv:r=0.0\n  wtoffline_wingman__impRequests:i=0\n  wtoffline_wingman__impHits:i=0\n  wtoffline_wingman__leaderAirborne:b=no\n  wtoffline_wingman__leaderNudgeAge:r=0.0\n  wtoffline_wingman__leaderNudge:r=0.0\n  wtoffline_wingman__leaderNudgeSpent:b=no\n  wtoffline_wingman__separationNudgeAge:r=0.0\n  wtoffline_wingman__separationNudge:r=0.0\n  wtoffline_wingman__separationNudgeSpent:b=no\n  wtoffline_wingman__softLockEnabled:b=yes\n  wtoffline_wingman__softLockEnterDistM:r=65.0\n  wtoffline_wingman__softLockExitDistM:r=180.0\n  wtoffline_wingman__softLockEnterAngDeg:r=20.0\n  wtoffline_wingman__softLockEnterSpeedDiffMps:r=25.0\n  wtoffline_wingman__softLockEnterHoldSec:r=1.0\n  wtoffline_wingman__softLockBlendInSec:r=0.8\n  wtoffline_wingman__softLockPosKp:r=0.75\n  wtoffline_wingman__softLockVelKv:r=3.2\n  wtoffline_wingman__softLockMaxAccelMps2:r=45.0\n  wtoffline_wingman__softLockAttKp:r=3.5\n  wtoffline_wingman__softLockOmegaKw:r=6.0\n  wtoffline_wingman__softLockMaxAngAccelRadS2:r=8.0\n  wtoffline_wingman__softLockTrimAoaDeg:r=2.5\n  wtoffline_wingman__softLockBankFilterTauSec:r=0.45\n  wtoffline_wingman__softLockOffsetSlideMps:r=40.0\n  wtoffline_wingman__softLockNaturalSwayAmpM:r=1.5\n  wtoffline_wingman__omegaAxisSign:p3=1.0, 1.0, 1.0\n  wtoffline_wingman__softLockAbortAttErrDeg:r=45.0\n  wtoffline_wingman__softLockAbortAttHoldSec:r=0.4\n  wtoffline_wingman__softLockAbortMaxG:r=9.5\n  wtoffline_wingman__softLockAbortMaxAoaDeg:r=18.0\n  wtoffline_wingman__softLockAbortMinIasMps:r=130.0\n  wtoffline_wingman__softLockAbortCooldownSec:r=3.0\n  wtoffline_wingman__guidedRejoinEnabled:b=yes\n    wtoffline_wingman__strongTrajectoryPrototype:b=yes\n    wtoffline_wingman__strongManeuverCueEnabled:b=yes\n  wtoffline_wingman__strongApproachEnterDistM:r=220.0\n  wtoffline_wingman__strongApproachExitDistM:r=320.0\n  wtoffline_wingman__strongRejoinEnterAngDeg:r=45.0\n  wtoffline_wingman__strongApproachEnterAngDeg:r=35.0\n  wtoffline_wingman__strongFunnelBackM:r=300.0\n  wtoffline_wingman__strongFunnelThresholdDeg:r=70.0\n  wtoffline_wingman__strongMaxBankDeg:r=72.0\n  wtoffline_wingman__strongMaxTurnG:r=4.5\n  wtoffline_wingman__strongMinRejoinSpeedMps:r=220.0\n  wtoffline_wingman__strongMaxRejoinSpeedMps:r=390.0\n  wtoffline_wingman__rallyEnableSafeTeleport:b=yes\n  wtoffline_wingman__rallyTeleportThresholdM:r=3500.0\n  wtoffline_wingman__rallyTeleportBackOffsetM:r=650.0\n  wtoffline_wingman__rallyTeleportMinAglM:r=300.0\n  wtoffline_wingman__rallyTeleportCooldownSec:r=20.0\n  wtoffline_wingman__rallyStalledRejoinSec:r=25.0\n  wtoffline_wingman__rallyStalledDistM:r=1200.0\n  wtoffline_wingman__softLockState:i=0\n  wtoffline_wingman__softLockAge:r=0.0\n  wtoffline_wingman__softLockHoldSec:r=0.0\n  wtoffline_wingman__softLockAbortCd:r=0.0\n  wtoffline_wingman__softLockAttErrAge:r=0.0\n  wtoffline_wingman__smoothedOffset:p3=0.0, 0.0, 0.0\n  wtoffline_wingman__smoothLeadUp:p3=0.0, 1.0, 0.0\n  wtoffline_wingman__smoothLeadOmega:p3=0.0, 0.0, 0.0\n  wtoffline_wingman__smoothLeadAccel:p3=0.0, 0.0, 0.0\n  wtoffline_wingman__prevLeadLeft:p3=0.0, 0.0, 1.0\n  wtoffline_wingman__rejoinElapsedSec:r=0.0\n    wtoffline_wingman__rejoinProgressDist:r=-1.0\n  wtoffline_wingman__rallyCdLeft:r=0.0\n  wtoffline_wingman__forceRejoinSeenSeq:i=0\n  wtoffline_wingman__forceRejoinDoneSeq:i=0\n  wtoffline_wingman__forceRejoinStatus:t=\"\"\n  wtoffline_wingman__rallyTpCount:i=0\n  wtoffline_wingman__rallyReserveSec:r=0.0\n  wtoffline_wingman__terrainYieldSec:r=0.0\n  wtoffline_wingman__terrainProbeSec:r=0.0\n  wtoffline_wingman__rallyReservedPos:p3=0.0, 0.0, 0.0\n  wtoffline_wingman__lastAttErrDeg:r=0.0\n  wtoffline_wingman__lastAbortReason:t=\"none\"\n  wtoffline_wingman__lastDvMag:r=0.0\n  wtoffline_wingman__lastDOmMag:r=0.0\n  wtoffline_wingman__activePassiveTree:b=no\n"
+    }
+  ],
+  "blkAppendBlocks": [
+    {
+      "archive": "aces",
+      "target": "gamedata/ai/ailist.blk",
+      "source": "files/aces/offline_air_wingman.blk"
+    }
+  ]
+}

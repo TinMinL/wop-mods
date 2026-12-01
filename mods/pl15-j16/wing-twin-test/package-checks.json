@@ -1,0 +1,10 @@
+{
+  "baseZipSHA256": "45872febcef293bf9d03cbd87075be2ba2b91de5a07860629aa236dafbe226f1",
+  "candidateSHA256": "563450db11ab802858cc3784da5c7b6d36e57f1dad4ed4dc6fb31a70d67fcb27",
+  "identicalPriorFullPresets": 9,
+  "deployedModelInLab": "5fc9a3cc336a71ad2642582cc204a01d76cd250ca3720ddea14227dfd455580e",
+  "liveSaveExistsInLab": false,
+  "zipCRCAllPassed": true,
+  "newNameIdsOnlyAppended": true,
+  "newPresetsDefaultDisabledUntilInstall": true
+}

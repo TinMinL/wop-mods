@@ -1,0 +1,244 @@
+===== seq=287 [pwsh] =====
+Set-Location 'D:\WarThunderOffline'
+"=== su47 downloads ==="; Get-ChildItem work\su47\downloads -File -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -AutoSize
+"=== doc-format json (dag4blend 2.13.1 pkg) ==="; Get-ChildItem work\su47\tooling\cdk\app -File -Filter '*dag4blend*' -ErrorAction SilentlyContinue | Select-Object Name,Length
+"=== Mod/Examples/training_variant/mod.json ==="; Get-Content Mod\Examples\training_variant\mod.json
+"=== disk free ==="; Get-PSDrive D | Select-Object Used,Free
+
+===== seq=326 [pwsh] =====
+New-Item -ItemType Directory -Force 'D:\WarThunderOffline\work\su47\tooling\downloads' | Out-Null
+$u='https://download.blender.org/release/Blender4.5/blender-4.5.16-windows-x64.zip'
+$o='D:\WarThunderOffline\work\su47\tooling\downloads\blender-4.5.16-windows-x64.zip'
+if (Test-Path $o) { "exists: " + (Get-Item $o).Length } else {
+  curl.exe -L --fail --retry 3 --retry-delay 2 -o $o $u
+  "exit=$LASTEXITCODE size=" + (Get-Item $o).Length
+}
+curl.exe -L --fail -o 'D:\WarThunderOffline\work\su47\tooling\downloads\blender-4.5.16.sha256' 'https://download.blender.org/release/Blender4.5/blender-4.5.16.sha256'
+"sha file exit=$LASTEXITCODE"
+
+===== seq=349 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling\downloads'
+$line = (Get-Content "$d\blender-4.5.16.sha256" | Select-String 'blender-4.5.16-windows-x64.zip').Line
+"expected: $line"
+$actual = (Get-FileHash "$d\blender-4.5.16-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+"actual  : $actual"
+if ($line -notmatch [regex]::Escape($actual)) { "MISMATCH"; exit 1 } else { "SHA256 OK" }
+
+===== seq=361 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+$zip="$d\downloads\blender-4.5.16-windows-x64.zip"
+$tmp="$d\_blender_extract"
+if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+New-Item -ItemType Directory -Force $tmp | Out-Null
+tar.exe -xf $zip -C $tmp
+"tar exit=$LASTEXITCODE"
+Get-ChildItem $tmp | Select-Object Name | Format-Table -AutoSize
+
+===== seq=369 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+Move-Item "$d\_blender_extract\blender-4.5.16-windows-x64" "$d\blender" -Force
+"moved: " + (Test-Path "$d\blender\blender.exe")
+$addons = "$d\blender\4.5\scripts\addons"
+Get-ChildItem "$d\blender\4.5\scripts" -Directory | Select-Object -ExpandProperty Name
+if (!(Test-Path $addons)) { New-Item -ItemType Directory -Force $addons | Out-Null }
+Copy-Item "$d\dag4blend\dag4blend" "$addons\dag4blend" -Recurse -Force
+"addon at: " + (Test-Path "$addons\dag4blend\__init__.py")
+& "$d\blender\blender.exe" --version
+
+===== seq=377 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+New-Item -ItemType Directory -Force "$d\blender-config","$d\blender-scripts" | Out-Null
+$code = @'
+import bpy, addon_utils, traceback
+ok = False
+try:
+    addon_utils.modules_refresh()
+    addon_utils.enable("dag4blend", default_set=False, persistent=True)
+    ok = "dag4blend" in bpy.context.preferences.addons
+except Exception:
+    traceback.print_exc()
+print("ADDON_ENABLED", ok)
+print("DAG_EXPORT_OP", hasattr(bpy.ops.export_scene, "dag"))
+'@
+$code | Set-Content "$d\selftest_addon.py" -Encoding utf8
+& "$d\blender\blender.exe" -b --factory-startup --python "$d\selftest_addon.py" 2>&1 | Select-String -Pattern 'ADDON_ENABLED|DAG_EXPORT_OP|Error|Traceback|Exception|line ' -Context 0,2
+
+===== seq=385 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+$code = @'
+import bpy, addon_utils, traceback
+print("BEFORE", [m.__name__ for m in addon_utils.modules() if "dag" in m.__name__.lower()])
+addon_utils.modules_refresh()
+try:
+    r = addon_utils.enable("dag4blend", default_set=False, persistent=True)
+    print("ENABLE_RETURN", r)
+except Exception:
+    traceback.print_exc()
+print("CHECK", addon_utils.check("dag4blend"))
+print("PREFS_ADDONS", list(bpy.context.preferences.addons.keys()))
+'@
+$code | Set-Content "$d\selftest_addon2.py" -Encoding utf8
+& "$d\blender\blender.exe" -b --factory-startup --python "$d\selftest_addon2.py" 2>&1 | Select-String -Pattern 'BEFORE|ENABLE_RETURN|CHECK|PREFS_ADDONS|Error|Traceback' -Context 0,3
+
+===== seq=393 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+Remove-Item "$d\blender\4.5\scripts\addons\dag4blend" -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force "$d\blender-scripts\addons" | Out-Null
+Copy-Item "$d\dag4blend\dag4blend" "$d\blender-scripts\addons\dag4blend" -Recurse -Force
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+$code = @'
+import bpy, addon_utils, traceback
+addon_utils.modules_refresh()
+print("FOUND", [m.__name__ for m in addon_utils.modules() if "dag" in m.__name__.lower()])
+try:
+    addon_utils.enable("dag4blend", default_set=True, persistent=True)
+except Exception:
+    traceback.print_exc()
+print("CHECK", addon_utils.check("dag4blend"))
+print("PREFS_ADDONS", "dag4blend" in bpy.context.preferences.addons)
+try:
+    bpy.ops.wm.save_userpref()
+    print("PREFS_SAVED")
+except Exception:
+    traceback.print_exc()
+'@
+$code | Set-Content "$d\selftest_addon3.py" -Encoding utf8
+& "$d\blender\blender.exe" -b --factory-startup --python "$d\selftest_addon3.py" 2>&1 | Select-String -Pattern 'FOUND|CHECK|PREFS_ADDONS|PREFS_SAVED|Error|Traceback|Add-on' -Context 0,2
+
+===== seq=401 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+$src='D:/WarThunderOffline/work/su47/tooling/cdk/app/develop/assets/gameres/aircrafts/sample_i_185/sample_i_185_m82.lod03.dag'
+$code = @"
+import bpy, addon_utils, traceback, os
+addon_utils.enable('dag4blend', default_set=False, persistent=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+try:
+    bpy.ops.import_scene.dag(filepath=r'$src')
+    objs=[o.name for o in bpy.data.objects]
+    print('IMPORT_OK count=%d' % len(objs))
+    print('OBJECTS', objs[:30])
+    print('MATERIALS', [m.name for m in bpy.data.materials][:10])
+except Exception:
+    traceback.print_exc()
+    print('IMPORT_FAILED')
+try:
+    bpy.ops.mesh.primitive_cube_add(size=2)
+    out='D:/WarThunderOffline/work/su47/probe/derived/blender_cube.dag'
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    bpy.ops.export_scene.dag(filepath=out)
+    size=os.path.getsize(out)
+    head=open(out,'rb').read(8)
+    print('EXPORT_OK size=%d magic=%s' % (size, head.hex()))
+except Exception:
+    traceback.print_exc()
+    print('EXPORT_FAILED')
+"@
+$code | Set-Content "$d\selftest_dag.py" -Encoding utf8
+& "$d\blender\blender.exe" -b --factory-startup --python "$d\selftest_dag.py" 2>&1 | Select-String -Pattern 'IMPORT_OK|OBJECTS|MATERIALS|IMPORT_FAILED|EXPORT_OK|EXPORT_FAILED|Error|Traceback' -Context 0,3
+
+===== seq=409 [pwsh] =====
+$d='D:\WarThunderOffline\work\su47\tooling'
+$env:BLENDER_USER_CONFIG="$d\blender-config"
+$env:BLENDER_USER_SCRIPTS="$d\blender-scripts"
+$code = @'
+import bpy, addon_utils
+print("CHECK_DEFAULT", addon_utils.check("dag4blend"))
+print("PREFS", "dag4blend" in bpy.context.preferences.addons)
+'@
+$code | Set-Content "$d\selftest_addon4.py" -Encoding utf8
+& "$d\blender\blender.exe" -b --python "$d\selftest_addon4.py" 2>&1 | Select-String -Pattern 'CHECK_DEFAULT|PREFS|Error|Traceback'
+
+===== seq=1905 [pwsh] =====
+Set-Location 'D:\WarThunderOffline'
+$d='work\su47\tooling\dag4blend\dag4blend'
+"=== get_autonamed ==="
+Get-Content "$d\tools\tools_panel.py" -Encoding utf8 | Select-Object -Skip 145 -First 30
+"=== project PropertyGroup ==="
+Select-String -Path "$d\settings.py" -Pattern 'class .*Project|name:|path:|project_active|projects' | Select-Object -First 25 | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+
+===== seq=1913 [pwsh] =====
+Set-Location 'D:\WarThunderOffline'
+$d='work\su47\tooling\dag4blend\dag4blend'
+Get-Content "$d\settings.py" -Encoding utf8 | Select-Object -Skip 183 -First 28
+"=== read_shader_config ==="
+Get-Content "$d\dagormat\read_shader_config.py" -Encoding utf8 | Select-Object -First 60
+
+===== seq=1929 [pwsh] =====
+Set-Location 'D:\WarThunderOffline'
+$f='work\su47\tooling\dag4blend\dag4blend\dagormat\build_node_tree.py'
+Select-String -Path $f -Pattern 'int\(' | Select-Object -First 12 | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+"=== 附近上下文 ==="
+Get-Content $f -Encoding utf8 | Select-Object -Skip 1 -First 40
+
+===== seq=1937 [pwsh] =====
+Set-Location 'D:\WarThunderOffline'
+$f='work\su47\tooling\blender-scripts\addons\dag4blend\dagormat\build_node_tree.py'
+$t=Get-Content $f -Raw -Encoding utf8
+$old='    i = 10 if tex.endswith(''10'') else int(tex[-1])'
+$new='    i = 10 if tex.endswith(''10'') else (int(tex[-1]) if tex and tex[-1].isdigit() else 0)'
+if ($t.Contains($old)) { Set-Content $f -Value ($t.Replace($old,$new)) -Encoding utf8; "patched empty-slot guard" } else { "PATTERN MISS"; Select-String -Path $f -Pattern 'tex.endswith' | ForEach-Object { "$($_.LineNumber): [$($_.Line)]" } }
+
+===== seq=1981 [pwsh] =====
+Set-Location 'D:\WarThunderOffline'
+$p='tools\build_su47_import_probe.py'
+$t=Get-Content $p -Raw -Encoding utf8
+$old = "    (ASSETS / (NAME + '_dm.dag')).write_bytes(dag)"
+$new = @"
+    (ASSETS / (NAME + '_dm.dag')).write_bytes(dag)
+    # Prefer a real dag4blend export when one is present (hand-written bytes are
+    # a format probe only and were never proven to render).
+    blender_dag = WORK/'blender-out'/'probe.lod00.dag'
+    if blender_dag.is_file():
+        data = blender_dag.read_bytes()
+        (ASSETS / (NAME + '.lod00.dag')).write_bytes(data)
+        (ASSETS / (NAME + '_dm.dag')).write_bytes(data)
+"@
+if ($t.Contains($old)) { Set-Content $p -Value ($t.Replace($old,$new.TrimEnd())) -Encoding utf8; "patched builder to use blender dag" } else { "PATTERN MISS" }
+& runtime\python\python.exe -X utf8 tools\build_su47_import_probe.py 2>&1 | Select-Object -Last 5
+"builder exit=$LASTEXITCODE"
+& runtime\python\python.exe -X utf8 tools\stage_su47_probe.py check
+
+===== seq=2030 [pwsh] =====
+$p='D:\WarThunderOffline\work\su47\HANDOFF.md'
+$add = @'
+
+## 2026-11-17 01:30–01:35：显示门槛通过（Blender 导出的 DAG 能在客户端画出）
+
+用户确认：试飞里出现**方块形状物体 + 紫黄棋盘格贴图**。这是本项目第一次让自建模型在原生客户端里真正渲染出来。
+
+### 根因
+
+手写字节的 DAG（`tools/build_su47_import_probe.py` 里 12 三角形楔形）能被 daBuild 编译、能被客户端解析，但**渲染器画不出来**，且没有任何报错。换成 Blender + dag4blend 官方导出器输出的 DAG（同一个 `dynamic_simple` 材质、同一张棋盘格贴图）后立刻显示。
+
+### 已验证可用的最小管线（照这个做）
+
+1. Blender 4.5.16 便携版：`work/su47/tooling/blender/`，插件在 `work/su47/tooling/blender-scripts/addons/dag4blend`（`BLENDER_USER_SCRIPTS` 指向它）。
+2. 无界面导出脚本：`work/su47/blender_export_test.py`（建 project → 建材质 → `dm.textures.tex0` → `shader_class_enum='dynamic_simple'` → `bpy.ops.export_scene.dag`）。
+3. 必要的两处补丁（都在我们自己的插件副本里）：
+   - `settings.py`：必须先给 `preferences.addons['dag4blend'].preferences` 加一个 project 并设 `project_active='0'`，否则 `int('')` 崩溃。
+   - `dagormat/build_node_tree.py:141`：空贴图槽会 `int(tex[-1])` 崩，已加 `isdigit()` 保护。
+4. 编译：`tools/build_su47_import_probe.py` 现在若发现 `work/su47/blender-out/probe.lod00.dag` 就优先用它（否则退回手写楔形）。
+5. 部署：GRP/DXP 放 `client/content/pkg_local/res/`；单位 blk 走 `Mod/su47_probe/native/wedge.blk`（base `i-15_1934`，`model:t="mod_su47_probe_wedge"`）。
+6. 验证路径：科技树 → 苏联 → 空军 → 高级载具 → Su-47 探针（飞行楔形）→ 试飞。
+
+### 关键结论
+
+- **飞机不需要蒙皮/骨骼也能显示**：单个节点、静态网格的 dynModel 能正常渲染（之前担心的 animchar 蒙皮问题不成立）。
+- 缺 `mgun*_dm`、`_Clip*Gear`、cockpit 只是报错，不影响显示、不崩。
+- 坦克路线（base T-90A）会因为 90 个 dmPart 对不上直接 0xC0000005 崩溃，**不要再用坦克做显示测试**。
+
+### 下一步
+
+1. 把临时导出脚本整理成正式工具（输入 .blend → 输出 LOD DAG 目录），并写进工具说明。
+2. 开始 Su-47 白模：按官方命名 `fuse / wing_l / wing_r / tail / rudder / elevator / gear_*`，米制比例、机头 +X、重心在原点；先 LOD0 外形，再 LOD1–3、DM、贴图。
+3. 外形参考：长 22.6m、翼展 16.7m、高 6.4m；前掠翼 + 鸭翼 + 双垂尾 + 双发 + 内置弹舱。
+'@
+Add-Content -LiteralPath $p -Value $add -Encoding utf8
+"handoff updated, size=" + (Get-Item $p).Length

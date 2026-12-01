@@ -1,0 +1,119 @@
+{
+  "units": {
+    "f_16c_block_50": {
+      "f_16c_block_50_aim_9x_block_3": {
+        "mounts": {
+          "1": "aim_9x_block_3_wingtip_default",
+          "2": "aim_9x_block_3",
+          "3": "aim_9x_block_3",
+          "9": "aim_9x_block_3",
+          "10": "aim_9x_block_3",
+          "11": "aim_9x_block_3_wingtip_default"
+        },
+        "equipment": {
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_default": 2,
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder": 4
+        },
+        "unlock": [
+          "us_aim_9m"
+        ]
+      },
+      "f_16c_block_50_aim_9x_block_3_mixed": {
+        "mounts": {
+          "1": "aim_9x_block_3_wingtip_default",
+          "2": "aim_120a_default",
+          "3": "aim_120a",
+          "9": "aim_120a",
+          "10": "aim_120a_default",
+          "11": "aim_9x_block_3_wingtip_default"
+        },
+        "equipment": {
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "rocketguns_us_aim_120a": 2
+        },
+        "unlock": [
+          "us_aim_120a"
+        ]
+      }
+    },
+    "f_16c_block_52_aesa": {
+      "f_16c_block_52_aesa_aim_9x_block_3": {
+        "mounts": {
+          "1": "aim_9x_block_3_wingtip_default",
+          "2": "aim_9x_block_3",
+          "3": "aim_9x_block_3",
+          "9": "aim_9x_block_3",
+          "10": "aim_9x_block_3",
+          "11": "aim_9x_block_3_wingtip_default"
+        },
+        "equipment": {
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_default": 2,
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_aesa": 4
+        },
+        "unlock": [
+          "us_aim_9m"
+        ]
+      },
+      "f_16c_block_52_aesa_aim_9x_block_3_mixed": {
+        "mounts": {
+          "1": "aim_9x_block_3_wingtip_default",
+          "2": "aim_120c_default_slot2",
+          "3": "aim_120c_slot3",
+          "9": "aim_120c_slot8",
+          "10": "aim_120c_default_slot9",
+          "11": "aim_9x_block_3_wingtip_default"
+        },
+        "equipment": {
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_default": 2,
+          "rocketguns_us_aim_120c_5_default": 2,
+          "rocketguns_us_aim_120c_5": 2
+        },
+        "unlock": [
+          "us_aim_120b_c"
+        ]
+      },
+      "f_16c_block_52_aesa_aim_9x_block_3_pids": {
+        "mounts": {
+          "1": "aim_9x_block_3_wingtip_default",
+          "2": "aim_9x_block_3",
+          "3": "aim_9x_block_3_pids",
+          "9": "aim_9x_block_3_pids",
+          "10": "aim_9x_block_3",
+          "11": "aim_9x_block_3_wingtip_default"
+        },
+        "equipment": {
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_default": 2,
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_aesa": 4,
+          "rocketguns_countermeasure_split_launcher_jet_add_pod": 180
+        },
+        "unlock": [
+          "us_aim_9m",
+          "PIDS_false_thermal_targets"
+        ]
+      },
+      "f_16c_block_52_aesa_aim_9x_block_3_mixed_pids": {
+        "mounts": {
+          "1": "aim_9x_block_3_wingtip_default",
+          "2": "aim_120c_default_slot2",
+          "3": "aim_120c_slot3_pids",
+          "9": "aim_120c_slot8_pids",
+          "10": "aim_120c_default_slot9",
+          "11": "aim_9x_block_3_wingtip_default"
+        },
+        "equipment": {
+          "mod_aim9x_block3_us_aim9x_block3_sidewinder_default": 2,
+          "rocketguns_us_aim_120c_5_default": 2,
+          "rocketguns_us_aim_120c_5": 2,
+          "rocketguns_countermeasure_split_launcher_jet_add_pod": 180
+        },
+        "unlock": [
+          "us_aim_120b_c",
+          "PIDS_false_thermal_targets"
+        ]
+      }
+    }
+  },
+  "localizationRows": 15,
+  "packageId": "aim9x_block3"
+}

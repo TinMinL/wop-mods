@@ -1,0 +1,26 @@
+daBuild v1.38
+Copyright (C) Gaijin Games KFT, 2026
+[Sep 06 2026  20:27:29 (daBuild-dev.exe, rev: c8315eb735bdb49d8412c8dae8da3665ee6c2eb0)]
+(started at 2026-11-24 08:38:32 UTC+0)
+
+*registered 6 allowed asset types
+Scanning asset base...
+*loading asset base from D:/WarThunderOffline/WarThunderOffline/work/su47-original/stage-b-v4-su47/dabuild-assets...
+*loaded without errors, 11 assets  [allocated 1M in 1K chunks] in 0.037s
+*clear cache for platform '  PC'
+*complete
+*  Skip exporting main assets
+*  Exporting pkg_local without grpHdrCache
+[1/1] Converting textures to DDSx: D:/WarThunderOffline/WarThunderOffline/work/su47-original/stage-b-v4-su47/dabuild-out/output/pkg_local/res/pkg_local_su47_orig.dxp.bin...
+*converted tex asset <su47_orig_c> for 2.171 sec
+*converted tex asset <su47_orig_n> for 3.214 sec
+Writing ddsxTex pack: D:/WarThunderOffline/WarThunderOffline/work/su47-original/stage-b-v4-su47/dabuild-out/output/pkg_local/res/pkg_local_su47_orig.dxp.bin...
+*built D:/WarThunderOffline/WarThunderOffline/work/su47-original/stage-b-v4-su47/dabuild-out/output/pkg_local/res/pkg_local_su47_orig.dxp.bin: 764 Kb, 2 textures
+
+[1/1] Exporting gameRes pack: D:/WarThunderOffline/WarThunderOffline/work/su47-original/stage-b-v4-su47/dabuild-out/output/pkg_local/res/pkg_local_su47_orig.grp...
+*built D:/WarThunderOffline/WarThunderOffline/work/su47-original/stage-b-v4-su47/dabuild-out/output/pkg_local/res/pkg_local_su47_orig.grp: 363 Kb, 9 resources
+
+
+*processed   1 texture pack(s), 1 updated, 0 failed, 0 unchanged, size change +764K (size of changed packs 0M)
+*processed   1 gameres pack(s), 1 updated, 0 failed, 0 unchanged, size change +363K (size of changed packs 0M)
+

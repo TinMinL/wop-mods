@@ -1,0 +1,66 @@
+{
+  "enabled": true,
+  "useShipBotBehTree": true,
+  "behTreeName": "offlineShipBot",
+  "fixRespawnOrders": true,
+  "enableAutoDamageControl": true,
+  "damageControlPolicy": {
+    "priorityOrder": ["unwatering", "extinguish", "repair"],
+    "avoidTriplePenaltyOverlap": true,
+    "checkIntervalSec": 1.0
+  },
+  "classRoleSplit": {
+    "boatsPreferNearestCap": true,
+    "destroyersSupportCaps": true,
+    "capitalShipsPreferDeepWaterFlank": true,
+    "aaCruisersKeepAirDefense": true
+  },
+  "ammoPolicy": {
+    "enabled": true,
+    "battleshipPrimary": "ap_first",
+    "cruiserPrimary": "ap_or_sap",
+    "aaCruiserPrimary": "sap_or_he_vt",
+    "destroyerPrimary": "sap_or_he",
+    "boatPrimary": "he_or_aphe",
+    "secondaryMode": "sap_or_he_vt",
+    "aaBeltMode": "he_or_universal"
+  },
+  "navigationSafety": {
+    "stuckWindowSec": 20.0,
+    "deepWaterStuckWindowSec": 60.0,
+    "combatHoldSec": 35.0,
+    "deepWaterThresholdMeters": 20.0,
+    "stuckMinMoveMeters": 25.0,
+    "capitalArrivalRadiusMeters": 450.0,
+    "smallArrivalRadiusMeters": 220.0,
+    "shallowProbeLookAheadMeters": 250.0,
+    "minSafeWaterDepthMeters": 5.0,
+    "fleetColumnFormation": true
+  },
+  "mixedRoster": {
+    "enabled": true,
+    "applyToRespawns": true,
+    "keepSameCountry": true,
+    "ignoreBattleRatingLimit": true,
+    "matchBattleRatingBand": false,
+    "respectBoatOnlySpawn": false,
+    "ratios": {
+      "boat": 0.15,
+      "destroyer": 0.25,
+      "cruiser": 0.30,
+      "battleship": 0.30
+    }
+  },
+  "tactics": {
+    "torpedoEvasion": false,
+    "lowHpSmokeScreen": false
+  },
+  "diagnostics": {
+    "inGameChatReport": false,
+    "minReportIntervalSec": 6.0,
+    "reportRoster": true,
+    "reportDamageControl": true,
+    "reportNavigation": true,
+    "reportRespawn": true
+  }
+}

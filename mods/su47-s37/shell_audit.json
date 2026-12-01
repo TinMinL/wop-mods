@@ -1,0 +1,1672 @@
+{
+  "ext_skeleton_cnt": 110,
+  "ext_skeleton_stride": 160,
+  "ext_bones": [
+    "fuselage",
+    "blister",
+    "su47_cockpit_su47_cockpit_Mesh",
+    "su47_hud_su47_hud_Mesh",
+    "su47_instrGlass_su47_instrGlass_Mesh",
+    "su47_refuelclosed_su47_refuelclosed_Mesh",
+    "hatch5",
+    "hatch7",
+    "hatch11",
+    "hatch1",
+    "hatch13",
+    "hatch16",
+    "flare1",
+    "elevon2_l",
+    "elevon2_r",
+    "aileron_r",
+    "aileron_l",
+    "hatch25",
+    "hatch29",
+    "hatch26",
+    "hatch19",
+    "hatch23",
+    "hatch20",
+    "flap_r",
+    "flap_l",
+    "slat_r",
+    "slat_l",
+    "airbrake_l",
+    "airbrake_r",
+    "airbrake_l1",
+    "airbrake_r1",
+    "chute2",
+    "chute1",
+    "emtr_inversion_r",
+    "emtr_inversion_l",
+    "emtr_chute0",
+    "pilot1",
+    "rocket4_real",
+    "rocket3_real",
+    "rocket1_real",
+    "rocket2_real",
+    "hatch2",
+    "hatch4",
+    "hatch8",
+    "hatch10",
+    "hatch14",
+    "hatch17",
+    "elevon1_r",
+    "elevon1_l",
+    "wing_l",
+    "wing_r",
+    "emtr_break_wing_l_to",
+    "emtr_break_wing_l_from",
+    "emtr_break_wing_r_from",
+    "emtr_break_wing_r_to",
+    "emtr_chute1",
+    "hatch6",
+    "hatch3",
+    "hatch12",
+    "hatch9",
+    "hatch22",
+    "hatch21",
+    "hatch27",
+    "hatch28",
+    "hatch18",
+    "hatch15",
+    "jet_flame",
+    "jet_flame1",
+    "gear_l_dm",
+    "gear_r_dm",
+    "gear_c_dm",
+    "engine1_dm",
+    "engine2_dm",
+    "rocket1",
+    "rocket2",
+    "rocket3",
+    "rocket4",
+    "rudder0",
+    "rudder1",
+    "gear_l",
+    "gear_l1",
+    "gear_r",
+    "gear_r1",
+    "gear_c",
+    "gear_c1",
+    "gear_c2",
+    "gear_c3",
+    "gear_l2",
+    "gear_l4",
+    "gear_l5",
+    "gear_r5",
+    "gear_r2",
+    "gear_r4",
+    "gear_c10",
+    "gear_c5",
+    "gear_c6",
+    "gear_c9",
+    "gear_c4",
+    "gear_l3",
+    "gear_l7",
+    "gear_r3",
+    "gear_r7",
+    "gear_c8",
+    "gear_l6",
+    "wheel_l",
+    "wheel_r",
+    "gear_r6",
+    "wheel_c",
+    "gear_c7"
+  ],
+  "ext_nodes_sample": [
+    {
+      "index": 1,
+      "name": "blister",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 12,
+      "name": "flare1",
+      "tm0_pos": [
+        0.9985,
+        0.0034,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0003,
+        0.9977,
+        0.0
+      ]
+    },
+    {
+      "index": 33,
+      "name": "emtr_inversion_r",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 34,
+      "name": "emtr_inversion_l",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 35,
+      "name": "emtr_chute0",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 36,
+      "name": "pilot1",
+      "tm0_pos": [
+        -0.0,
+        0.9848,
+        0.0
+      ],
+      "tm1_pos": [
+        1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "index": 37,
+      "name": "rocket4_real",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 38,
+      "name": "rocket3_real",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 39,
+      "name": "rocket1_real",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 40,
+      "name": "rocket2_real",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 51,
+      "name": "emtr_break_wing_l_to",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 52,
+      "name": "emtr_break_wing_l_from",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 53,
+      "name": "emtr_break_wing_r_from",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 54,
+      "name": "emtr_break_wing_r_to",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 55,
+      "name": "emtr_chute1",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 66,
+      "name": "jet_flame",
+      "tm0_pos": [
+        -0.0,
+        0.9992,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.9985,
+        0.0022,
+        0.0
+      ]
+    },
+    {
+      "index": 67,
+      "name": "jet_flame1",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 68,
+      "name": "gear_l_dm",
+      "tm0_pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 69,
+      "name": "gear_r_dm",
+      "tm0_pos": [
+        0.4997,
+        0.866,
+        0.0
+      ],
+      "tm1_pos": [
+        0.8655,
+        -0.5001,
+        0.0
+      ]
+    },
+    {
+      "index": 70,
+      "name": "gear_c_dm",
+      "tm0_pos": [
+        0.4997,
+        -0.866,
+        0.0
+      ],
+      "tm1_pos": [
+        0.8655,
+        0.5001,
+        0.0
+      ]
+    },
+    {
+      "index": 73,
+      "name": "rocket1",
+      "tm0_pos": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 74,
+      "name": "rocket2",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 75,
+      "name": "rocket3",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 76,
+      "name": "rocket4",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 79,
+      "name": "gear_l",
+      "tm0_pos": [
+        -0.0267,
+        0.9634,
+        0.0
+      ],
+      "tm1_pos": [
+        0.9098,
+        -0.1604,
+        0.0
+      ]
+    },
+    {
+      "index": 80,
+      "name": "gear_l1",
+      "tm0_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.8655,
+        -0.5001,
+        0.0
+      ]
+    },
+    {
+      "index": 81,
+      "name": "gear_r",
+      "tm0_pos": [
+        -0.1141,
+        0.1306,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.0,
+        0.9848,
+        0.0
+      ]
+    },
+    {
+      "index": 82,
+      "name": "gear_r1",
+      "tm0_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.8655,
+        0.5001,
+        0.0
+      ]
+    },
+    {
+      "index": 83,
+      "name": "gear_c",
+      "tm0_pos": [
+        -0.1141,
+        0.1306,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        0.9848,
+        0.0
+      ]
+    },
+    {
+      "index": 84,
+      "name": "gear_c1",
+      "tm0_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.9991,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "index": 85,
+      "name": "gear_c2",
+      "tm0_pos": [
+        -0.0422,
+        -0.0017,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 86,
+      "name": "gear_c3",
+      "tm0_pos": [
+        -0.1146,
+        0.0017,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 87,
+      "name": "gear_l2",
+      "tm0_pos": [
+        0.9919,
+        0.1066,
+        0.0
+      ],
+      "tm1_pos": [
+        0.1068,
+        0.9943,
+        0.0
+      ]
+    },
+    {
+      "index": 88,
+      "name": "gear_l4",
+      "tm0_pos": [
+        0.2418,
+        0.7071,
+        0.0
+      ],
+      "tm1_pos": [
+        0.342,
+        0.9254,
+        0.0
+      ]
+    },
+    {
+      "index": 89,
+      "name": "gear_l5",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.0,
+        0.9848,
+        0.0
+      ]
+    },
+    {
+      "index": 90,
+      "name": "gear_r5",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.342,
+        0.9254,
+        0.0
+      ]
+    },
+    {
+      "index": 91,
+      "name": "gear_r2",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.342,
+        0.9254,
+        0.0
+      ]
+    },
+    {
+      "index": 92,
+      "name": "gear_r4",
+      "tm0_pos": [
+        -0.2418,
+        0.7071,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.342,
+        0.9254,
+        0.0
+      ]
+    },
+    {
+      "index": 93,
+      "name": "gear_c10",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        0.9848,
+        0.0
+      ]
+    },
+    {
+      "index": 94,
+      "name": "gear_c5",
+      "tm0_pos": [
+        0.3418,
+        0.9398,
+        0.0
+      ],
+      "tm1_pos": [
+        0.9389,
+        0.3418,
+        0.0
+      ]
+    },
+    {
+      "index": 95,
+      "name": "gear_c6",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 96,
+      "name": "gear_c9",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 97,
+      "name": "gear_c4",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 98,
+      "name": "gear_l3",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.1068,
+        0.9943,
+        0.0
+      ]
+    },
+    {
+      "index": 99,
+      "name": "gear_l7",
+      "tm0_pos": [
+        0.0,
+        -0.9397,
+        0.0
+      ],
+      "tm1_pos": [
+        0.342,
+        0.9254,
+        0.0
+      ]
+    },
+    {
+      "index": 100,
+      "name": "gear_r3",
+      "tm0_pos": [
+        -0.0103,
+        0.9982,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.1685,
+        0.9707,
+        0.0
+      ]
+    },
+    {
+      "index": 101,
+      "name": "gear_r7",
+      "tm0_pos": [
+        0.0,
+        -0.9397,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.342,
+        0.9254,
+        0.0
+      ]
+    },
+    {
+      "index": 102,
+      "name": "gear_c8",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.1736,
+        0.9698,
+        0.0
+      ]
+    },
+    {
+      "index": 103,
+      "name": "gear_l6",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "index": 104,
+      "name": "wheel_l",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.1781,
+        0.9724,
+        0.0
+      ]
+    },
+    {
+      "index": 105,
+      "name": "wheel_r",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.1685,
+        0.9707,
+        0.0
+      ]
+    },
+    {
+      "index": 106,
+      "name": "gear_r6",
+      "tm0_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.1736,
+        0.9698,
+        0.0
+      ]
+    },
+    {
+      "index": 107,
+      "name": "wheel_c",
+      "tm0_pos": [
+        -0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        -0.1736,
+        0.9698,
+        0.0
+      ]
+    },
+    {
+      "index": 108,
+      "name": "gear_c7",
+      "tm0_pos": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "tm1_pos": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    }
+  ],
+  "cp_skeleton_cnt": 130,
+  "cp_skeleton_stride": 160,
+  "cp_bones": [
+    "fuselage",
+    "su47_instrGlass_su47_instrGlass_Mesh",
+    "su47_refuelclosed_su47_refuelclosed_Mesh",
+    "cockpit",
+    "instruments",
+    "compass",
+    "gunsight",
+    "panels",
+    "blister",
+    "Bip01 Pelvis01",
+    "mirror_ball_c",
+    "mirror_ball_r",
+    "mirror_ball_l",
+    "stick_elevator",
+    "hatch5",
+    "hatch7",
+    "hatch11",
+    "hatch1",
+    "hatch13",
+    "hatch16",
+    "flare1",
+    "elevon2_l",
+    "elevon2_r",
+    "aileron_r",
+    "aileron_l",
+    "hatch25",
+    "hatch29",
+    "hatch26",
+    "hatch19",
+    "hatch23",
+    "hatch20",
+    "flap_r",
+    "flap_l",
+    "slat_r",
+    "slat_l",
+    "airbrake_l",
+    "airbrake_r",
+    "airbrake_l1",
+    "airbrake_r1",
+    "Object001",
+    "chute1",
+    "emtr_inversion_r",
+    "emtr_inversion_l",
+    "emtr_chute",
+    "rocket4_real",
+    "rocket3_real",
+    "rocket1_real",
+    "rocket2_real",
+    "hatch2",
+    "hatch4",
+    "hatch8",
+    "hatch10",
+    "hatch14",
+    "hatch17",
+    "elevon1_r",
+    "elevon1_l",
+    "collimator",
+    "ils",
+    "jet_flame1",
+    "jet_flame",
+    "throttle",
+    "pedals1",
+    "pedals2",
+    "Bip01 Head01",
+    "Bip01 Spine03",
+    "Bip01 Spine02",
+    "gear_l_dm",
+    "gear_r_dm",
+    "gear_c_dm",
+    "engine1_dm",
+    "engine2_dm",
+    "mirror_c_base",
+    "mirror_r_base",
+    "mirror_l_base",
+    "stick_ailerons",
+    "hatch6",
+    "hatch9",
+    "hatch12",
+    "hatch3",
+    "hatch15",
+    "hatch18",
+    "hatch27",
+    "hatch28",
+    "rocket1",
+    "rocket2",
+    "hatch21",
+    "hatch22",
+    "rocket3",
+    "rocket4",
+    "rudder0",
+    "rudder1",
+    "throttle_lhand_1",
+    "pedal_rfoot_1",
+    "pedal_lfoot_1",
+    "gear_l",
+    "gear_l1",
+    "gear_r",
+    "gear_r1",
+    "gear_c",
+    "gear_c1",
+    "gear_c2",
+    "gear_c3",
+    "mirror_c",
+    "mirror_r",
+    "mirror_l",
+    "stick_ailerons1",
+    "stick_rhand_1",
+    "gear_l2",
+    "gear_l4",
+    "gear_l5",
+    "gear_r5",
+    "gear_r2",
+    "gear_r4",
+    "gear_c10",
+    "gear_c5",
+    "gear_c6",
+    "gear_c9",
+    "gear_c4",
+    "gear_l3",
+    "gear_l7",
+    "gear_r3",
+    "gear_r7",
+    "gear_c8",
+    "gear_l6",
+    "wheel_l",
+    "wheel_r",
+    "gear_r6",
+    "wheel_c",
+    "gear_c7"
+  ],
+  "ext_anim_tokens_interesting": [
+    "aileron1_l",
+    "aileron1_r",
+    "aileron2_l",
+    "aileron2_r",
+    "aileron3_l",
+    "aileron3_r",
+    "aileron_interceptor",
+    "aileron_interceptor_l",
+    "aileron_interceptor_r",
+    "aileron_l",
+    "aileron_r",
+    "ailerons",
+    "ailerons1_l",
+    "ailerons1_l_proc",
+    "ailerons1_r",
+    "ailerons1_r_proc",
+    "ailerons2_l",
+    "ailerons2_l_proc",
+    "ailerons2_r",
+    "ailerons2_r_proc",
+    "ailerons3_l",
+    "ailerons3_l_proc",
+    "ailerons3_r",
+    "ailerons3_r_proc",
+    "ailerons_l",
+    "ailerons_l_proc",
+    "ailerons_r",
+    "ailerons_r_proc",
+    "airbrake",
+    "airbrake1_l",
+    "airbrake1_r",
+    "airbrake_c",
+    "airbrake_l",
+    "airbrake_r",
+    "airbrakes",
+    "airbrakes_proc",
+    "bomb_launcher",
+    "bomb_launcher1",
+    "bombhatch",
+    "bombhatch_proc",
+    "bomblauncher",
+    "bomblauncher_proc",
+    "chute",
+    "elevator",
+    "elevator0",
+    "elevator1",
+    "elevator_keys",
+    "elevator_l",
+    "elevator_l_keys",
+    "elevator_r",
+    "elevator_r_keys",
+    "elevon1_l",
+    "elevon1_r",
+    "elevon2_l",
+    "elevon2_r",
+    "elevon_l",
+    "elevon_r",
+    "flap1_",
+    "flap1_l",
+    "flap1_r",
+    "flap2_",
+    "flap2_l",
+    "flap2_r",
+    "flap3_",
+    "flap3_l",
+    "flap3_r",
+    "flap_",
+    "flap_airbrake1_",
+    "flap_airbrake1_l",
+    "flap_airbrake1_r",
+    "flap_airbrake_",
+    "flap_airbrake_l",
+    "flap_airbrake_r",
+    "flap_l",
+    "flap_r",
+    "flaperon1_l",
+    "flaperon1_r",
+    "flaperon_l",
+    "flaperon_r",
+    "flaps",
+    "flaps1",
+    "flaps1_proc",
+    "flaps2",
+    "flaps2_proc",
+    "flaps3",
+    "flaps3_proc",
+    "flaps_airbrakes",
+    "flaps_airbrakes1",
+    "flaps_airbrakes1_proc",
+    "flaps_airbrakes_proc",
+    "flaps_airbrakes_rel",
+    "flaps_proc",
+    "gear_1l",
+    "gear_1r",
+    "gear_2c",
+    "gear_3c",
+    "gear_c",
+    "gear_l",
+    "gear_r",
+    "p_ailerons_interceptor_l_rel",
+    "p_ailerons_interceptor_r_rel",
+    "p_ailerons_l",
+    "p_ailerons_r",
+    "p_ailerons_rel1_l_anim",
+    "p_ailerons_rel1_r_anim",
+    "p_ailerons_rel2_l_anim",
+    "p_ailerons_rel2_r_anim",
+    "p_ailerons_rel3_l_anim",
+    "p_ailerons_rel3_r_anim",
+    "p_ailerons_rel_l",
+    "p_ailerons_rel_l_anim",
+    "p_ailerons_rel_r",
+    "p_ailerons_rel_r_anim",
+    "p_airbrakes_rel",
+    "p_blister",
+    "p_bomb_hatch",
+    "p_bomb_launcher",
+    "p_bomb_pylons_hide",
+    "p_elevator",
+    "p_elevator_l",
+    "p_elevator_r",
+    "p_elevator_rel",
+    "p_elevator_rel_l",
+    "p_elevator_rel_r",
+    "p_end",
+    "p_fan_angle_1",
+    "p_fan_angle_2",
+    "p_fan_angle_3",
+    "p_fan_angle_4",
+    "p_fan_omega_1",
+    "p_fan_omega_2",
+    "p_fan_omega_3",
+    "p_fan_omega_4",
+    "p_flaps",
+    "p_flaps1_rel",
+    "p_flaps2_rel",
+    "p_flaps3_rel",
+    "p_flaps_airbrakes",
+    "p_flaps_airbrakes1_rel",
+    "p_flaps_airbrakes_rel",
+    "p_flaps_rel",
+    "p_gear",
+    "p_gear_1",
+    "p_gear_2",
+    "p_gear_3",
+    "p_gear_4",
+    "p_gear_5",
+    "p_gear_6",
+    "p_gear_7",
+    "p_hook",
+    "p_hook_rot",
+    "p_jet_flame_1",
+    "p_jet_flame_2",
+    "p_jet_flame_3",
+    "p_jet_flame_4",
+    "p_jet_flame_5",
+    "p_jet_flame_6",
+    "p_jet_flame_7",
+    "p_nozzle_1",
+    "p_nozzle_2",
+    "p_nozzle_3",
+    "p_nozzle_4",
+    "p_nozzle_5",
+    "p_nozzle_6",
+    "p_nozzle_7",
+    "p_nozzle_angle_1",
+    "p_nozzle_angle_2",
+    "p_nozzle_angle_3",
+    "p_nozzle_angle_4",
+    "p_nozzle_angle_5",
+    "p_nozzle_angle_6",
+    "p_nozzle_angle_rel_1",
+    "p_nozzle_angle_rel_2",
+    "p_nozzle_angle_rel_3",
+    "p_nozzle_angle_rel_4",
+    "p_nozzle_angle_rel_5",
+    "p_nozzle_angle_rel_6",
+    "p_passive_prop_angle_1",
+    "p_passive_prop_angle_2",
+    "p_passive_prop_angle_3",
+    "p_passive_prop_angle_4",
+    "p_passive_prop_angle_rate",
+    "p_passive_prop_omega",
+    "p_prop_angle_1",
+    "p_prop_angle_2",
+    "p_prop_angle_3",
+    "p_prop_angle_4",
+    "p_prop_angle_5",
+    "p_prop_angle_6",
+    "p_prop_angle_7",
+    "p_prop_angle_8",
+    "p_prop_omega_1",
+    "p_prop_omega_2",
+    "p_prop_omega_3",
+    "p_prop_omega_4",
+    "p_prop_omega_5",
+    "p_prop_omega_6",
+    "p_prop_omega_7",
+    "p_prop_omega_8",
+    "p_radiator",
+    "p_radiator_1",
+    "p_radiator_2",
+    "p_radiator_3",
+    "p_radiator_4",
+    "p_radiator_5",
+    "p_radiator_6",
+    "p_radiator_oil",
+    "p_radiator_oil_1",
+    "p_radiator_oil_2",
+    "p_radiator_oil_3",
+    "p_radiator_oil_4",
+    "p_radiator_oil_5",
+    "p_radiator_oil_6",
+    "p_rocket_pylons_hide",
+    "p_rudder",
+    "p_rudder_inteceptor_rel",
+    "p_rudder_rel",
+    "p_slat_rel_l",
+    "p_slat_rel_r",
+    "p_start",
+    "p_time_speed",
+    "p_wheel_rotate_1",
+    "p_wheel_rotate_2",
+    "p_wheel_rotate_3",
+    "p_wheel_rotate_4",
+    "p_wheel_rotate_5",
+    "p_wheel_rotate_6",
+    "p_wheel_rotate_7",
+    "p_wheel_sink_1",
+    "p_wheel_sink_2",
+    "p_wheel_sink_3",
+    "p_wheel_sink_4",
+    "p_wheel_sink_5",
+    "p_wheel_sink_6",
+    "p_wheel_sink_7",
+    "p_wing_sweep_rel",
+    "rudder",
+    "rudder0",
+    "rudder1",
+    "rudder_0",
+    "rudder_0_keys",
+    "rudder_1",
+    "rudder_1_keys",
+    "rudder_interceptor",
+    "rudder_keys",
+    "wheel_1l",
+    "wheel_1r",
+    "wheel_2c",
+    "wheel_3c",
+    "wheel_c",
+    "wheel_l",
+    "wheel_r"
+  ],
+  "cp_anim_tokens_interesting": [
+    "altitude",
+    "altitude_10k",
+    "altitude_hour",
+    "altitude_min",
+    "ammo_counter1_lamp",
+    "ammo_counter2_lamp",
+    "ammo_counter3_lamp",
+    "ammo_counter4_lamp",
+    "ammo_counter5_lamp",
+    "ammo_counter6_lamp",
+    "ammo_counter7_lamp",
+    "ammo_counter8_lamp",
+    "blister",
+    "compass",
+    "engine_mode_military_lamp",
+    "engine_mode_military_lamp1",
+    "engine_mode_military_lamp2",
+    "engine_mode_military_lamp3",
+    "engine_mode_wep_lamp",
+    "engine_mode_wep_lamp1",
+    "engine_mode_wep_lamp2",
+    "engine_mode_wep_lamp3",
+    "flap1_",
+    "flap1_l",
+    "flap1_r",
+    "flap2_",
+    "flap2_l",
+    "flap2_r",
+    "flap3_",
+    "flap3_l",
+    "flap3_r",
+    "flap_",
+    "flap_airbrake1_",
+    "flap_airbrake1_l",
+    "flap_airbrake1_r",
+    "flap_airbrake_",
+    "flap_airbrake_l",
+    "flap_airbrake_r",
+    "flap_l",
+    "flap_r",
+    "flaperon1_l",
+    "flaperon1_r",
+    "flaperon_l",
+    "flaperon_r",
+    "flaps",
+    "flaps1",
+    "flaps1_proc",
+    "flaps2",
+    "flaps2_proc",
+    "flaps3",
+    "flaps3_proc",
+    "flaps_airbrakes",
+    "flaps_airbrakes1",
+    "flaps_airbrakes1_proc",
+    "flaps_airbrakes_proc",
+    "flaps_airbrakes_rel",
+    "flaps_control",
+    "flaps_indicator",
+    "flaps_position_landing",
+    "flaps_position_retracted",
+    "flaps_position_takeoff",
+    "flaps_proc",
+    "gearIndicatorVisCtrl",
+    "gear_1l",
+    "gear_1r",
+    "gear_2c",
+    "gear_3c",
+    "gear_c",
+    "gear_c_indicator",
+    "gear_control",
+    "gear_l",
+    "gear_l_indicator",
+    "gear_lamp_down",
+    "gear_lamp_off",
+    "gear_lamp_up",
+    "gear_r",
+    "gear_r_indicator",
+    "gears",
+    "gears_indicator",
+    "oil_radiator_flaps_1_control",
+    "oil_radiator_flaps_2_control",
+    "oil_radiator_flaps_3_control",
+    "oil_radiator_flaps_4_control",
+    "p_altitude_10k_indicator",
+    "p_altitude_hour_indicator",
+    "p_altitude_min_indicator",
+    "p_blister",
+    "p_compass_indicator",
+    "p_flaps",
+    "p_flaps1_rel",
+    "p_flaps2_rel",
+    "p_flaps3_rel",
+    "p_flaps_airbrakes",
+    "p_flaps_airbrakes1_rel",
+    "p_flaps_airbrakes_rel",
+    "p_flaps_control",
+    "p_flaps_indicator",
+    "p_flaps_landing_control",
+    "p_flaps_rel",
+    "p_flaps_retract_control",
+    "p_flaps_takeoff_control",
+    "p_gear",
+    "p_gear_1",
+    "p_gear_2",
+    "p_gear_3",
+    "p_gear_4",
+    "p_gear_5",
+    "p_gear_6",
+    "p_gear_7",
+    "p_gear_center_indicator",
+    "p_gear_control",
+    "p_gear_indicator",
+    "p_gear_left_indicator",
+    "p_gear_right_indicator",
+    "p_oil_radiator_flaps_1_control",
+    "p_oil_radiator_flaps_1_indicator",
+    "p_oil_radiator_flaps_2_control",
+    "p_oil_radiator_flaps_2_indicator",
+    "p_oil_radiator_flaps_3_control",
+    "p_oil_radiator_flaps_3_indicator",
+    "p_oil_radiator_flaps_4_control",
+    "p_oil_radiator_flaps_4_indicator",
+    "p_radar_altitude_hour_indicator",
+    "p_radar_altitude_indicator",
+    "p_radar_altitude_min_indicator",
+    "p_radiator_flaps_1_control",
+    "p_radiator_flaps_1_indicator",
+    "p_radiator_flaps_2_control",
+    "p_radiator_flaps_2_indicator",
+    "p_radiator_flaps_3_control",
+    "p_radiator_flaps_3_indicator",
+    "p_radiator_flaps_4_control",
+    "p_radiator_flaps_4_indicator",
+    "p_throttle_1_control",
+    "p_throttle_2_control",
+    "p_throttle_3_control",
+    "p_throttle_4_control",
+    "p_time_speed",
+    "pedals",
+    "pedals_control",
+    "radiator_flaps_1_control",
+    "radiator_flaps_2_control",
+    "radiator_flaps_3_control",
+    "radiator_flaps_4_control",
+    "radio_altitude",
+    "radio_altitude_hour",
+    "radio_altitude_min",
+    "speed",
+    "speed_",
+    "speed_slider",
+    "stick_ailerons",
+    "stick_elevator",
+    "throttle",
+    "throttle1",
+    "throttle1_",
+    "throttle2",
+    "throttle2_",
+    "throttle3",
+    "throttle3_",
+    "throttleIndicatorVisCtrl",
+    "throttle_",
+    "vario",
+    "weapon_lock_lamp1",
+    "weapon_lock_lamp2",
+    "weapon_lock_lamp3",
+    "wing_flap"
+  ],
+  "logic_dm_and_clip_nodes": [
+    "_Clip",
+    "_Clip00",
+    "_Clip01",
+    "_Clip02",
+    "_Clip03",
+    "_Clip04",
+    "_Clip05",
+    "_Clip06",
+    "_Clip07",
+    "_Clip08",
+    "_Clip09",
+    "_Clip10",
+    "_Clip11",
+    "_Clip12",
+    "_Clip13",
+    "_Clip14",
+    "_Clip15",
+    "_Clip16",
+    "_Clip17",
+    "_Clip18",
+    "_Clip19",
+    "_Clip20",
+    "_Clip21",
+    "_Clip22",
+    "_Clip23",
+    "_Clip24",
+    "_Clip25",
+    "_Clip26",
+    "_Clip27",
+    "_Clip28",
+    "_Clip29",
+    "_Clip30",
+    "_Clip31",
+    "_Clip32",
+    "_Clip33",
+    "_Clip34",
+    "_Clip35",
+    "_Clip36",
+    "_Clip37",
+    "_Clip38",
+    "_Clip39",
+    "_Clip40",
+    "_Clip41",
+    "_Clip42",
+    "_Clip43",
+    "_ClipCGear",
+    "_ClipLGear",
+    "_ClipRGear",
+    "_Clip_wing_l_00",
+    "_Clip_wing_l_01",
+    "_Clip_wing_l_02",
+    "_Clip_wing_l_03",
+    "_Clip_wing_l_04",
+    "_Clip_wing_l_05",
+    "_Clip_wing_r_00",
+    "_Clip_wing_r_01",
+    "_Clip_wing_r_02",
+    "_Clip_wing_r_03",
+    "_Clip_wing_r_04",
+    "_Clip_wing_r_05",
+    "aileron_l_dm",
+    "aileron_r_dm",
+    "cover5_dm",
+    "elevon1_l_dm",
+    "elevon1_r_dm",
+    "elevon2_l_dm",
+    "elevon2_r_dm",
+    "engine1_dm",
+    "engine2_dm",
+    "flap_l_dm",
+    "flap_r_dm",
+    "fuse1_dm",
+    "fuse2_dm",
+    "fuse_dm",
+    "gear_c_dm",
+    "gear_l_dm",
+    "gear_r_dm",
+    "pilot_dm",
+    "rudder0_dm",
+    "rudder1_dm",
+    "tank1_dm",
+    "tank2_dm",
+    "tank3_dm",
+    "tank4_dm",
+    "tank5_dm",
+    "tank6_dm",
+    "tank7_dm",
+    "wing1_l_dm",
+    "wing1_r_dm",
+    "wing2_l_dm",
+    "wing2_r_dm",
+    "wing_l_dm",
+    "wing_r_dm"
+  ],
+  "ext_emitter_and_mount_strings": [
+    "blister",
+    "bomb_hatch",
+    "bomb_launcher",
+    "bomb_launcher1",
+    "bomb_pylons_hide",
+    "bombhatch",
+    "bombhatch_proc",
+    "bomblauncher",
+    "bomblauncher_proc",
+    "bombs_trigger",
+    "cannons_trigger",
+    "emtr_break_wing_l_from",
+    "emtr_break_wing_l_to",
+    "emtr_break_wing_r_from",
+    "emtr_break_wing_r_to",
+    "emtr_chute",
+    "emtr_chute0",
+    "emtr_chute1",
+    "emtr_inversion_l",
+    "emtr_inversion_r",
+    "flare1",
+    "flare10",
+    "flare11",
+    "flare12",
+    "flare13",
+    "flare14",
+    "flare15",
+    "flare16",
+    "flare17",
+    "flare2",
+    "flare3",
+    "flare4",
+    "flare5",
+    "flare6",
+    "flare7",
+    "flare8",
+    "flare9",
+    "flaresNodeVisCtrl",
+    "gear_1",
+    "gear_1l",
+    "gear_1r",
+    "gear_2",
+    "gear_2c",
+    "gear_3",
+    "gear_3c",
+    "gear_4",
+    "gear_5",
+    "gear_6",
+    "gear_7",
+    "gear_c",
+    "gear_c1",
+    "gear_c10",
+    "gear_c2",
+    "gear_c3",
+    "gear_c4",
+    "gear_c5",
+    "gear_c6",
+    "gear_c7",
+    "gear_c8",
+    "gear_c9",
+    "gear_c_dm",
+    "gear_c_indicator",
+    "gear_center_indicator",
+    "gear_control",
+    "gear_indicator",
+    "gear_l",
+    "gear_l1",
+    "gear_l2",
+    "gear_l3",
+    "gear_l4",
+    "gear_l5",
+    "gear_l6",
+    "gear_l7",
+    "gear_l_dm",
+    "gear_l_indicator",
+    "gear_lamp_down",
+    "gear_lamp_off",
+    "gear_lamp_up",
+    "gear_left_indicator",
+    "gear_r",
+    "gear_r1",
+    "gear_r2",
+    "gear_r3",
+    "gear_r4",
+    "gear_r5",
+    "gear_r6",
+    "gear_r7",
+    "gear_r_dm",
+    "gear_r_indicator",
+    "gear_right_indicator",
+    "gunfire",
+    "guns_trigger",
+    "gunsight",
+    "jet_flame",
+    "jet_flame1",
+    "jet_flame_1",
+    "jet_flame_2",
+    "jet_flame_3",
+    "jet_flame_4",
+    "jet_flame_5",
+    "jet_flame_6",
+    "jet_flame_7",
+    "jet_flame_diamonds",
+    "pilot1",
+    "pylon_bomb1",
+    "pylon_bomb2",
+    "pylon_bomb3",
+    "pylon_bomb4",
+    "pylon_rocket1",
+    "pylon_rocket2",
+    "pylon_rocket3",
+    "pylon_rocket4",
+    "pylonsVisCtrl",
+    "radar_altitude_hour_indicator",
+    "radar_altitude_indicator",
+    "radar_altitude_min_indicator",
+    "rocket1",
+    "rocket1_real",
+    "rocket2",
+    "rocket2_real",
+    "rocket3",
+    "rocket3_real",
+    "rocket4",
+    "rocket4_real",
+    "rocket_pylons_hide",
+    "rockets_trigger",
+    "wheel_1l",
+    "wheel_1r",
+    "wheel_2c",
+    "wheel_3c",
+    "wheel_c",
+    "wheel_l",
+    "wheel_r",
+    "wheel_rotate_1",
+    "wheel_rotate_2",
+    "wheel_rotate_3",
+    "wheel_rotate_4",
+    "wheel_rotate_5",
+    "wheel_rotate_6",
+    "wheel_rotate_7",
+    "wheel_sink_1",
+    "wheel_sink_2",
+    "wheel_sink_3",
+    "wheel_sink_4",
+    "wheel_sink_5",
+    "wheel_sink_6",
+    "wheel_sink_7"
+  ]
+}

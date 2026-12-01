@@ -1,0 +1,172 @@
+{
+  "enabled": true,
+  "wingmanCount": 3,
+  "squadRoster": {
+    "matchPlayerAircraft": "same_unit"
+  },
+  "formationStartup": {
+    "preferBehind": true,
+    "joinDelaySec": 3.0,
+    "slotStaggerSec": 1.0
+  },
+  "defaultCommand": "cover",
+  "defaultFormation": "finger_four",
+  "formations": {
+    "finger_four": {
+      "label": "指尖四机编队",
+      "offsets": [
+        [-95.0, 15.0, 105.0],
+        [-105.0, 32.0, -105.0],
+        [-190.0, 48.0, -210.0]
+      ]
+    },
+    "wedge": {
+      "label": "楔形编队",
+      "offsets": [
+        [-105.0, 15.0, 105.0],
+        [-105.0, 32.0, -105.0],
+        [-205.0, 50.0, 205.0]
+      ]
+    },
+    "echelon_right": {
+      "label": "右梯队",
+      "offsets": [
+        [-90.0, 18.0, -85.0],
+        [-165.0, 36.0, -165.0],
+        [-240.0, 54.0, -245.0]
+      ]
+    },
+    "trail": {
+      "label": "纵队跟进",
+      "offsets": [
+        [-150.0, 16.0, 25.0],
+        [-295.0, 34.0, -25.0],
+        [-440.0, 52.0, 25.0]
+      ]
+    },
+    "spread": {
+      "label": "宽散开警戒",
+      "offsets": [
+        [-40.0, 16.0, 240.0],
+        [-40.0, 34.0, -240.0],
+        [-90.0, 52.0, 420.0]
+      ]
+    }
+  },
+  "speedMatching": {
+    "kpForward": 0.35,
+    "minSafeSpeedMps": 95.0,
+    "jetMinManeuverSpeedMps": 165.0,
+    "stall1gIasMps": 105.0,
+    "minSpeedLeaderRatio": 0.72,
+    "catchupCapMps": 90.0,
+    "afterburnerEngageDistM": 500.0,
+    "afterburnerCutoffDistM": 150.0,
+    "airbrakeOvershootM": 60.0,
+    "brakeMaxDistM": 450.0,
+    "brakeMinHeadingCos": 0.70,
+    "rejoinEnterDistM": 300.0,
+    "rejoinExitDistM": 200.0,
+    "rejoinEnterFwdM": 180.0,
+    "rejoinExitFwdM": 110.0,
+    "rejoinEnterAngDeg": 55.0,
+    "rejoinExitAngDeg": 35.0,
+    "posKp": 0.28,
+    "posKd": 0.65,
+    "rejoinPosKp": 0.22,
+    "rejoinPosKd": 0.55,
+    "throttleAccelFfGain": 0.018,
+    "throttleSpeedKp": 0.022,
+    "rejoinSpeedKp": 0.025,
+    "wepEnterErrMps": 18.0,
+    "wepExitErrMps": 8.0,
+    "brakeDeadbandMps": 7.0,
+    "brakeFullScaleMps": 25.0,
+    "brakeOvershootM": 35.0,
+    "overshootThrottleLimit": 0.40,
+    "overshootAirbrakeLimit": 0.40,
+    "brakeDisableAoaDeg": 11.0,
+    "brakeDisableMaxG": 3.5,
+    "critStallIasMps": 125.0
+  },
+  "safetyPriority": {
+    "defenseOverridesFormation": true,
+    "terrainOverridesFormation": true,
+    "airportAvoidOverridesFormation": true,
+    "boundaryReturnOverridesFormation": true
+  },
+  "inputs": {
+    "radioWheelEnabled": true,
+    "quickHotkeysEnabled": true
+  },
+  "squadGreenMarker": true,
+  "softLock": {
+    "enabled": true,
+    "enterDistM": 65.0,
+    "exitDistM": 180.0,
+    "enterAngDeg": 20.0,
+    "enterSpeedDiffMps": 25.0,
+    "enterHoldSec": 1.0,
+    "blendInSec": 0.8,
+    "posKp": 0.75,
+    "velKv": 3.2,
+    "maxAccelMps2": 45.0,
+    "attKp": 3.5,
+    "omegaKw": 6.0,
+    "maxAngAccelRadS2": 8.0,
+    "trimAoaDeg": 2.5,
+    "bankFilterTauSec": 0.45,
+    "offsetSlideMps": 40.0,
+    "naturalSwayAmpM": 1.5,
+    "omegaAxisSign": [1.0, 1.0, 1.0],
+    "abortAttErrDeg": 45.0,
+    "abortAttHoldSec": 0.4,
+    "abortMaxG": 9.5,
+    "abortMaxAoaDeg": 18.0,
+    "abortMinIasMps": 130.0,
+    "abortCooldownSec": 3.0
+  },
+  "strongRejoin": {
+    "guidedRejoinEnabled": true,
+    "trajectoryPrototype": true,
+    "maneuverCueEnabled": true,
+    "approachEnterDistM": 220.0,
+    "approachExitDistM": 320.0,
+    "rejoinEnterAngDeg": 45.0,
+    "approachEnterAngDeg": 35.0,
+    "funnelBackM": 300.0,
+    "funnelThresholdDeg": 70.0,
+    "maxBankDeg": 72.0,
+    "maxTurnG": 4.5,
+    "minRejoinSpeedMps": 220.0,
+    "maxRejoinSpeedMps": 390.0
+  },
+  "rally": {
+    "enableSafeTeleport": true,
+    "teleportThresholdM": 3500.0,
+    "teleportBackOffsetM": 650.0,
+    "teleportMinAglM": 300.0,
+    "teleportCooldownSec": 20.0,
+    "stalledRejoinSec": 25.0,
+    "stalledDistM": 1200.0,
+    "farCatchupBoostMps": 140.0
+  },
+  "formationFlight": {
+    "useFollowTarget": true,
+    "fmImpulseAssist": false,
+    "fmImpulseMaxAccelMps2": 18.0,
+    "fmImpulseMaxDecelMps2": 25.0,
+    "fmImpulseDeadbandMps": 15.0,
+    "leaderSafetyRadiusM": 18.0,
+    "wingmanSeparationM": 20.0,
+    "alignVelocityOnTeleport": true,
+    "followAggressiveness": 1.0,
+    "controlIntervalSec": 0.05,
+    "enableLeaderSafety": false,
+    "enableEmergencyStallImpulse": true
+  },
+  "diagnostics": {
+    "enabled": true,
+    "intervalSec": 1.0
+  }
+}

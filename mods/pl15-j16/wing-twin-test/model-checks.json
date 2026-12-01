@@ -1,0 +1,10 @@
+{
+  "onlyExplicitTranslationsChanged": true,
+  "movedNodes": 56,
+  "bellyByteDeltaPreserved": true,
+  "wrongHashRejected": true,
+  "existingDestinationRejected": true,
+  "sourceBellyHashStillMatched": true,
+  "wingOnlySha": "431ee7c081ffb90ad8c5cc81aac5ee099c41e3148b91ae5564f7b94039cc0650",
+  "combinedSha": "5fc9a3cc336a71ad2642582cc204a01d76cd250ca3720ddea14227dfd455580e"
+}

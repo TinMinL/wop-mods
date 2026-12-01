@@ -1,0 +1,175 @@
+=== validate ===
+{"ok": true, "result": {"id": "adm141_tald", "name": "ADM-141 TALD / ITALD 空中诱饵弹", "version": "0.1.3", "specVersion": 1, "capabilities": ["air.loadout", "char.wpcost", "localization", "weapon.native"], "dependencies": [], "vehicles": 0, "mechanics": [], "nativeFiles": ["gamedata/weapons/mod_adm141_tald/us_adm_141a_tald.blk", "gamedata/weapons/mod_adm141_tald/us_adm_141c_itald.blk", "gamedata/weapons/mod_adm141_tald/bru_55_adm_141a_tald.blk", "gamedata/weapons/mod_adm141_tald/bru_55_adm_141c_itald.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141a.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141c.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141a_sead.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141c_sead.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141a.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141c.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141a_cap.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141c_cap.blk", "gamedata/flightmodels/fa_18c_late.blk", "gamedata/flightmodels/f_14b.blk"], "sourceSha256": "9b9fe41dba5a66500c45a31a89fd0a3621f92453dc28bb479e84f0b30bf64f2e"}}
+=== install --enable ===
+{"ok": true, "result": {"id": "adm141_tald", "version": "0.1.3", "enabled": true, "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261201-014534-install-adm141_tald", "applied": true, "profileActionRequired": false}}
+=== verify (installed) ===
+{"ok": true, "result": {"fingerprint": "aa3aa0bb36e48a112ed1aeb0f7fc8216bc81c4831fdc73fe7d99ee461d8dbcf7", "loaded": ["adm141_tald"], "acesSHA256": "278b982fd3c2efe81529d2e114e11773238e176dea1f0ca24b04ba57bceee245"}}
+=== verify.py ===
+{
+  "packageId": "adm141_tald",
+  "units": {
+    "fa_18c_late": {
+      "mod_adm141_tald_fa_18c_late_adm141a": {
+        "mounts": {
+          "2": "adm_141a_x2_slot2",
+          "3": "adm_141a_x2_slot3",
+          "7": "adm_141a_x2_slot7",
+          "8": "adm_141a_x2_slot8"
+        },
+        "equipment": {
+          "mod_adm141_tald_bru_55_adm_141a_tald": 4
+        },
+        "unlock": []
+      },
+      "mod_adm141_tald_fa_18c_late_adm141c": {
+        "mounts": {
+          "2": "adm_141c_x2_slot2",
+          "3": "adm_141c_x2_slot3",
+          "7": "adm_141c_x2_slot7",
+          "8": "adm_141c_x2_slot8"
+        },
+        "equipment": {
+          "mod_adm141_tald_bru_55_adm_141c_itald": 4
+        },
+        "unlock": []
+      },
+      "mod_adm141_tald_fa_18c_late_adm141a_sead": {
+        "mounts": {
+          "1": "aim_9m_default",
+          "2": "adm_141a_x2_slot2",
+          "3": "adm_141a_x2_slot3",
+          "4": "aim_120_default_slot4",
+          "6": "aim_120_default_slot6",
+          "7": "adm_141a_x2_slot7",
+          "8": "adm_141a_x2_slot8",
+          "9": "aim_9m_default"
+        },
+        "equipment": {
+          "rocketguns_us_aim9m_sidewinder_default": 2,
+          "mod_adm141_tald_bru_55_adm_141a_tald": 4,
+          "rocketguns_us_aim_120b_default": 2
+        },
+        "unlock": []
+      },
+      "mod_adm141_tald_fa_18c_late_adm141c_sead": {
+        "mounts": {
+          "1": "aim_9m_default",
+          "2": "adm_141c_x2_slot2",
+          "3": "adm_141c_x2_slot3",
+          "4": "aim_120_default_slot4",
+          "6": "aim_120_default_slot6",
+          "7": "adm_141c_x2_slot7",
+          "8": "adm_141c_x2_slot8",
+          "9": "aim_9m_default"
+        },
+        "equipment": {
+          "rocketguns_us_aim9m_sidewinder_default": 2,
+          "mod_adm141_tald_bru_55_adm_141c_itald": 4,
+          "rocketguns_us_aim_120b_default": 2
+        },
+        "unlock": []
+      }
+    },
+    "f_14b": {
+      "mod_adm141_tald_f_14b_adm141a": {
+        "mounts": {
+          "4": "adm_141a_x2_slot4",
+          "5": "adm_141a_x2_slot5"
+        },
+        "equipment": {
+          "mod_adm141_tald_us_adm_141a_tald": 4
+        },
+        "unlock": []
+      },
+      "mod_adm141_tald_f_14b_adm141c": {
+        "mounts": {
+          "4": "adm_141c_x2_slot4",
+          "5": "adm_141c_x2_slot5"
+        },
+        "equipment": {
+          "mod_adm141_tald_us_adm_141c_itald": 4
+        },
+        "unlock": []
+      },
+      "mod_adm141_tald_f_14b_adm141a_cap": {
+        "mounts": {
+          "1": "aim_9m_default",
+          "2": "aim_54c",
+          "4": "adm_141a_x2_slot4",
+          "5": "adm_141a_x2_slot5",
+          "7": "aim_54c",
+          "8": "aim_9m_default"
+        },
+        "equipment": {
+          "rocketguns_us_aim9m_sidewinder_default": 2,
+          "rocketguns_us_aim_54c": 2,
+          "mod_adm141_tald_us_adm_141a_tald": 4
+        },
+        "unlock": [
+          "us_aim_54c"
+        ]
+      },
+      "mod_adm141_tald_f_14b_adm141c_cap": {
+        "mounts": {
+          "1": "aim_9m_default",
+          "2": "aim_54c",
+          "4": "adm_141c_x2_slot4",
+          "5": "adm_141c_x2_slot5",
+          "7": "aim_54c",
+          "8": "aim_9m_default"
+        },
+        "equipment": {
+          "rocketguns_us_aim9m_sidewinder_default": 2,
+          "rocketguns_us_aim_54c": 2,
+          "mod_adm141_tald_us_adm_141c_itald": 4
+        },
+        "unlock": [
+          "us_aim_54c"
+        ]
+      }
+    }
+  },
+  "localizationRows": 20,
+  "weaponCheck": {
+    "adm141a_mass": 180.0,
+    "adm141a_massEnd": 180.0,
+    "adm141a_caliber": 0.25,
+    "adm141a_CxK": 0.2800000011920929,
+    "adm141a_guidanceType": "radar",
+    "adm141a_lockAfterLaunch": true,
+    "adm141a_mandatoryDesignationSources": false,
+    "adm141a_receiverRange": 50.0,
+    "adm141a_altitudeHoldEnabled": true,
+    "adm141a_useAbsoluteAltitude": true,
+    "adm141a_targetAlt": 10.0,
+    "adm141a_glideAngleMin": -4.5,
+    "adm141a_timeFire": 0.05000000074505806,
+    "adm141a_force": 1.0,
+    "adm141a_wingAreaMult": 9.0,
+    "adm141a_radar_mult": 50.0,
+    "adm141c_mass": 210.0,
+    "adm141c_caliber": 0.25,
+    "adm141c_CxK": 0.949999988079071,
+    "adm141c_guidanceType": "radar",
+    "adm141c_lockAfterLaunch": true,
+    "adm141c_mandatoryDesignationSources": false,
+    "adm141c_receiverRange": 50.0,
+    "adm141c_altitudeHoldEnabled": true,
+    "adm141c_useAbsoluteAltitude": true,
+    "adm141c_targetAlt": 25000.0,
+    "adm141c_glideAngleMin": -5.0,
+    "adm141c_timeFire": 300.0,
+    "adm141c_force": 1150.0,
+    "adm141c_machMax": 0.9200000166893005,
+    "adm141c_wingAreaMult": 8.0,
+    "adm141c_radar_mult": 80.0
+  }
+}
+=== disable ===
+{"ok": true, "result": {"id": "adm141_tald", "enabled": false, "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261201-015158-disable-adm141_tald", "profileActionRequired": false}}
+=== remove ===
+{"ok": true, "result": {"id": "adm141_tald", "removed": true, "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261201-015204-remove-adm141_tald"}}
+=== verify (removed) ===
+{"ok": true, "result": {"fingerprint": "none", "loaded": [], "acesSHA256": "991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9"}}
+=== restored hashes ===
+RESTORED_HASHES aces=991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9 char=b33b55c502ce867b52cfd79713916e716969ef9c4d1b89da06dbda14622219f5 lang=3d99497fa428458352ce8769df101c23c2f6eb5135bec8afd408a34b46f3592d

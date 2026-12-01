@@ -1,0 +1,184 @@
+{
+  "sourceChunkSha256": "3a6640f17f7ab67a3c7992c4100da549fc8ec600110101348d5ee54bf54fc4b8",
+  "resultChunkSha256": "5fc9a3cc336a71ad2642582cc204a01d76cd250ca3720ddea14227dfd455580e",
+  "bellyPreserved": true,
+  "skeletonOffset": 34809600,
+  "slots": {
+    "5": {
+      "fixture": "pylon_9",
+      "target": [
+        0.5383355617523193,
+        -1.8339346647262573,
+        1.242332935333252
+      ],
+      "translatedNodes": [
+        "twin_pylon_1_ch_pl15_missile_1",
+        "twin_pylon_1_ch_pl15_missile_1_real",
+        "twin_pylon_1_ch_pl15_missile_2",
+        "twin_pylon_1_ch_pl15_missile_2_real",
+        "twin_pylon_1_pft15_launcher_1",
+        "twin_pylon_1_pft15_launcher_1_1",
+        "twin_pylon_1_pft15_launcher_1_10",
+        "twin_pylon_1_pft15_launcher_1_2",
+        "twin_pylon_1_pft15_launcher_1_3",
+        "twin_pylon_1_pft15_launcher_1_4",
+        "twin_pylon_1_pft15_launcher_1_5",
+        "twin_pylon_1_pft15_launcher_1_6",
+        "twin_pylon_1_pft15_launcher_1_7",
+        "twin_pylon_1_pft15_launcher_1_8",
+        "twin_pylon_1_pft15_launcher_1_9",
+        "twin_pylon_1_pft15_launcher_2",
+        "twin_pylon_1_pft15_launcher_2_1",
+        "twin_pylon_1_pft15_launcher_2_10",
+        "twin_pylon_1_pft15_launcher_2_2",
+        "twin_pylon_1_pft15_launcher_2_3",
+        "twin_pylon_1_pft15_launcher_2_4",
+        "twin_pylon_1_pft15_launcher_2_5",
+        "twin_pylon_1_pft15_launcher_2_6",
+        "twin_pylon_1_pft15_launcher_2_7",
+        "twin_pylon_1_pft15_launcher_2_8",
+        "twin_pylon_1_pft15_launcher_2_9",
+        "twin_pylon_1_pft15_launcher_l",
+        "twin_pylon_1_pft15_launcher_r"
+      ],
+      "renderNodes": [
+        "twin_pylon_1_pft15_launcher_1",
+        "twin_pylon_1_pft15_launcher_1_1",
+        "twin_pylon_1_pft15_launcher_1_10",
+        "twin_pylon_1_pft15_launcher_1_2",
+        "twin_pylon_1_pft15_launcher_1_3",
+        "twin_pylon_1_pft15_launcher_1_4",
+        "twin_pylon_1_pft15_launcher_1_5",
+        "twin_pylon_1_pft15_launcher_1_6",
+        "twin_pylon_1_pft15_launcher_1_7",
+        "twin_pylon_1_pft15_launcher_1_8",
+        "twin_pylon_1_pft15_launcher_1_9",
+        "twin_pylon_1_pft15_launcher_2",
+        "twin_pylon_1_pft15_launcher_2_1",
+        "twin_pylon_1_pft15_launcher_2_10",
+        "twin_pylon_1_pft15_launcher_2_2",
+        "twin_pylon_1_pft15_launcher_2_3",
+        "twin_pylon_1_pft15_launcher_2_4",
+        "twin_pylon_1_pft15_launcher_2_5",
+        "twin_pylon_1_pft15_launcher_2_6",
+        "twin_pylon_1_pft15_launcher_2_7",
+        "twin_pylon_1_pft15_launcher_2_8",
+        "twin_pylon_1_pft15_launcher_2_9"
+      ],
+      "railRoots": [
+        "twin_pylon_1_pft15_launcher_l",
+        "twin_pylon_1_pft15_launcher_r"
+      ],
+      "meshRecordsByLod": [
+        22,
+        19,
+        7,
+        0
+      ],
+      "emitters": [
+        "twin_pylon_1_ch_pl15_missile_1_real",
+        "twin_pylon_1_ch_pl15_missile_2_real"
+      ],
+      "emitterPositions": [
+        [
+          0.5383284091949463,
+          -1.8339365720748901,
+          1.5251965522766113
+        ],
+        [
+          0.5383427143096924,
+          -1.8339327573776245,
+          0.9594693183898926
+        ]
+      ]
+    },
+    "8": {
+      "fixture": "pylon_10",
+      "target": [
+        0.5383355617523193,
+        -1.8339346647262573,
+        -1.2423005104064941
+      ],
+      "translatedNodes": [
+        "twin_pylon_8_ch_pft15_launcher_1",
+        "twin_pylon_8_ch_pft15_launcher_1_1",
+        "twin_pylon_8_ch_pft15_launcher_1_10",
+        "twin_pylon_8_ch_pft15_launcher_1_2",
+        "twin_pylon_8_ch_pft15_launcher_1_3",
+        "twin_pylon_8_ch_pft15_launcher_1_4",
+        "twin_pylon_8_ch_pft15_launcher_1_5",
+        "twin_pylon_8_ch_pft15_launcher_1_6",
+        "twin_pylon_8_ch_pft15_launcher_1_7",
+        "twin_pylon_8_ch_pft15_launcher_1_8",
+        "twin_pylon_8_ch_pft15_launcher_1_9",
+        "twin_pylon_8_ch_pft15_launcher_2",
+        "twin_pylon_8_ch_pft15_launcher_2_1",
+        "twin_pylon_8_ch_pft15_launcher_2_10",
+        "twin_pylon_8_ch_pft15_launcher_2_2",
+        "twin_pylon_8_ch_pft15_launcher_2_3",
+        "twin_pylon_8_ch_pft15_launcher_2_4",
+        "twin_pylon_8_ch_pft15_launcher_2_5",
+        "twin_pylon_8_ch_pft15_launcher_2_6",
+        "twin_pylon_8_ch_pft15_launcher_2_7",
+        "twin_pylon_8_ch_pft15_launcher_2_8",
+        "twin_pylon_8_ch_pft15_launcher_2_9",
+        "twin_pylon_8_ch_pl15_missile_1",
+        "twin_pylon_8_ch_pl15_missile_1_real",
+        "twin_pylon_8_ch_pl15_missile_2",
+        "twin_pylon_8_ch_pl15_missile_2_real",
+        "twin_pylon_8_pft15_launcher_1",
+        "twin_pylon_8_pft15_launcher_2"
+      ],
+      "renderNodes": [
+        "twin_pylon_8_ch_pft15_launcher_1",
+        "twin_pylon_8_ch_pft15_launcher_1_1",
+        "twin_pylon_8_ch_pft15_launcher_1_10",
+        "twin_pylon_8_ch_pft15_launcher_1_2",
+        "twin_pylon_8_ch_pft15_launcher_1_3",
+        "twin_pylon_8_ch_pft15_launcher_1_4",
+        "twin_pylon_8_ch_pft15_launcher_1_5",
+        "twin_pylon_8_ch_pft15_launcher_1_6",
+        "twin_pylon_8_ch_pft15_launcher_1_7",
+        "twin_pylon_8_ch_pft15_launcher_1_8",
+        "twin_pylon_8_ch_pft15_launcher_1_9",
+        "twin_pylon_8_ch_pft15_launcher_2",
+        "twin_pylon_8_ch_pft15_launcher_2_1",
+        "twin_pylon_8_ch_pft15_launcher_2_10",
+        "twin_pylon_8_ch_pft15_launcher_2_2",
+        "twin_pylon_8_ch_pft15_launcher_2_3",
+        "twin_pylon_8_ch_pft15_launcher_2_4",
+        "twin_pylon_8_ch_pft15_launcher_2_5",
+        "twin_pylon_8_ch_pft15_launcher_2_6",
+        "twin_pylon_8_ch_pft15_launcher_2_7",
+        "twin_pylon_8_ch_pft15_launcher_2_8",
+        "twin_pylon_8_ch_pft15_launcher_2_9"
+      ],
+      "railRoots": [
+        "twin_pylon_8_pft15_launcher_2",
+        "twin_pylon_8_pft15_launcher_1"
+      ],
+      "meshRecordsByLod": [
+        22,
+        22,
+        22,
+        0
+      ],
+      "emitters": [
+        "twin_pylon_8_ch_pl15_missile_1_real",
+        "twin_pylon_8_ch_pl15_missile_2_real"
+      ],
+      "emitterPositions": [
+        [
+          0.5383357405662537,
+          -1.833933711051941,
+          -0.9594004154205322
+        ],
+        [
+          0.538335382938385,
+          -1.8339356184005737,
+          -1.525200605392456
+        ]
+      ]
+    }
+  }
+}

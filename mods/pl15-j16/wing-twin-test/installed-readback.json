@@ -1,0 +1,33 @@
+{
+  "originalZipUnchanged": true,
+  "installedVersion": "2.4.0",
+  "zipSha256": "563450db11ab802858cc3784da5c7b6d36e57f1dad4ed4dc6fb31a70d67fcb27",
+  "fingerprintMatches": true,
+  "charAndAcesMatchPackage": true,
+  "sourceSkeletonUnchangedAfterBuild": true,
+  "labSkeleton": "5fc9a3cc336a71ad2642582cc204a01d76cd250ca3720ddea14227dfd455580e",
+  "distinctBellyRecordsUnchanged": true,
+  "presets": {
+    "mod_pl15_flankers_j16_pl15_visible_twin_18": {
+      "ammo": 18,
+      "uniqueEmitters": 18,
+      "wingAndBellyStations": {
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 2
+      }
+    },
+    "mod_pl15_flankers_j16_pl15_visible_twin_20": {
+      "ammo": 20,
+      "uniqueEmitters": 20,
+      "wingAndBellyStations": {
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2
+      }
+    }
+  },
+  "gameplayVerified": false
+}

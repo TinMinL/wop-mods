@@ -1,0 +1,313 @@
+selector{
+  name:t="offlineAirWingman_f0_s0"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-95.0, 15.0, 105.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f0_s1"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-105.0, 32.0, -105.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f0_s2"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-190.0, 48.0, -210.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f1_s0"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-105.0, 15.0, 105.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f1_s1"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-105.0, 32.0, -105.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f1_s2"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-205.0, 50.0, 205.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f2_s0"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-90.0, 18.0, -85.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f2_s1"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-165.0, 36.0, -165.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f2_s2"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-240.0, 54.0, -245.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f3_s0"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-150.0, 16.0, 25.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f3_s1"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-295.0, 34.0, -25.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f3_s2"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-440.0, 52.0, 25.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f4_s0"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-40.0, 16.0, 240.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f4_s1"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-40.0, 34.0, -240.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingman_f4_s2"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+      offset:p3=-90.0, 52.0, 420.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingmanFlyToPos"
+  selectStrategy:t="ordered"
+  reaction{
+    event:t="groundAhead"
+    parallel{
+      turnToEvasiveDir{
+      }
+      stayAtSpeed{
+        speedMode:t="boostOn"
+      }
+    }
+  }
+  reaction{
+    event:t="collisionAhead"
+    parallel{
+      turnToEvasiveDir{
+      }
+      stayAtSpeed{
+        speedMode:t="boostOn"
+      }
+    }
+  }
+  sequencer{
+    repeat:b=yes
+    flyToPos{
+      speed:r=-1.0
+      dist:r=-1.0
+      minAlt:r=25.0
+    }
+  }
+}
+
+selector{
+  name:t="offlineAirWingmanFormation"
+  selectStrategy:t="ordered"
+  sequencer{
+    repeat:b=yes
+    findLeader{}
+    followTarget{
+      useTarget:b=no
+      offsetFromBot:b=no
+      cheatSpeed:b=no
+      aggressiveness:r=1.0
+    }
+  }
+}
+selector{
+  name:t="offlineAirWingmanSoftLock"
+  selectStrategy:t="ordered"
+  parallel{
+    setControls{
+      controls:t="ailerons"
+      setTo:r=0.0
+      timeTo:r=100000.0
+    }
+    setControls{
+      controls:t="elevator"
+      setTo:r=0.0
+      timeTo:r=100000.0
+    }
+    setControls{
+      controls:t="rudder"
+      setTo:r=0.0
+      timeTo:r=100000.0
+    }
+    setControls{
+      controls:t="flaps"
+      setTo:r=0.0
+      timeTo:r=100000.0
+    }
+  }
+}

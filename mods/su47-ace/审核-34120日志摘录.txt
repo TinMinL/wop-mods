@@ -1,0 +1,15 @@
+2026_11_20_21_42_07__34120.clog
+12201:  68.55 [D]  guihangar::load_model new 'mod_su47_ace_su_47' current 'ussr_t_80bvm'
+12224:  68.63 TRIG $14 [GATHER] ('su_47', skin:'', weap:'') -> 'su_47', player=1
+12273:  68.66 [E]  $14 texture[1] not set for shader 'collimator' ((null)) [mat: 'collimator' 0xc152001='su_47_cockpit_sight_a*?q0-1-1na16u01' f=0x0 collimator_num=(0) [((1.00,1.00,1.00,1.00)) ((1.00,1.00,1.00,1.00)) ((1.00,1.00,1.00,1.00)) ((0.00,0.00,0.00,1.00)) pow=32]]  , context:
+12307:  68.66 [E]  $0D missing texture 'ui/aircrafts/mod_su47_ace_su_47.avif'
+12368:  68.66 GRSS $14 loaded GRP D:/WarThunderOffline/WarThunderOffline/client/content/base/res/mod_su47_ace_model.grp #1, 35256 usec (950K of 1041K span in 2 areas, 8 res, 28K waste load; 12 rd),  28.42 Mb/s
+12369:  68.66 [W]  $14 center node "fuse" not found, Root is used instead (animchar: su_47_char)
+12373:  68.68 GRSS $14 loaded GRP D:/WarThunderOffline/WarThunderOffline/client/content/base/res/mod_su47_ace_logic.grp #1, 15054 usec (229K of 229K span in 1 areas, 1 res, 0K waste load; 4 rd),  15.61 Mb/s
+12419:  68.72 [E]  $12 Cannot find 'cannon1_dm' in damage model su_47
+12454:  68.82 [E]  $12 su_47: bailout/hide res node 'blister2' not found
+12468:  68.82 [E]  $12 su_47: bailout/hide res node 'blister3' not found
+12482:  68.82 [E]  $12 su_47: bailout/fxEmitter tree node 'blister1' not found
+12489:  68.83 [D]  [UNIT ECS] completed unit ecs init templ:aircraft uid:66 name:mod_su47_ace_su_47 mission_name: eid:00099c00 ptr:0000023833A51020 army:0 delayed:0 version:0 net_role:7 pos:(379.20 1030.00 588.80) time:221ms/63539us/166ms/12620us/1185us
+13807:  77.40 [D]  MISSION WTOFFLINE_TestFlight_mod_su47_ace_su_47 STARTED at difficulty realistic
+39548: 918.70 [D]  MISSION WTOFFLINE_TestFlight_mod_su47_ace_su_47 STARTED at difficulty arcade

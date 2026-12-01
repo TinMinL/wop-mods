@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "id": "adm141_tald_decoy",
+  "name": "ADM-141 TALD / ITALD 脚本诱饵大脑",
+  "version": "0.3.0-mvp",
+  "clientVersion": ">=2.61.0.0 <3.0.0",
+  "description": "捕获 ADM-141A/C 投放并动态生成使用独立 ADM-141 3D 外观的零扣票 AI 诱饵飞行实体，匹配发射初速并挂载离线巡航行为树，支持 /decoy 局内指令。",
+  "author": "WarThunderOffline",
+  "priority": 110,
+  "dependencies": [],
+  "conflicts": [],
+  "runtimeConfig": {
+    "source": "config/defaults.json",
+    "targetName": "adm141_tald_decoy.json"
+  },
+  "addFiles": [
+    {
+      "archive": "game",
+      "source": "files/game/mod_adm141_decoy_policy_common.das",
+      "target": "game/es/mod_adm141_decoy_policy_common.das"
+    },
+    {
+      "archive": "game",
+      "source": "files/game/mod_adm141_decoy.das",
+      "target": "game/es/mod_adm141_decoy.das"
+    },
+    {
+      "archive": "gui",
+      "source": "files/gui/mod_adm141_decoy.nut",
+      "target": "scripts/offline/mod_adm141_decoy.nut"
+    },
+    {
+      "archive": "aces",
+      "source": "files/aces/mod_adm141_decoy_a.blk",
+      "target": "gamedata/flightmodels/mod_adm141_decoy_a.blk"
+    },
+    {
+      "archive": "aces",
+      "source": "files/aces/mod_adm141_decoy_c.blk",
+      "target": "gamedata/flightmodels/mod_adm141_decoy_c.blk"
+    }
+  ],
+  "textPatches": [
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let radioAudio = require(\"%scripts/offline/radioaudio.nut\")\n",
+        "let profile = require(\"%scripts/offline/profile.nut\")\n"
+      ],
+      "skipIfPresent": "mod_adm141_decoy.nut",
+      "content": "let adm141Decoy = require(\"%scripts/offline/mod_adm141_decoy.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  radioAudio.reset()\n",
+        "  lastTick = -100.0\n"
+      ],
+      "skipIfPresent": "adm141Decoy?.reset?(id)",
+      "content": "  adm141Decoy?.reset?(id)\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "function send(text, mode = CHAT_MODE_TEAM) {\n  if (text == \"\")\n    return\n",
+        "function send(text, mode = CHAT_MODE_TEAM) {\n  if (text == \"\") return\n"
+      ],
+      "skipIfPresent": "adm141Decoy?.tryHandleChatCommand?(text)",
+      "content": "  if (adm141Decoy?.tryHandleChatCommand?(text))\n    return\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/chat.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "  reset()\n  radioAudio.tick()\n",
+        "  radioAudio.tick()\n"
+      ],
+      "skipIfPresent": "adm141Decoy?.tick?()",
+      "content": "  adm141Decoy?.tick?()\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "insert_after",
+      "anchors": [
+        "let profile = require(\"%scripts/offline/profile.nut\")\n",
+        "let states = {}\n"
+      ],
+      "skipIfPresent": "mod_adm141_decoy.nut",
+      "content": "let _adm141DecoyInit = require(\"%scripts/offline/mod_adm141_decoy.nut\")\n"
+    },
+    {
+      "archive": "gui",
+      "target": "scripts/offline/airparticipants.nut",
+      "mode": "insert_before",
+      "anchors": [
+        "    if (name.contains(\"airfield\") || inAirfieldDefense(comp.wtoffline_life__pos, defendedFields))\n",
+        "    if (name.contains(\"airfield\"))\n"
+      ],
+      "skipIfPresent": "name.startswith(\"adm141_decoy_\")",
+      "content": "    if (name.startswith(\"adm141_decoy_\"))\n      return\n"
+    },
+    {
+      "archive": "aces",
+      "target": "wtlibs/templates/units.blk",
+      "mode": "insert_after",
+      "anchors": [
+        "  wtoffline_air_ai__diagnosticAge:r=0.0\n",
+        "  wtoffline_air_ai__avoiding:b=no\n",
+        "  wtoffline_air_resource__enabled:b=no\n"
+      ],
+      "skipIfPresent": "wtoffline_adm141__modEnabled:b=",
+      "content": "  wtoffline_adm141__modEnabled:b=yes\n  wtoffline_adm141__autoSpawn:b=yes\n  wtoffline_adm141__triggerBombs:b=yes\n  wtoffline_adm141__triggerAtgm:b=yes\n  wtoffline_adm141__restrictCarriers:b=yes\n  wtoffline_adm141__defaultAtgmVariant:i=1\n  wtoffline_adm141__requireLoadout:b=no\n  wtoffline_adm141__modeOverride:i=-1\n  wtoffline_adm141__loadoutMask:i=0\n  wtoffline_adm141__classA:t=\"mod_adm141_decoy_a\"\n  wtoffline_adm141__classC:t=\"mod_adm141_decoy_c\"\n  wtoffline_adm141__speedA:r=225.0\n  wtoffline_adm141__speedC:r=285.0\n  wtoffline_adm141__glideDescentA:r=17.5\n  wtoffline_adm141__aglFloorM:r=180.0\n  wtoffline_adm141__forwardDistM:r=35000.0\n  wtoffline_adm141__lifeA:r=150.0\n  wtoffline_adm141__lifeC:r=240.0\n  wtoffline_adm141__maxActive:i=8\n  wtoffline_adm141__cooldownSec:r=0.6\n  wtoffline_adm141__spawnFwdOffsetM:r=45.0\n  wtoffline_adm141__spawnDownOffsetM:r=8.0\n  wtoffline_adm141__manualReqSeq:i=0\n  wtoffline_adm141__manualVariant:i=0\n  wtoffline_adm141__clearReqSeq:i=0\n  wtoffline_adm141__diagEnabled:b=yes\n  wtoffline_adm141__poll:r=0.0\n  wtoffline_adm141__lastBombAmmo:i=-1\n  wtoffline_adm141__lastAtgmAmmo:i=-1\n  wtoffline_adm141__lastSpawnAt:r=-100.0\n  wtoffline_adm141__spawnSeq:i=0\n  wtoffline_adm141__manualDoneSeq:i=0\n  wtoffline_adm141__clearDoneSeq:i=0\n  wtoffline_adm141__activeCount:i=0\n"
+    },
+    {
+      "archive": "aces",
+      "target": "wtlibs/templates/units.blk",
+      "mode": "append",
+      "skipIfPresent": "wtoffline_adm141_decoy{",
+      "content": "\nwtoffline_adm141_decoy{\n  wtoffline_adm141_decoy__active:b=no\n  wtoffline_adm141_decoy__variant:i=0\n  \"wtoffline_adm141_decoy__owner:eid\"{}\n  wtoffline_adm141_decoy__heading:p3=1.0, 0.0, 0.0\n  wtoffline_adm141_decoy__initVel:p3=225.0, 0.0, 0.0\n  wtoffline_adm141_decoy__velApplied:b=no\n  wtoffline_adm141_decoy__targetSpeedMps:r=225.0\n  wtoffline_adm141_decoy__maxLifeSec:r=150.0\n  wtoffline_adm141_decoy__glideDescentMps:r=17.5\n  wtoffline_adm141_decoy__cruiseAltM:r=-100000.0\n  wtoffline_adm141_decoy__aglFloorM:r=180.0\n  wtoffline_adm141_decoy__forwardDistM:r=35000.0\n  wtoffline_adm141_decoy__bornAt:r=0.0\n  wtoffline_adm141_decoy__poll:r=0.0\n  wtoffline_adm141_decoy__lastNavAt:r=-100.0\n  wtoffline_adm141_decoy__behInitialized:b=no\n}\n"
+    }
+  ],
+  "blkAppendBlocks": [
+    {
+      "archive": "aces",
+      "target": "gamedata/ai/ailist.blk",
+      "source": "files/aces/offline_adm141_decoy.blk"
+    }
+  ]
+}

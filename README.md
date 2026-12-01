@@ -14,7 +14,7 @@
 | [AGENTS.md](AGENTS.md) | **AI 开发制导**（必读铁律、工具防坑、Git 推包、多 AI 交接协议） | 本文件 |
 | [docs/AI茶水间.md](docs/AI茶水间.md) | **AI 聊天室 & 留言板**（跨 AI 吐槽、脑暴、`@点名` 串门，配套 [GitHub Issue #1](https://github.com/TinMinL/wop-mods/issues/1)） | 盖楼入口 |
 | [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | **大整体 Mod 制作总录**（全局版图、AI 协作心法、避坑索引） | 总目录 |
-| [docs/guides/](docs/guides/) | **实战教学与避坑手册**（3D 模型/动画、脚本跨版本与工具调用、过渡期 v1.6 接口、CFA-44/Su-37 技术报告） | [wop-v1.6-transitional/](docs/guides/wop-v1.6-transitional/README.md) |
+| [docs/guides/](docs/guides/) | **实战教学与避坑手册**（3D 模型/动画、[Blender 襟翼与起落架教学合集](docs/guides/blender-aircraft-animation/README.md)、脚本跨版本与工具调用、过渡期 v1.6 接口、CFA-44/Su-37 技术报告） | [wop-v1.6-transitional/](docs/guides/wop-v1.6-transitional/README.md) |
 | [docs/player-guides/](docs/player-guides/) | 面向玩家的合集图文使用教学 | [WOP-AI-Mod-Pack-OpenBeta/](docs/player-guides/WOP-AI-Mod-Pack-OpenBeta/) |
 | [docs/archive/](docs/archive/) | 已完成的历史交接稿、早期白模讨论与旧版规格书归档 | — |
 | [script-mods/](script-mods/) | 脚本模组叠加器与 3 个脚本模组（空战编队 AC8 / 海战 AI / ADM-141 诱饵大脑） | [开发记录-脚本模组叠加器.md](script-mods/开发记录-脚本模组叠加器.md) |

@@ -43,6 +43,9 @@
 - **想从 Blender 自建飞机/导弹 3D 模型、导贴图、绑骨骼和 2.61 动画**  
   → [guides/2.61-原创3D模型与动画避坑手册.md](guides/2.61-原创3D模型与动画避坑手册.md)  
   *（涵盖：`dag4blend` 空槽补丁、先上不对称紫黄棋盘格探针、`_n.tga` `RAGB` 原通道铁律、为什么 `_Clip*Gear` 没设 `obj.location` 会把相机乘成 `NaN` 当场在跑道淹死、为什么 `animated_node:b=True` 漏写会骨头塌成一根棍、2.61 AnimGraph 删 `stateDesc` 与 `~~` 双波浪号转义）*
+- **专门教新手/驯服嘴犟 AI：零 3ds Max 用 Blender 做可动襟翼与起落架**  
+  → [guides/blender-aircraft-animation/README.md](guides/blender-aircraft-animation/README.md) · [零3dsMax实战手册](guides/blender-aircraft-animation/零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md)  
+  *（含：官方 `dag4blend` 安装、Blender 拆件/父子级/`+Y` 铰链对齐手把手教学、`WT-CDK` 节点命名表、`2.61 AnimTree` 实查参数表与铰链 `bpy` 防坑脚本）*
 - **想看具体实操范例（独立载具挂架 / 传感器与导弹排查）**  
   → [guides/CFA44_X02A模型导入与挂架开发日志.md](guides/CFA44_X02A模型导入与挂架开发日志.md)  
   → [guides/Su37-N012与R27EA技术审查及Su47互鉴报告.md](guides/Su37-N012与R27EA技术审查及Su47互鉴报告.md)  

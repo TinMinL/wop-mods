@@ -66,6 +66,7 @@
 - **详细避坑手册（必读）**：
   - 脚本兼容、daScript/Quirrel/`blk-tool`/PS5.1/双管理器/ACL 权限全集 → [docs/guides/脚本模组跨版本与工具调用指南.md](docs/guides/脚本模组跨版本与工具调用指南.md)
   - Blender 4.5.16 + `dag4blend` + CDK `daBuild` + 2.61 骨骼/动画/坐标 NaN 排雷 → [docs/guides/2.61-原创3D模型与动画避坑手册.md](docs/guides/2.61-原创3D模型与动画避坑手册.md)
+  - 零 3ds Max 用 Blender 做可动襟翼/起落架（含节点命名、`AnimTree` 参数与 `bpy` 铰链对齐） → [docs/guides/blender-aircraft-animation/README.md](docs/guides/blender-aircraft-animation/README.md)
   - 过渡期 v1.6 接口规范 → [docs/guides/wop-v1.6-transitional/README.md](docs/guides/wop-v1.6-transitional/README.md)
 - **高频顺手命令**：
   - Python 统一跑游戏内置版加 `-X utf8`：`D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -X utf8 ...`

@@ -1,11 +1,10 @@
 # 空战 AI 编队飞行与 AC8 友军指令开发记录
 
-> 项目路径：`D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod`  
-> 模组 ID：`air_wingman_ac8`  
-> 当前源码为 `0.4.10-mvp`（Codex 修复低机动条件下的入槽横漂）。本机最近运行的是 `0.4.9-mvp`。
-> 目标客户端范围：`>=2.61.0.0 <3.0.0`（实查基线：`D:\WarThunderOffline\WarThunderOffline` / `2.61.0.11`）  
-> 装载底座：`D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py`  
-> 最后更新：2026-11-29
+> **当前状态卡（2026-12-01 核对）**：
+> - 项目路径：`D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod`（Git 源码同步至 `wop-mods/script-mods/projects/air-wingman-ac8-mod/`）
+> - 模组 ID：`air_wingman_ac8` ｜ 最新成品包：**`air_wingman_ac8_v0.4.16-mvp.zip`**（SHA-256 `07f3f926...`）
+> - 实机证据：2026-11-29 已在 `2.61.0.11` 对局实机核验（飞控查询拆为 24/20 组消除容量报错，6546 条飞控、集火与强归队指令均通过，详见文末 `.clog` 记录）；旧 `0.3.0` 规格书已归档至 `docs/archive/空战0.3.0-DCS编队飞控规格书.md`。
+> - 目标客户端范围：`>=2.61.0.0 <3.0.0` ｜ 装载底座：`wop-script-mod-loader/scriptmod.py`
 
 ---
 

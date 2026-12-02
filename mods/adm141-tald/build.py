@@ -1,4 +1,4 @@
-"""Build the ADM-141A TALD / ADM-141C ITALD v0.2.0 WOP 0.9.5 mod package with custom 3D models."""
+"""Build the ADM-141A TALD / ADM-141C ITALD v0.2.2 WOP 0.9.5 mod package with true 2.61 PBR models."""
 
 import argparse
 from copy import deepcopy
@@ -31,7 +31,7 @@ from zstandard import ZstdCompressor
 
 
 ID = "adm141_tald"
-VERSION = "0.2.0"
+VERSION = "0.2.2"
 ZIP_DATE_TIME = (2026, 12, 1, 0, 0, 0)
 NATIVE_WEAPONS = f"gamedata/weapons/mod_{ID}"
 WPCOST = "config/wpcost.blk"
@@ -153,7 +153,7 @@ def _clone_sea_eagle_shell(aces, preset_cost, mesh_folded, mesh_deployed):
     return blk
 
 
-def _configure_level_autopilot(rocket, radar_mult, *, target_alt, angle_limits):
+def _configure_level_autopilot(rocket, radar_mult, *, target_alt, angle_limits, req_accel_max=5.0):
     """Apply altitude-hold glide/cruise autopilot and shrink seeker range to prevent off-track dives."""
     set_scalar(rocket, "caliber", Float(0.25))
     set_scalar(rocket, "length", Float(2.34))
@@ -190,7 +190,7 @@ def _configure_level_autopilot(rocket, radar_mult, *, target_alt, angle_limits):
             set_scalar(ap, "altitudeRateRateToClimb", Float(0.20))
             set_scalar(ap, "climbDiffToAccelMult", Float(0.025))
             set_scalar(ap, "timeOut", Float(0.35))
-            set_scalar(ap, "reqAccelMax", Float(5.0))
+            set_scalar(ap, "reqAccelMax", Float(req_accel_max))
             set_scalar(ap, "accelControlProp", Float(0.0177))
             set_scalar(ap, "accelControlIntg", Float(0.0713))
             set_scalar(ap, "accelControlDiff", Float(0.0018))
@@ -203,18 +203,18 @@ def _configure_level_autopilot(rocket, radar_mult, *, target_alt, angle_limits):
 
 
 def build_adm141a_blk(aces):
-    """Unpowered ADM-141A TALD glider holding a steady -4.5 deg glide slope."""
+    """Unpowered ADM-141A TALD glider flying near-level off launch then naturally losing altitude as speed bleeds."""
     blk = _clone_sea_eagle_shell(aces, 50, ADM141A_MESH_FOLDED, ADM141A_MESH_DEPLOYED)
     rocket = blk.get_first("rocket")
     set_scalar(rocket, "bulletName", Str(WEAPON_141A))
     set_scalar(rocket, "iconType", Str("glide_bomb_default"))
     set_scalar(rocket, "mass", Float(180.0))
     set_scalar(rocket, "massEnd", Float(180.0))
-    set_scalar(rocket, "dragCx", Float(0.010))
-    set_scalar(rocket, "CxK", Float(0.28))
-    set_scalar(rocket, "wingAreaMult", Float(9.0))
-    set_scalar(rocket, "finsAoaHor", Float(0.25))
-    set_scalar(rocket, "finsAoaVer", Float(0.25))
+    set_scalar(rocket, "dragCx", Float(0.018))
+    set_scalar(rocket, "CxK", Float(0.45))
+    set_scalar(rocket, "wingAreaMult", Float(5.0))
+    set_scalar(rocket, "finsAoaHor", Float(0.18))
+    set_scalar(rocket, "finsAoaVer", Float(0.16))
     set_scalar(rocket, "timeFire", Float(0.05))
     set_scalar(rocket, "force", Float(1.0))
     set_scalar(rocket, "fireDelay", Float(0.0))
@@ -225,7 +225,9 @@ def build_adm141a_blk(aces):
     set_scalar(rocket, "hazeEffect", Str(""))
     set_scalar(rocket, "hasTracerTrail", Bool(False))
     rocket.pop(Name.of("tracerTrail"), None)
-    sig = _configure_level_autopilot(rocket, 50.0, target_alt=10.0, angle_limits=(-4.5, 0.5))
+    sig = _configure_level_autopilot(
+        rocket, 50.0, target_alt=10.0, angle_limits=(-0.5, 0.2), req_accel_max=2.75
+    )
     sig.pop(Name.of("infraRed"), None)
     return blk
 

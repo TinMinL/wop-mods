@@ -1,9 +1,64 @@
 === validate ===
-{"ok": true, "result": {"id": "adm141_tald", "name": "ADM-141 TALD / ITALD 空中诱饵弹", "version": "0.1.3", "specVersion": 1, "capabilities": ["air.loadout", "char.wpcost", "localization", "weapon.native"], "dependencies": [], "vehicles": 0, "mechanics": [], "nativeFiles": ["gamedata/weapons/mod_adm141_tald/us_adm_141a_tald.blk", "gamedata/weapons/mod_adm141_tald/us_adm_141c_itald.blk", "gamedata/weapons/mod_adm141_tald/bru_55_adm_141a_tald.blk", "gamedata/weapons/mod_adm141_tald/bru_55_adm_141c_itald.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141a.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141c.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141a_sead.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141c_sead.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141a.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141c.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141a_cap.blk", "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141c_cap.blk", "gamedata/flightmodels/fa_18c_late.blk", "gamedata/flightmodels/f_14b.blk"], "sourceSha256": "9b9fe41dba5a66500c45a31a89fd0a3621f92453dc28bb479e84f0b30bf64f2e"}}
+{
+  "id": "adm141_tald",
+  "name": "ADM-141 TALD / ITALD 空中诱饵弹",
+  "version": "0.2.2",
+  "specVersion": 1,
+  "capabilities": [
+    "air.loadout",
+    "char.wpcost",
+    "localization",
+    "vehicle.asset",
+    "weapon.native"
+  ],
+  "dependencies": [],
+  "vehicles": 0,
+  "mechanics": [],
+  "nativeFiles": [
+    "content/base/res/mod_adm141_tald_model.grp",
+    "content/base/res/mod_adm141_tald_texture.dxp.bin",
+    "gamedata/weapons/mod_adm141_tald/us_adm_141a_tald.blk",
+    "gamedata/weapons/mod_adm141_tald/us_adm_141c_itald.blk",
+    "gamedata/weapons/mod_adm141_tald/bru_55_adm_141a_tald.blk",
+    "gamedata/weapons/mod_adm141_tald/bru_55_adm_141c_itald.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141a.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141c.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141a_sead.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_fa_18c_late_adm141c_sead.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141a.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141c.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141a_cap.blk",
+    "gamedata/flightmodels/weaponpresets/mod_adm141_tald_f_14b_adm141c_cap.blk",
+    "gamedata/flightmodels/fa_18c_late.blk",
+    "gamedata/flightmodels/f_14b.blk"
+  ],
+  "sourceSha256": "31267510a48de7d8880ec2416ff5e021ed5f366a85a92f4df2ce4b8602bb35b2"
+}
+=== framework install ===
+{
+  "installed": true,
+  "already": false,
+  "frameworkVersion": "1.2",
+  "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\framework-backups\\20261202-180930-install",
+  "files": 11
+}
 === install --enable ===
-{"ok": true, "result": {"id": "adm141_tald", "version": "0.1.3", "enabled": true, "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261201-014534-install-adm141_tald", "applied": true, "profileActionRequired": false}}
+{
+  "id": "adm141_tald",
+  "version": "0.2.2",
+  "enabled": true,
+  "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261202-180932-install-adm141_tald",
+  "applied": true,
+  "profileActionRequired": false
+}
 === verify (installed) ===
-{"ok": true, "result": {"fingerprint": "aa3aa0bb36e48a112ed1aeb0f7fc8216bc81c4831fdc73fe7d99ee461d8dbcf7", "loaded": ["adm141_tald"], "acesSHA256": "278b982fd3c2efe81529d2e114e11773238e176dea1f0ca24b04ba57bceee245"}}
+{
+  "fingerprint": "97eb8f44d963518d14adf85e1aac45953c6634084e8b475b27da80e8f20b4def",
+  "loaded": [
+    "adm141_tald"
+  ],
+  "acesSHA256": "cad40948be367dfda8fe3a75e8238199cc5e8cf39c32184354621a745f3c4ec5"
+}
 === verify.py ===
 {
   "packageId": "adm141_tald",
@@ -129,12 +184,16 @@
       }
     }
   },
-  "localizationRows": 20,
+  "localizationRows": 34,
+  "assetsVerified": [
+    "mod_adm141_tald_model.grp",
+    "mod_adm141_tald_texture.dxp.bin"
+  ],
   "weaponCheck": {
     "adm141a_mass": 180.0,
     "adm141a_massEnd": 180.0,
     "adm141a_caliber": 0.25,
-    "adm141a_CxK": 0.2800000011920929,
+    "adm141a_CxK": 0.44999998807907104,
     "adm141a_guidanceType": "radar",
     "adm141a_lockAfterLaunch": true,
     "adm141a_mandatoryDesignationSources": false,
@@ -142,10 +201,10 @@
     "adm141a_altitudeHoldEnabled": true,
     "adm141a_useAbsoluteAltitude": true,
     "adm141a_targetAlt": 10.0,
-    "adm141a_glideAngleMin": -4.5,
+    "adm141a_glideAngleMin": -0.5,
     "adm141a_timeFire": 0.05000000074505806,
     "adm141a_force": 1.0,
-    "adm141a_wingAreaMult": 9.0,
+    "adm141a_wingAreaMult": 5.0,
     "adm141a_radar_mult": 50.0,
     "adm141c_mass": 210.0,
     "adm141c_caliber": 0.25,
@@ -156,8 +215,8 @@
     "adm141c_receiverRange": 50.0,
     "adm141c_altitudeHoldEnabled": true,
     "adm141c_useAbsoluteAltitude": true,
-    "adm141c_targetAlt": 25000.0,
-    "adm141c_glideAngleMin": -5.0,
+    "adm141c_targetAlt": 10.0,
+    "adm141c_glideAngleMin": -0.20000000298023224,
     "adm141c_timeFire": 300.0,
     "adm141c_force": 1150.0,
     "adm141c_machMax": 0.9200000166893005,
@@ -166,10 +225,22 @@
   }
 }
 === disable ===
-{"ok": true, "result": {"id": "adm141_tald", "enabled": false, "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261201-015158-disable-adm141_tald", "profileActionRequired": false}}
+{
+  "id": "adm141_tald",
+  "enabled": false,
+  "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261202-181645-disable-adm141_tald",
+  "profileActionRequired": false
+}
 === remove ===
-{"ok": true, "result": {"id": "adm141_tald", "removed": true, "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261201-015204-remove-adm141_tald"}}
+{
+  "id": "adm141_tald",
+  "removed": true,
+  "backup": "D:\\WarThunderOffline\\work\\adm141-tald-mod\\manager-smoke\\work\\mod-manager\\backups\\20261202-181652-remove-adm141_tald"
+}
 === verify (removed) ===
-{"ok": true, "result": {"fingerprint": "none", "loaded": [], "acesSHA256": "991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9"}}
-=== restored hashes ===
-RESTORED_HASHES aces=991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9 char=b33b55c502ce867b52cfd79713916e716969ef9c4d1b89da06dbda14622219f5 lang=3d99497fa428458352ce8769df101c23c2f6eb5135bec8afd408a34b46f3592d
+{
+  "fingerprint": "none",
+  "loaded": [],
+  "acesSHA256": "991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9"
+}
+CLEANUP_VERIFIED_OK

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "adm141_tald_decoy",
   "name": "ADM-141 TALD / ITALD 脚本诱饵大脑",
-  "version": "0.3.0-mvp",
+  "version": "0.3.2-mvp",
   "clientVersion": ">=2.61.0.0 <3.0.0",
   "description": "捕获 ADM-141A/C 投放并动态生成使用独立 ADM-141 3D 外观的零扣票 AI 诱饵飞行实体，匹配发射初速并挂载离线巡航行为树，支持 /decoy 局内指令。",
   "author": "WarThunderOffline",

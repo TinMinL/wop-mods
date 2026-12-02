@@ -254,7 +254,7 @@ selector{
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8-sig"))
         defaults = json.loads((PKG_DIR / "config/defaults.json").read_text(encoding="utf-8-sig"))
         self.assertEqual(manifest["id"], "adm141_tald_decoy")
-        self.assertEqual(manifest["version"], "0.3.0-mvp")
+        self.assertEqual(manifest["version"], "0.3.2-mvp")
         self.assertEqual(defaults["configVersion"], 2)
         self.assertEqual(defaults["decoyClassA"], "mod_adm141_decoy_a")
         self.assertEqual(defaults["decoyClassC"], "mod_adm141_decoy_c")
@@ -288,6 +288,11 @@ selector{
         self.assertIn('"model":t = "adm141c_deployed"', fm_c)
         self.assertNotIn("commonWeapons", fm_a)
         self.assertNotIn("commonWeapons", fm_c)
+        for fm_txt in (fm_a, fm_c):
+            self.assertNotIn("thisIsFakeDM", fm_txt)
+            self.assertIn('"radarCrossSectionAspectMultFront":r =', fm_txt)
+            for req_dm in ('"fuse_dm"', '"wing_l_dm"', '"engine1_dm"', '"pilot_dm"'):
+                self.assertIn(req_dm, fm_txt)
 
         behtree_txt = (PKG_DIR / "files/aces/offline_adm141_decoy.blk").read_text(encoding="utf-8")
         parsed = scriptmod.parse_blk_text(behtree_txt)

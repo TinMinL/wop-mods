@@ -2244,6 +2244,21 @@
     "modClass":t = "weapon"
   }
 }
+"bailout" {
+  "buttonHoldTime":r = 1
+  "wreckSpeed":r = 10
+  "wreckDir":p3 = -1, 1, 0
+  "seatEjectDelay":r = 0.5
+  "seatVel":p3 = -10, 20, 0
+  "minHeight":r = 0
+  "minSpeed":r = 0
+  "hasSafeExit":b = true
+  "wreck":t = "blister1"
+  "hide":t = "seat_01"
+  "seat":t = "seat_01"
+  "fxEmitter":t = "blister1"
+  "fxType":t = "catapult_expl_ejection"
+}
 "cutting" {
   "emtr_break_wing1_l_from":p3 = -0.0845191, -0.754077, 1.52528
   "emtr_break_wing1_l_to":p3 = -0.0845191, -0.754077, 1.96795
@@ -2264,3 +2279,6 @@
 }
 "mustHaveCockpit":b = false
 "disableAerobaticsSmoke":b = true
+"radarCrossSectionAspectMultFront":r = 50
+"radarCrossSectionAspectMultSide":r = 50
+"radarCrossSectionAspectMultRear":r = 50

@@ -92,10 +92,10 @@ def verify(artifact: Path, root: Path, lang_base: Path):
         assert abs(float(rocket_a.get_first("mass")) - 180.0) < 1e-4
         assert abs(float(rocket_a.get_first("massEnd")) - 180.0) < 1e-4
         assert abs(float(rocket_a.get_first("caliber")) - 0.25) < 1e-4
-        assert abs(float(rocket_a.get_first("CxK")) - 0.28) < 1e-4
+        assert abs(float(rocket_a.get_first("CxK")) - 0.45) < 1e-4
         assert abs(float(rocket_a.get_first("timeFire")) - 0.05) < 1e-4
         assert abs(float(rocket_a.get_first("force")) - 1.0) < 1e-4
-        assert abs(float(rocket_a.get_first("wingAreaMult")) - 9.0) < 1e-4
+        assert abs(float(rocket_a.get_first("wingAreaMult")) - 5.0) < 1e-4
         assert abs(float(rocket_a.get_first("signature").get_first("radar").get_first("multiplier")) - 50.0) < 1e-4
         assert str(rocket_a.get_first("guidanceType")) == "radar"
         guidance_a = rocket_a.get_first("guidance")
@@ -108,7 +108,7 @@ def verify(artifact: Path, root: Path, lang_base: Path):
         assert ap_a.get_first("timeToHitToAltitude0") == (0.0, 10.0)
         assert "timeToHitToAltitude1" not in ap_a
         lim_a = ap_a.get_first("altitudeHoldAngleLimith")
-        assert abs(lim_a[0] - (-4.5)) < 1e-4 and abs(lim_a[1] - 0.5) < 1e-4
+        assert abs(lim_a[0] - (-0.5)) < 1e-4 and abs(lim_a[1] - 0.2) < 1e-4
 
         w141c = decode(member(active, f"{NATIVE_WEAPONS}/{WEAPON_141C}.blk"), active)
         assert str(w141c.get_first("mesh")) == ADM141C_MESH_FOLDED

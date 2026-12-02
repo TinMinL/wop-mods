@@ -44,9 +44,37 @@ def prepare_dabuild():
         f"""inherit_rules:b=no
 export {{ package:t="pkg_local"; gameResPack:t="{RES_NAME}"; ddsxTexPack:t="{RES_NAME}"; }}
 virtual_res_blk {{
+  find:t="^(.*_n)\\.tga$"
+  className:t="tex"
+  contents {{
+    convert:b=yes; fmt:t="DXT1|DXT5"
+    mipFilter:t="filterKaiser"; mipFilterAlpha:r=40; mipFilterStretch:r=2
+    swizzleARGB:t="RAGB"
+    processMips {{
+      Nx:t="swizzled:A"
+      Ny:t="swizzled:G"
+      smoothness:t="swizzled:R"
+    }}
+    rtMipGen:b=yes
+    gamma:r=1
+    addrU:t="wrap"; addrV:t="wrap"
+    hqMip:i=0; mqMip:i=0; lqMip:i=1
+    aniFunc:t="abs"; anisotropy:i=16
+    mipOrdRev:b=no
+  }}
+}}
+virtual_res_blk {{
   find:t="^(.*)\\.tga$"
   className:t="tex"
-  contents {{ convert:b=yes; fmt:t="DXT1"; mipOrdRev:b=no; hqMip:i=0; mqMip:i=0; lqMip:i=0; }}
+  contents {{
+    convert:b=yes; fmt:t="DXT1|DXT5"
+    mipFilter:t="filterKaiser"; mipFilterAlpha:r=40; mipFilterStretch:r=2
+    rtMipGen:b=yes
+    addrU:t="wrap"; addrV:t="wrap"
+    hqMip:i=0; mqMip:i=0; lqMip:i=1
+    aniFunc:t="abs"; anisotropy:i=16
+    mipOrdRev:b=no
+  }}
 }}
 virtual_res_blk {{
   find:t="^(.*)_dm\\.dag$"
@@ -178,6 +206,7 @@ def main():
         for res_name in (variant, f"{variant}_skeleton", f"{variant}_collision"):
             assert any(res_name in s for s in grp_strings), f"Missing {res_name} in GRP2 header!"
     assert any("adm141_tald_c" in s for s in dxp_strings), "Missing adm141_tald_c in DxP2 header!"
+    assert any("adm141_tald_n" in s for s in dxp_strings), "Missing adm141_tald_n in DxP2 header!"
 
     for f in (grp_dst, g_cache, dxp_dst, d_cache):
         sha = hashlib.sha256(f.read_bytes()).hexdigest()

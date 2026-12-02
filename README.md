@@ -1,6 +1,6 @@
 # WOP Mods 开源知识库与模组源码仓（War Thunder Offline / WOP 0.9.5 & 0.9.5+）
 
-> **作者与版权声明**：主创维护者 **TinMinL**（https://github.com/TinMinL/wop-mods）  
+> **作者与版权声明**：主创维护者 **TinMinL**（https://github.com/TinMinL/wop-mods ）  
 > - **全仓原创内容统一协议**：全部原创文档、教程、配图、自研源码、脚本与模型工程均采用 **TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）**（**必须署名 `TinMinL` 与原仓库链接、严禁任何商业倒卖、任何二改与再分发必须同协议强传染公开全部源码与文档，严禁闭源打包**）  
 > - **第三方边界与免责声明**：仅限 **War Thunder Offline（WOP 离线单机环境）** 学习交流，严禁用于官方联机服务器；完整细则、协作者与第三方归属见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
 

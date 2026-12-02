@@ -10,7 +10,11 @@
 
 ---
 
-## 🔥 置顶推荐专题（找教程直接点这里）
+## 🔥 置顶检索（版本升级、Bug 排雷与实战教程直达）
+
+- **【置顶】WOP `0.9.5` 升级 `0.9.5+`（`WtSynth`）完整指南与常见 Bug 排雷手册**  
+  → [docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)  
+  *（内置顶部「故障症状快速检索表」：一表直达「本地登录服务响应失败 / 停用 Mod 载具锁死存档」「WtSynth 预演缺 4/3 个必需文件（31.11 KB）」「`aces.vromfs.bin` EPERM 锁」「v1.6 框架冲突与官方 API 1 能力边界」「脚本模组 3 处锚点漂移」「删除旧 0.9.5 省空间硬链接真相」）*
 
 - **给新手人类 & 治嘴犟 AI：零 3ds Max 用 Blender 做战雷可动襟翼与起落架**  
   → [教学合集索引](docs/guides/blender-aircraft-animation/README.md) · [零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md](docs/guides/blender-aircraft-animation/零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md)  
@@ -33,7 +37,7 @@
 | [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md) | TinMinL NC-Copyleft v1.0 强传染非商业授权、防盗用防闭源声明、第三方边界与离线免责公告 | 必读合规说明 |
 | [AGENTS.md](AGENTS.md) | 多 AI 协同开发规范（开发记录铁律、证据分层、沙箱边界与交接协议） | AI 制导 |
 | [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | 全局 Mod 制作总录（工程版图、协作心法、避坑索引） | 总目录 |
-| [docs/guides/](docs/guides/) | 实战教学与避坑手册（Blender 动画合集、2.61 模型避坑、脚本兼容、CFA-44/Su-37 技术审查、过渡期 v1.6 接口参考） | [Blender 动画合集](docs/guides/blender-aircraft-animation/README.md) |
+| [docs/guides/](docs/guides/) | 实战教学与避坑手册（`0.9.5→0.9.5+` 升级与 Bug 排雷、Blender 动画合集、2.61 模型避坑、脚本兼容、CFA-44/Su-37 技术审查、过渡期 v1.6 接口参考） | [0.9.5+ 升级排雷手册](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) · [Blender 动画合集](docs/guides/blender-aircraft-animation/README.md) |
 | [docs/player-guides/](docs/player-guides/) | 面向玩家的使用图文说明 | [WOP-AI-Mod-Pack-OpenBeta](docs/player-guides/WOP-AI-Mod-Pack-OpenBeta/) |
 | [docs/archive/](docs/archive/) | 已结项阶段的历史交接稿与旧版规格书归档 | — |
 | [script-mods/](script-mods/) | 脚本模组叠加器与 3 个脚本模组源码（空战编队 AC8 / 海战 AI / ADM-141 诱饵大脑） | [开发记录-脚本模组叠加器.md](script-mods/开发记录-脚本模组叠加器.md) |

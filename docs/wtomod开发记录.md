@@ -38,6 +38,9 @@
 
 写新功能或排故障前别盲搜，按你的症状直接对号抓药：
 
+- **【置顶】想从 `0.9.5` 升级 `0.9.5+`（`WtSynth`）、排查登录失败 / 预演缺文件 / 模组框架冲突 / 删旧版空间问题**  
+  → [guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)  
+  *（含：顶部「故障症状快速检索表」、「输出到新目录」并存四步法、`service.py` 停用 Mod 载具 `KeyError` 容错、v1.6 套娃备份导致缺 31.11 KB 解法、官方 API 1 vs v1.6 边界、`air_wingman_ac8` 锚点漂移及硬链接删旧真相）*
 - **想改脚本 / AI 行为树 / `blk-tool` / 调 Python & PowerShell 工具链**  
   → [guides/脚本模组跨版本与工具调用指南.md](guides/脚本模组跨版本与工具调用指南.md)  
   *（涵盖：为什么不能写死内存偏移、daScript `variant` 关键字雷、组件查询上限拆组、`gui.vromfs` 全小写、`SLIM_ZST` vs `FAT_ZST`、双管理器必须严格串行、PS5.1 中文弯引号翻车点、`mklink /J` 防删库指南）*

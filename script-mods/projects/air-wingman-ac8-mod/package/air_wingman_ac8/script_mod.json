@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "air_wingman_ac8",
   "name": "空战 AI 编队飞行与 AC8 友军指令",
-  "version": "0.4.16-mvp",
+  "version": "0.4.17-mvp",
   "clientVersion": ">=2.61.0.0 <3.0.0",
   "description": "空战僚机紧致编队飞行与皇牌空战风格六大友军战术指令模组（Phase 1 MVP：无线电轮盘指令、玩家锁敌集火、护航拦截、停火与特殊武器门控、返航补给及 20 Hz 编队纵向控制）。",
   "author": "WarThunderOffline",
@@ -281,11 +281,12 @@
       "target": "game/es/offline_air_participants.das",
       "mode": "replace_exact",
       "anchors": [
+        "  let cruise = phase == 1 || phase == 4 || (phase != 2 && wtoffline_air_ai__keepCruise)\n",
         "  let cruise = phase == 1 || phase == 4 || wtoffline_air_ai__keepCruise\n",
         "  let cruise = (phase == 1 || phase == 4 || wtoffline_air_ai__keepCruise)\n"
       ],
       "skipIfPresent": "wtoffline_wingman_combat_cruise",
-      "content": "  // wtoffline_wingman_combat_cruise\n  let cruise = (phase == 1 && !wtoffline_wingman__isPlayerWingman) || phase == 4 || wtoffline_air_ai__keepCruise\n"
+      "content": "  // wtoffline_wingman_combat_cruise\n  let cruise = (phase == 1 && !wtoffline_wingman__isPlayerWingman) || phase == 4 || (phase != 2 && wtoffline_air_ai__keepCruise)\n"
     },
     {
       "archive": "game",
@@ -296,6 +297,7 @@
         "        if (searching || (phase == 2 && wtoffline_air_ai__keepCruise))\n"
       ],
       "skipIfPresent": "wtoffline_wingman_combat_alt_range",
+      "optional": true,
       "content": "        // wtoffline_wingman_combat_alt_range\n        if (searching && cruise) || (phase == 2 && wtoffline_air_ai__keepCruise)\n"
     },
     {
@@ -329,7 +331,20 @@
         "                           var wtoffline_ai__casTargetIsAir : bool&;\n                           var wtoffline_ai__airAttackTarget: das_string&)\n"
       ],
       "skipIfPresent": "wtoffline_ai_phase9_cas",
+      "optional": true,
       "content": "                           var wtoffline_ai__casTargetIsAir : bool&;\n                           var wtoffline_ai__airAttackTarget : das_string&;\n                           wtoffline_wingman__isPlayerWingman : bool = false;\n                           wtoffline_air_ai__phase : int = 0)\n  // wtoffline_ai_phase9_cas\n  if wtoffline_wingman__isPlayerWingman && wtoffline_air_ai__phase == 9\n    return\n"
+    },
+    {
+      "archive": "game",
+      "target": "game/es/offline_ground_cas.das",
+      "mode": "replace_exact",
+      "anchors": [
+        "                           var wtoffline_ai__casTaskAge : float&;\n                           var wtoffline_ai__casTargetIsAir : bool&)\n",
+        "                           var wtoffline_ai__casTaskAge : float&;\n                           var wtoffline_ai__casTargetIsAir: bool&)\n"
+      ],
+      "skipIfPresent": "wtoffline_ai_phase9_cas",
+      "optional": true,
+      "content": "                           var wtoffline_ai__casTaskAge : float&;\n                           var wtoffline_ai__casTargetIsAir : bool&;\n                           wtoffline_wingman__isPlayerWingman : bool = false;\n                           wtoffline_air_ai__phase : int = 0)\n  // wtoffline_ai_phase9_cas\n  if wtoffline_wingman__isPlayerWingman && wtoffline_air_ai__phase == 9\n    return\n"
     },
     {
       "archive": "gui",

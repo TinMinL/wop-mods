@@ -921,6 +921,60 @@ print(json.dumps({{"rebuilt": True, "calls": count}}))
         scriptmod._sync_runtime_configs(self.game_root, [(manifest, pkg)])
         self.assertEqual(dest.stat().st_mtime_ns, stamp)
 
+    def test_17_optional_missing_target_skips_cleanly_in_compat_and_apply(self):
+        pkg_opt = self._create_test_mod(
+            "opt_missing",
+            priority=100,
+            das_name="mod_opt_m",
+            nut_name="mod_opt_m",
+            unit_comp="optm__enabled",
+            tree_name="optMissingTree",
+            extra_patches=[
+                {
+                    "archive": "game",
+                    "target": "game/es/does_not_exist.das",
+                    "mode": "replace_exact",
+                    "anchors": ["foo", "bar"],
+                    "skipIfPresent": "baz",
+                    "optional": True,
+                    "content": "baz",
+                }
+            ],
+        )
+        compat = scriptmod.check_compat(self.game_root, pkg_opt)
+        self.assertTrue(compat["compatible"])
+        missing_opt = [p for p in compat["textPatches"] if p["target"] == "game/es/does_not_exist.das"][0]
+        self.assertTrue(missing_opt["ok"])
+        self.assertEqual(missing_opt["status"], "missing_target_optional")
+
+        scriptmod.install_mod(self.game_root, pkg_opt)
+        res = scriptmod.enable_mod(self.game_root, "opt_missing", skip_v16_rebuild=True)
+        self.assertEqual(res["enabled"], ["opt_missing"])
+        self.assertTrue(scriptmod.verify_installation(self.game_root)["verified"])
+        scriptmod.restore_all(self.game_root, skip_v16_rebuild=True)
+
+        pkg_req = self._create_test_mod(
+            "req_missing",
+            priority=100,
+            das_name="mod_req_m",
+            nut_name="mod_req_m",
+            unit_comp="reqm__enabled",
+            tree_name="reqMissingTree",
+            extra_patches=[
+                {
+                    "archive": "game",
+                    "target": "game/es/does_not_exist.das",
+                    "mode": "replace_exact",
+                    "anchors": ["foo", "bar"],
+                    "skipIfPresent": "baz",
+                    "content": "baz",
+                }
+            ],
+        )
+        scriptmod.install_mod(self.game_root, pkg_req)
+        with self.assertRaisesRegex(scriptmod.ScriptModError, "不存在于基线中"):
+            scriptmod.enable_mod(self.game_root, "req_missing", skip_v16_rebuild=True)
+
 
 if __name__ == "__main__":
     unittest.main()

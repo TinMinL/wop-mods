@@ -2,7 +2,7 @@
 
 > **作者 / 维护者**：TinMinL  
 > **官方首发仓库**：https://github.com/TinMinL/wop-mods  
-> **生效日期**：2026-12-01
+> **生效日期**：2026-12-02
 
 ---
 
@@ -22,12 +22,13 @@
 本仓库对以下第三方资产与文档**不主张任何版权**，仅作技术参考、兼容性适配与致谢留档：
 
 1. **War Thunder / Dagor Engine / CDK / `dag4blend`**：相关引擎、工具链、客户端数据结构与名称归 **Gaijin Entertainment** 所有。
-2. **社区及群友参考资料**：
-   - `docs/guides/wop-v1.6-transitional/` 内的 WOP 管理器 `v1.6` 接口文档
-   - `docs/guides/WOP-0.9.5-载具模组开发与交接手册.md`
-   - `docs/guides/CFA44_X02A模型导入与挂架开发日志.md`
-   - `docs/archive/N012-交接说明.md`  
-   以上资料版权归各自原作者所有，仅作 WOP 0.9.5 接口兼容性学习与研究参考；**若任一原作者不希望在本公开仓库中展示，请提交 GitHub Issue 联系，作者将在确认后第一时间移除**。
+2. **协作者与社区技术互鉴归属**：
+   - **协作者阿末（`GSEMS`）**：本仓收录之 [docs/guides/WOP-0.9.5-载具模组开发与交接手册.md](docs/guides/WOP-0.9.5-载具模组开发与交接手册.md)、[docs/archive/N012-交接说明.md](docs/archive/N012-交接说明.md)、[docs/guides/Su37-N012与R27EA技术审查及Su47互鉴报告.md](docs/guides/Su37-N012与R27EA技术审查及Su47互鉴报告.md) 所源自之技术实践及 [docs/guides/协作者阿末-GSEMS-贡献与技术检索.md](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md) 索引的多载具排雷方法论，其原始版权与作者署名归 **`GSEMS`（阿末）** 及各原作者所有；其独立载具成品包与建模工程仅留存于私人协作区，不在本公开仓分发。
+   - **社区管理器 `ModCompat` 技术互鉴**：[docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) 中对社区工具 `ModCompat` 设计理念（平台文件防火墙、防嵌套归档、方言隔离等）的分析仅作开源架构互学引用，工具本体著作权归 `ModCompat` 原作者所有，本公开仓不包含其二进制成品包。
+   - **过渡期 `v1.6` 接口与社区参考**：
+     - `docs/guides/wop-v1.6-transitional/` 内的 WOP 管理器 `v1.6` 接口文档
+     - `docs/guides/CFA44_X02A模型导入与挂架开发日志.md`
+     以上资料版权归各自原作者所有，仅作 WOP 0.9.5 接口兼容性学习与研究参考；**若任一原作者不希望在本公开仓库中展示，请提交 GitHub Issue 联系，作者将在确认后第一时间移除**。
 3. **WT Live 外部模型说明**：
    - `mods/su47-ace/` 与 `mods/su47-s37/` 目录仅包含适配脚本、参数审计与开发记录；其涉及的外部 3D 外壳模型来自 WT Live `post/1128677`（作者 **Avarik**）。出于尊重第三方版权，**本仓公开 Git 与公开 Release 均不包含该外部模型二进制包**。
 

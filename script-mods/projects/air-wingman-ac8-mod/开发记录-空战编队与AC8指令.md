@@ -1,9 +1,9 @@
 # 空战 AI 编队飞行与 AC8 友军指令开发记录
 
-> **当前状态卡（2026-12-01 核对）**：
-> - 项目路径：`D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod`（Git 源码同步至 `wop-mods/script-mods/projects/air-wingman-ac8-mod/`）
-> - 模组 ID：`air_wingman_ac8` ｜ 最新成品包：**`air_wingman_ac8_v0.4.16-mvp.zip`**（SHA-256 `07f3f926...`）
-> - 实机证据：2026-11-29 已在 `2.61.0.11` 对局实机核验（飞控查询拆为 24/20 组消除容量报错，6546 条飞控、集火与强归队指令均通过，详见文末 `.clog` 记录）；旧 `0.3.0` 规格书已归档至 `docs/archive/空战0.3.0-DCS编队飞控规格书.md`。
+> **当前状态卡（2026-12-02 核对）**：
+> - 项目路径：`D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod`（公开展示源码同步至 `TinMinL/wop-mods/script-mods/projects/air-wingman-ac8-mod/`）
+> - 模组 ID：`air_wingman_ac8` ｜ 最新成品包：**`air_wingman_ac8_v0.4.17-mvp.zip`**（SHA-256 `672b93f9a0389c96163f99a3e8fc3c63d2dd969b23ddd85cbac63eb267dd1f6d`，单层 ZIP 7 文件）
+> - 跨版本兼容现状：已完成 **WOP `0.9.5` + WOP `0.9.5+`** 双版本适配（`check-compat` 31/31 全绿 + 隔离基线装卸与还原验证通过）；`0.9.5` 实机已验证（见文内 `.clog`），**`0.9.5+` 实机对局与 `.clog` 待上机复测**。
 > - 目标客户端范围：`>=2.61.0.0 <3.0.0` ｜ 装载底座：`wop-script-mod-loader/scriptmod.py`
 
 ---
@@ -604,7 +604,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 上一档在 `2026_11_29_12_52_44__134516.clog` 确认生效，三架都曾从明显脱队自然回槽。本轮只调转向和目标倾侧三项，用户将上机观察是否翻滚失控，另在进阶教学记录黑盒判定与退档步骤。
 
-- **上一档实机**。53.94 m/s²、72° 下，三架从各自约 1.46–2.10 公里的最远槽距，在约 25–31 秒后进入 65 米以内并守住 3 秒，期间汇聚计数未增加。集火后的强制归队处理留待后续单独复测。 [实机黑盒](D:/WarThunderOffline/WarThunderOffline/client/.game_logs/2026_11_29_12_52_44__134516.clog)
+- **上一档实机**。53.94 m/s²、72° 下，三架从各自约 1.46–2.10 公里的最远槽距，在约 25–31 秒后进入 65 米以内并守住 3 秒，期间汇聚计数未增加。集火后的强制归队处理留待后续单独复测。实机黑盒：`2026_11_29_12_52_44__134516.clog`。
 - **本轮调整**。本机热配置的 `strongRejoin.maxTurnG`、`softLock.maxAccelMps2` 和 `strongRejoin.maxBankDeg` 分别改为 15.0、150.0、89.0，转向修正上限为 147.10 m/s²。89° 达到代码的目标倾侧上限，且同一配置会放宽目标俯仰的角度范围。0.1 秒诊断、35 秒停滞计时与 4000 米汇聚门槛沿用上一档。
 - **验证**。运行原 daScript 策略，饱和输入得到转向修正 147.10 m/s² 和目标倾侧 89°。实际倾侧约 80° 的样例仍会把常规转向力度降为零，止沉样例给到 147.10 m/s²。保存后读回确认只有三个配置字段变化，可读取的档案、加载器状态及默认模板哈希一致，受限的客户端 aces 档案大小和时间一致。高强度下的实机稳定性待验。 [进阶使用教学](package/air_wingman_ac8/README.md#进阶使用教学)
 
@@ -633,7 +633,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 **收工结语**。0.4.14 候选源码与离线验证完成。实机复测重复第一轮平飞收油与第二轮同向缓爬，核对 `stallTier`、`overshootPower`、`actPwr`、`actAb`、槽距和减速板。正式客户端仍为现用版本，真实导弹逼近待单独取样，无分发 ZIP。 [进阶教学](package/air_wingman_ac8/README.md#超前减速与长机告警)
 
-**实机补记（Codex 复核）**。用户确认已看到超前减速。2.61.0.11 本机 0.4.14 的黑盒 `2026_11_29_13_55_10__121660.clog` 有 1254 条独立控油采样，1249 条实际加力关闭。151.48 秒长机加力，`ally_7_0` 实际油门约 0.60、减速板约 27%、加力关闭。另一段约 250–267 秒三架的槽距分别从约 1.13–1.17 公里缩至约 0.45–0.49 公里，期间没有汇聚。玩家记下约 3:10、5:30 两次告警。黑盒见到两组雷达告警，按日志时钟分别约 269–301、392–409 秒，各有跟踪和发射提示。全局共 65 条 `radar_track` 和 55 条 `radar_launch` 采样，独立逼近告警 `missile_warning` 仍未采到。 [实机黑盒](D:/WarThunderOffline/WarThunderOffline/client/.game_logs/2026_11_29_13_55_10__121660.clog)
+**实机补记（Codex 复核）**。用户确认已看到超前减速。2.61.0.11 本机 0.4.14 的黑盒 `2026_11_29_13_55_10__121660.clog` 有 1254 条独立控油采样，1249 条实际加力关闭。151.48 秒长机加力，`ally_7_0` 实际油门约 0.60、减速板约 27%、加力关闭。另一段约 250–267 秒三架的槽距分别从约 1.13–1.17 公里缩至约 0.45–0.49 公里，期间没有汇聚。玩家记下约 3:10、5:30 两次告警。黑盒见到两组雷达告警，按日志时钟分别约 269–301、392–409 秒，各有跟踪和发射提示。全局共 65 条 `radar_track` 和 55 条 `radar_launch` 采样，独立逼近告警 `missile_warning` 仍未采到。实机黑盒：`2026_11_29_13_55_10__121660.clog`。
 
 ## 2026-11-29 · **Codex 开发** · 0.4.15-mvp 超前减速热配置
 
@@ -648,7 +648,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 当前源码与海战 0.2.7-mvp、随包管理器一同打出分发 ZIP。空战 45 项测试及 2.61.0.11 的 30 个首选锚点通过，已解压最终包在干净档案副本和海战同时启用、读回、重复启用与复原。基础与进阶教学进包，注明平飞超前的 0.40／40% 配置、实机证据区分和已知限制。0.4.15 的实机幅度仍待验证，目前真实试飞证据来自 0.4.14。
 
-**收工结语**。内测包与发布资料已生成。后续先验证第 5 项武器许可与第 6 项直选队形，再以第 7 项做单架特技和眼镜蛇动作试验。此轮只做规划。 [后续更新规划](D:/WarThunderOffline/release/WOP-AI-Mod-Pack-2026-11-29-OpenBeta/后续更新规划.md)
+**收工结语**。内测包与发布资料已生成。后续先验证第 5 项武器许可与第 6 项直选队形，再以第 7 项做单架特技和眼镜蛇动作试验。此轮只做规划，详见 [后续更新规划](../../../docs/player-guides/WOP-AI-Mod-Pack-OpenBeta/后续更新规划.md)。
 
 ## 2026-11-29 · **Codex 开发** · 缩小僚机飞控查询
 
@@ -664,8 +664,23 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 验收 0.4.16 已安装实机黑盒，核对查询告警和僚机控制。把超前上拉换速做能量核算，用当前飞控做更高机动档离线对照。读本机配置和对局档案，沿用用户实测基线。
 
-- **实机验收**。本机管理器在 19:21:51 应用 0.4.16-mvp，读回游戏档案的主飞控脚本与候选源码逐字节一致。19:23:16 开始的 2.61.0.11 对局没有查询组件过多、配置查询未命中或 daScript 编译失败。仍有 77 条 AOT 链接告警，脚本随后加载。111.95 秒三架 appliedPhase9=3，全局 6546 条飞控记录，三架都曾进入柔顺锁定。145.07 秒强制归队收到三架，两架立即应用，第三架先避开不安全点，150.79 秒应用。329.57 秒集火指令写入三架，结束当前编队阶段。 [实机黑盒](D:/WarThunderOffline/WarThunderOffline/client/.game_logs/2026_11_29_19_23_16__138348.clog)
+- **实机验收**。本机管理器在 19:21:51 应用 0.4.16-mvp，读回游戏档案的主飞控脚本与候选源码逐字节一致。19:23:16 开始的 2.61.0.11 对局没有查询组件过多、配置查询未命中或 daScript 编译失败。仍有 77 条 AOT 链接告警，脚本随后加载。111.95 秒三架 appliedPhase9=3，全局 6546 条飞控记录，三架都曾进入柔顺锁定。145.07 秒强制归队收到三架，两架立即应用，第三架先避开不安全点，150.79 秒应用。329.57 秒集火指令写入三架，结束当前编队阶段。实机黑盒：`2026_11_29_19_23_16__138348.clog`。
 - **超前减速**。653 条平稳超前采样，僚机表速中位数 172.26 m/s，长机 127.05 m/s，全部收板且没有实际油门降到 0.40。223.44 秒代表样本，长机表速 103.88、僚机 172.68 m/s，真速分别 130.69 和 215.61 m/s，僚机比槽位超前约 152 m。脚本守速分支只在比能量保底高 8～13 m/s 时渐开板和降低油门。理想无损换算，250 m/s 真速上拉 120 m 约降 4.8 m/s，降到 240 m/s 需约 250 m 高度。慢速实测样本若单靠换高拉平速度需约 1500 m，且已接近守速区。下一步可做有表速余量时的短时轻拉换高，按沿航线相对速度与槽位误差安排回落。长机持续低于僚机有效守位速度时可独立试侧后延长航线等待。
 - **更高机动档**。实机热配 15／150／89，实际转向限值 147.1 m/s²。有 1133 条非止沉采样的转向请求超过该值，102 条实际修正贴上限。259 条实测倾侧至少 85° 的采样，转向权重均不超过 0.10。固定输入回放 6537 条，18／180 可让 513 条实际修正至少多 5 m/s²，20／200 对应 537 条，两者都无法增加这些大倾侧样本的修正。简化 daScript 速度模型中，三档持续盘旋结果相同。90° 航向差回槽至 65 m 且持续一秒的首次进入时间分别为 11.60、10.65、10.25 秒，最高槽距约 555、520、510 m。下一轮可把 18／180／89 当单独试验档，保留攻角、过载与近地自保。后续优先研究大倾侧时指令如何被衰减。
 
 **收工结语**。0.4.16-mvp 本机实机过关，外测两套环境仍待复验。已离线对照高机动档与换高能力。没有更改飞控源码、热配置或 ZIP，现用 15／150／89 仍是实机基线。
+
+---
+
+## 2026-12-02 · **AGY** · `0.4.17-mvp` 适配 WOP `0.9.5+`（兼顾 `0.9.5` 双版本）
+
+比对 `WOP 0.9.5+` 更新包（`wop_0.9.5+_smaller.wtpack`）`client/game.vromfs.bin` 后，定位 `0.4.16-mvp` 在 `0.9.5+` 上漂移的 3 处 `.das` 文本锚点：
+1. `game/es/offline_air_participants.das`：`let cruise = phase == 1 || phase == 4 || (phase != 2 && wtoffline_air_ai__keepCruise)` 已把 `phase != 2` 括号改写；新增该句为首选锚点（`0.9.5` 原句保留作回退锚点）。
+2. `game/es/offline_air_participants.das`：`0.9.5+` 上游已自行移除 `if searching || (phase == 2 && wtoffline_air_ai__keepCruise)` 巡航限高块；标为 `"optional": true`。
+3. `game/es/unit_spawn_and_route.das`：`0.9.5+` 将陆历 AI CAS 拆入独立 `game/es/offline_ground_cas.das`；原 `unit_spawn_and_route.das` CAS 守卫标为 `"optional": true`，并新增 `offline_ground_cas.das`（`"optional": true`）同步注入 `wtoffline_ai_phase9_cas` 守卫（`textPatches` 总计 31 条）。
+
+- **改动文件**：`package/air_wingman_ac8/script_mod.json`（升版 `0.4.17-mvp`）、`tests/test_air_wingman_mod.py`（补 `test_5_real_095plus_compat_and_isolated_overlay`）、同步更新 `wop-script-mod-loader` 镜像及 `release/latest/air_wingman_ac8_v0.4.17-mvp.zip`（SHA-256 `672b93f9a0389c96163f99a3e8fc3c63d2dd969b23ddd85cbac63eb267dd1f6d`）。
+- **验证分栏**：
+  - **静态与单测**：`build_and_validate.py` 通过；`test_air_wingman_mod.py` 通过（2 项依赖外部 `WOP_DASLANG_EXE` / `QUIRREL_WASM_RUNNER` 跳过）；`0.9.5` 与 `0.9.5+` 只读 `check-compat` 均 `compatible: true`（31/31）。
+  - **隔离沙箱回读**：`test_2`（`0.9.5` 副本）与 `test_5`（`0.9.5+` 副本）均完成 `install -> enable -> verify -> 拆包校验 -> restore_all 逐字节复原`。
+  - **待实机验证**：`0.9.5+` 目录实机启用脚本后进空战/陆历对局及 `.clog` 编译/飞控验证。

@@ -64,6 +64,9 @@
 ## 五、工具调用速查（详细避坑直接翻手册）
 
 - **详细避坑手册（必读）**：
+  - `0.9.5 → 0.9.5+` 升级、`WtSynth`、Bug 1–7 与工具链 6 条工程避坑 → [docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)
+  - 模组管理器架构互鉴（`ModCompat` 防火墙 / `base-aces` 接力 / `resource-build.lock` 真锁 / ~40x 内存重封 / `wpcost` 单位合并） → [docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md)
+  - 协作者阿末（`GSEMS`）载具排雷方法论与技术检索 → [docs/guides/协作者阿末-GSEMS-贡献与技术检索.md](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md)
   - 脚本兼容、daScript/Quirrel/`blk-tool`/PS5.1/双管理器/ACL 权限全集 → [docs/guides/脚本模组跨版本与工具调用指南.md](docs/guides/脚本模组跨版本与工具调用指南.md)
   - Blender 4.5.16 + `dag4blend` + CDK `daBuild` + 2.61 骨骼/动画/坐标 NaN 排雷 → [docs/guides/2.61-原创3D模型与动画避坑手册.md](docs/guides/2.61-原创3D模型与动画避坑手册.md)
   - 零 3ds Max 用 Blender 做可动襟翼/起落架（含节点命名、`AnimTree` 参数与 `bpy` 铰链对齐） → [docs/guides/blender-aircraft-animation/README.md](docs/guides/blender-aircraft-animation/README.md)

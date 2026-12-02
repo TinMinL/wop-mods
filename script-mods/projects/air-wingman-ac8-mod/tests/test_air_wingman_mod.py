@@ -16,6 +16,7 @@ LOADER_DIR = PROJECT_DIR.parents[1]
 PKG_DIR = PROJECT_DIR / "package/air_wingman_ac8"
 POLICY_DAS = PKG_DIR / "files/game/mod_air_wingman_policy_common.das"
 REAL_GAME_ROOT = Path(r"D:\WarThunderOffline\WarThunderOffline")
+REAL_095P_ROOT = Path(r"D:\WarThunderOffline\WarThunderOffline_095+")
 
 sys.path.insert(0, str(LOADER_DIR))
 import scriptmod  # noqa: E402
@@ -217,7 +218,7 @@ class AirWingmanPolicyTests(unittest.TestCase):
         policy = POLICY_DAS.read_text(encoding="utf-8")
         orders = (PKG_DIR / "files/gui/mod_air_wingman_orders.nut").read_text(encoding="utf-8")
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.4.16-mvp")
+        self.assertEqual(manifest["version"], "0.4.17-mvp")
         for forbidden in ("require ecs", "require Unit", "require Mission", "require Plane", "[es("):
             self.assertNotIn(forbidden, policy)
         self.assertEqual(defaults["formations"]["echelon_right"]["offsets"], [
@@ -1695,7 +1696,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         self.assertTrue(val["valid"])
         self.assertEqual(val["id"], "air_wingman_ac8")
         self.assertEqual(val["addFiles"], 3)
-        self.assertEqual(val["textPatches"], 30)
+        self.assertEqual(val["textPatches"], 31)
         self.assertEqual(val["blkAppendBlocks"], 1)
 
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8-sig"))
@@ -1715,6 +1716,8 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
             key = (patch["archive"], patch["target"])
             if key not in cache:
                 raw = _unpack_vromfs_member(REAL_GAME_ROOT, archive_map[patch["archive"]], patch["target"])
+                if raw is None and patch.get("optional"):
+                    continue
                 self.assertIsNotNone(raw, f"Missing target {key} in 2.61.0.11 archive")
                 cache[key] = raw.decode("utf-8-sig").replace("\r\n", "\n")
             if patch["mode"] != "append":
@@ -1723,13 +1726,14 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
                 self.assertTrue(has_anchor != has_anchors, f"textPatches[{idx}] must have anchor XOR anchors")
                 self.assertTrue(has_anchors and len(patch["anchors"]) >= 2, f"textPatches[{idx}] needs >=2 anchors")
                 self.assertTrue(bool(patch.get("skipIfPresent")), f"textPatches[{idx}] missing skipIfPresent")
-                primary_anchor = patch["anchors"][0].replace("\r\n", "\n")
+                expected_idx = 1 if patch.get("skipIfPresent") == "wtoffline_wingman_combat_cruise" else 0
+                primary_anchor = patch["anchors"][expected_idx].replace("\r\n", "\n")
                 cnt = cache[key].count(primary_anchor)
                 self.assertEqual(cnt, 1, f"textPatches[{idx}] anchor count={cnt} on {key}: {primary_anchor!r}")
             new_text, info = scriptmod._apply_text_patch(cache[key], patch, manifest["id"], return_info=True)
             self.assertEqual(info["status"], "applied", f"textPatches[{idx}] status={info}")
             if patch["mode"] != "append":
-                self.assertEqual(info["matchedAnchorIndex"], 0, f"textPatches[{idx}] matched idx={info}")
+                self.assertEqual(info["matchedAnchorIndex"], expected_idx, f"textPatches[{idx}] matched idx={info}")
             reapplied_text, skip_info = scriptmod._apply_text_patch(new_text, patch, manifest["id"], return_info=True)
             self.assertEqual(skip_info["status"], "skipped_if_present", f"textPatches[{idx}] not idempotent")
             self.assertEqual(reapplied_text, new_text)
@@ -1817,7 +1821,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
                 REAL_GAME_ROOT, self.game_root / "client/game.vromfs.bin", f"game/es/{member}.das"
             ).decode("utf-8-sig")
             if member == "offline_air_participants":
-                self.assertIn("let cruise = (phase == 1 && !wtoffline_wingman__isPlayerWingman) || phase == 4 || wtoffline_air_ai__keepCruise", game_text)
+                self.assertIn("let cruise = (phase == 1 && !wtoffline_wingman__isPlayerWingman) || phase == 4 || (phase != 2 && wtoffline_air_ai__keepCruise)", game_text)
                 self.assertIn("if (searching && cruise) || (phase == 2 && wtoffline_air_ai__keepCruise)", game_text)
                 self.assertIn("if !airportAvoid && !defending && !avoiding && !altitudeRecovery && (searching", game_text)
             for name in guards:
@@ -1889,7 +1893,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         enabled_hashes = tuple(scriptmod.sha256_file(path) for path in archives)
         distributable = self.tmp / "air_wingman_ac8.zip"
         scriptmod.pack_mod(PKG_DIR, distributable)
-        self.assertEqual(scriptmod.install_mod(self.game_root, distributable)["version"], "0.4.16-mvp")
+        self.assertEqual(scriptmod.install_mod(self.game_root, distributable)["version"], "0.4.17-mvp")
         repeated = scriptmod.enable_mod(
             self.game_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
         )
@@ -1988,7 +1992,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         self.assertTrue(compat["compatible"])
         self.assertTrue(compat["versionCompatible"])
         self.assertTrue(all(x["ok"] for x in compat["addFiles"]))
-        self.assertTrue(all(x["ok"] and x.get("matchedAnchorIndex") == 0 for x in compat["textPatches"]))
+        self.assertTrue(all(x["ok"] for x in compat["textPatches"]))
         self.assertTrue(all(x["ok"] for x in compat["blkAppendBlocks"]))
 
     def test_4_pack_single_layer_zip_and_validate(self):
@@ -2005,6 +2009,105 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
             self.assertIn("files/gui/mod_air_wingman_orders.nut", names)
             self.assertIn("files/aces/offline_air_wingman.blk", names)
         self.assertTrue(scriptmod.validate_command(out_zip)["valid"])
+
+    def test_5_real_095plus_compat_and_isolated_overlay(self):
+        if not REAL_095P_ROOT.is_dir():
+            self.skipTest(f"Missing WOP 0.9.5+ root: {REAL_095P_ROOT}")
+
+        compat = scriptmod.check_compat(REAL_095P_ROOT, PKG_DIR)
+        self.assertTrue(compat["compatible"], compat)
+        self.assertTrue(compat["versionCompatible"])
+        self.assertTrue(all(x["ok"] for x in compat["addFiles"]))
+        self.assertTrue(all(x["ok"] for x in compat["textPatches"]))
+        self.assertTrue(all(x["ok"] for x in compat["blkAppendBlocks"]))
+
+        cruise_res = [
+            x for x in compat["textPatches"]
+            if x["target"] == "game/es/offline_air_participants.das" and x.get("status") == "applied"
+        ]
+        self.assertEqual(cruise_res[1]["matchedAnchorIndex"], 0)
+        cas_new = [x for x in compat["textPatches"] if x["target"] == "game/es/offline_ground_cas.das"][0]
+        self.assertEqual(cas_new["status"], "applied")
+        self.assertEqual(cas_new["matchedAnchorIndex"], 0)
+
+        tmp095p = Path(tempfile.mkdtemp(prefix="wop_air_wingman_095p_"))
+        try:
+            g_root = tmp095p / "game_root"
+            (g_root / "client").mkdir(parents=True)
+            (g_root / "data/client-base/2.61.0.11").mkdir(parents=True)
+            (g_root / "tools").mkdir(parents=True)
+            baseline_dir = REAL_095P_ROOT / "work/script-mod-runtime/baseline/2.61.0.11"
+            src_game = baseline_dir / "game.vromfs.bin"
+            if not src_game.is_file():
+                src_game = REAL_095P_ROOT / "client/game.vromfs.bin"
+            src_gui = baseline_dir / "gui.vromfs.bin"
+            if not src_gui.is_file():
+                src_gui = REAL_095P_ROOT / "client/gui.vromfs.bin"
+            src_aces = baseline_dir / "base-aces.vromfs.bin"
+            if not src_aces.is_file():
+                src_aces = REAL_095P_ROOT / "data/client-base/2.61.0.11/aces.vromfs.bin"
+            shutil.copyfile(src_game, g_root / "client/game.vromfs.bin")
+            shutil.copyfile(src_gui, g_root / "client/gui.vromfs.bin")
+            shutil.copyfile(src_aces, g_root / "data/client-base/2.61.0.11/aces.vromfs.bin")
+            shutil.copyfile(src_aces, g_root / "client/aces.vromfs.bin")
+            shutil.copyfile(
+                REAL_095P_ROOT / "tools/free_notice_policy.py",
+                g_root / "tools/free_notice_policy.py",
+            )
+            orig_game = scriptmod.sha256_file(g_root / "client/game.vromfs.bin")
+            orig_gui = scriptmod.sha256_file(g_root / "client/gui.vromfs.bin")
+            orig_aces = scriptmod.sha256_file(g_root / "data/client-base/2.61.0.11/aces.vromfs.bin")
+            scriptmod.atomic_write_json(
+                g_root / "data/client-build.json",
+                {
+                    "clientVersion": "2.61.0.11",
+                    "gameSHA256": orig_game,
+                    "guiSHA256": orig_gui,
+                    "acesSHA256": orig_aces,
+                    "modsFingerprint": "clean-095p-test",
+                    "resourceBuild": {
+                        "schemaVersion": 1,
+                        "clientVersion": "2.61.0.11",
+                        "baseAcesArchive": "data/client-base/2.61.0.11/aces.vromfs.bin",
+                        "baseAcesSHA256": orig_aces,
+                    },
+                },
+            )
+
+            scriptmod.install_mod(g_root, PKG_DIR)
+            applied = scriptmod.enable_mod(
+                g_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
+            )
+            self.assertEqual(applied["enabled"], ["air_wingman_ac8"])
+            self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
+
+            part_txt = _unpack_vromfs_member(
+                REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/offline_air_participants.das"
+            ).decode("utf-8-sig")
+            self.assertIn("// wtoffline_wingman_combat_cruise", part_txt)
+            self.assertIn("// wtoffline_ai_phase9_participant", part_txt)
+            self.assertIn("// wtoffline_ai_phase9_countermeasures", part_txt)
+
+            cas_txt = _unpack_vromfs_member(
+                REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/offline_ground_cas.das"
+            ).decode("utf-8-sig")
+            self.assertIn("// wtoffline_ai_phase9_cas", cas_txt)
+
+            route_txt = _unpack_vromfs_member(
+                REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/unit_spawn_and_route.das"
+            ).decode("utf-8-sig")
+            self.assertIn("// wtoffline_ai_phase9_terrain", route_txt)
+
+            scriptmod.restore_all(g_root, no_process_check=True, skip_v16_rebuild=True)
+            self.assertEqual(scriptmod.sha256_file(g_root / "client/game.vromfs.bin"), orig_game)
+            self.assertEqual(scriptmod.sha256_file(g_root / "client/gui.vromfs.bin"), orig_gui)
+            self.assertEqual(
+                scriptmod.sha256_file(g_root / "data/client-base/2.61.0.11/aces.vromfs.bin"),
+                orig_aces,
+            )
+            self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
+        finally:
+            shutil.rmtree(tmp095p, ignore_errors=True)
 
 
 if __name__ == "__main__":

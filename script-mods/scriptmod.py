@@ -1159,6 +1159,8 @@ def _pack_vromfs_from_baseline(
 
     for target, patches in patches_by_target.items():
         if target not in members:
+            if all(patch.get("optional") for _, patch in patches):
+                continue
             raise ScriptModError(f"textPatches 目标文件不存在于基线中：{target}")
         raw_bytes = members[target]
         has_bom = raw_bytes.startswith(b"\xef\xbb\xbf")

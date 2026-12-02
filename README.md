@@ -48,12 +48,12 @@
 | 仓库目录 / 核心文件 | 目录索引入口 | 中文定位与收录内容 |
 | --- | --- | --- |
 | **根目录合规与协作入口** | [LICENSE](LICENSE) · [NOTICE.md](NOTICE.md) · [AGENTS.md](AGENTS.md) | **授权声明与多 AI 开发制导**：`TinMinL NC-Copyleft v1.0` 条款、协作者与第三方边界、证据分层与交接协议 |
-| **全局制作总录** | [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | **全仓作战沙盘与检索总枢纽**：全模组现状表、避坑索引、多 AI 分工心法与滚动交接板 |
+| **文档总枢纽与全局总录（`docs/`）** | [docs/README.md](docs/README.md) · [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | **全仓作战沙盘与文档目录**：各 mod 现状总表、演进编年史、多 AI 分工心法与滚动摘要 |
 | **实战教程与避坑手册（`docs/guides/`）** | [docs/guides/README.md](docs/guides/README.md) | **技术指南主库**：含 `0.9.5→0.9.5+` 升级排雷、`ModCompat` 管理器架构互鉴、阿末 `GSEMS` 技术检索、Blender 动画合集、2.61 模型避坑、脚本兼容、CFA-44/Su-37 技术审查与过渡期 `v1.6` 接口规范（8 份） |
-| **玩家图文使用说明（`docs/player-guides/`）** | [WOP-AI-Mod-Pack-OpenBeta](docs/player-guides/WOP-AI-Mod-Pack-OpenBeta/使用教学.md) | **面向玩家的使用教程**：AI 合集包安装、编队快捷键与后续更新规划 |
-| **历史归档区（`docs/archive/`）** | [docs/archive/README.md](docs/archive/README.md) | **已结项阶段存档**：`N012` 交接原档、Su-47 早期白模讨论、`空战0.3.0` 旧规格书与宣传草稿 |
-| **脚本模组叠加器与 AI 模组（`script-mods/`）** | [script-mods/README.md](script-mods/README.md) | **脚本源码与测试区**：内存 VROMFS 叠加器、跨版本体检 `check-compat`、空战编队 AC8（`v0.4.17-mvp` 双版本兼容）、海战 AI 重构、ADM-141 诱饵 AI 大脑 |
-| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **六大载具/武器工程源码**：`adm141-tald/`（诱饵弹与四态 `.blend`）、`aim9x-block3/`、`pl15-j16/`（J-16 挂载与双联实验）、`su47-s37/`（苏联 `"01"` 涂装与传感器）、`su47-original/`（自建白模动画）、`su47-ace/`（早期对照线） |
+| **玩家图文使用说明（`docs/player-guides/`）** | [docs/player-guides/README.md](docs/player-guides/README.md) | **面向玩家的使用教程**：AI 合集包安装、编队快捷键、进阶调参与原版扫描留档 |
+| **历史归档区（`docs/archive/`）** | [docs/archive/README.md](docs/archive/README.md) | **已结项阶段存档**：`N012` 交接原档、Su-47 早期白模讨论（5 份）、`空战0.3.0` 旧规格书与宣传草稿（2 份） |
+| **脚本模组叠加器与 AI 模组（`script-mods/`）** | [script-mods/README.md](script-mods/README.md) · [projects/](script-mods/projects/README.md) | **脚本源码与测试区**：内存 VROMFS 叠加器、跨版本体检 `check-compat`、空战编队 AC8（`v0.4.17-mvp` 双版本兼容）、海战 AI 重构、ADM-141 诱饵 AI 大脑 |
+| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **六大载具/武器工程源码**：`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
 
 ---
 *© 2026 TinMinL · 全仓原创文档、源码与工程统一采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）。严禁商业倒卖、去署名搬运及二改闭源分发；协作者阿末（`GSEMS`）与第三方归属见 `NOTICE.md`。*

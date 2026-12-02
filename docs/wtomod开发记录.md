@@ -62,7 +62,7 @@
   → [guides/WOP-0.9.5-载具模组开发与交接手册.md](guides/WOP-0.9.5-载具模组开发与交接手册.md)
 - **想查过渡期管理器 v1.6 的清单格式 / `mod.json` / 槽位 / 本地化接口**  
   → [guides/wop-v1.6-transitional/README.md](guides/wop-v1.6-transitional/README.md)
-- **给玩家看的合集图文教程**：[player-guides/WOP-AI-Mod-Pack-OpenBeta/使用教学.md](player-guides/WOP-AI-Mod-Pack-OpenBeta/使用教学.md)
+- **给玩家看的合集图文教程**：[player-guides/README.md](player-guides/README.md)
 - **考古专用（已完成的历史交接稿 & 早期白模讨论）**：[archive/README.md](archive/README.md)
 
 ---

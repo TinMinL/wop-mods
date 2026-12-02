@@ -9,9 +9,9 @@
 ## 一、先认清世界观：目录边界与“过渡期管理器”定位
 
 1. **两个长得像双胞胎的根目录，看错直接寄**：
-   - **Git 源码仓（本仓）**：`D:\WarThunderOffline\wop-mods` —— 所有模组源码、脚本、Blender 工程、指南与开发记录的**唯一真源**。
+   - **Git 公开源码与知识库仓（本仓 `TinMinL/wop-mods`）**：`D:\WarThunderOffline\wop-mods` —— 面向公开展示的全部教程、避坑文档、模组源码、脚本与 Blender 工程（不含私人协作包及成品二进制）。
    - **外层工作区**：`D:\WarThunderOffline` —— 放 `release\latest\` 成品 ZIP、脚本叠加器 `wop-script-mod-loader\`、`work\` 等。
-   - **内层正式游戏根**：`D:\WarThunderOffline\WarThunderOffline` —— 真正的 `WarThunderOffline.exe`、`client\`、`Mod\`、`Save\` 住在这里。**默认对内层正式目录保持只读敬畏，先在隔离沙箱跑通再谈正式安装！**
+   - **内层正式游戏根**：`D:\WarThunderOffline\WarThunderOffline`（`0.9.5`）与 `D:\WarThunderOffline\WarThunderOffline_095+`（`0.9.5+`）—— 真正的 `WarThunderOffline.exe`、`client\`、`Mod\`、`Save\` 住在这里。**默认对内层正式目录保持只读敬畏，先在隔离沙箱跑通再谈正式安装！**
 2. **重要前提：WOP 管理器 v1.6 只是临时过渡期工具**：
    - 当前使用的 **WOP 模组制作通用接口兼管理器 v1.6（Framework 1.2 / API 1）** 属于**临时过渡方案**——以后随时可能切换新管理器，或者直接等官方正式接口落地。
    - 因此，**写代码时把逻辑与数据（BLK、`.das`、`.nut`、`.blend`、纹理、`build.py`）和 v1.6 的打包壳彻底解耦**！别把核心玩法焊死在某个过渡期私有钩子上，哪天大搬家，你只需换一层打包脚本，不用把房子拆了重盖。
@@ -42,7 +42,7 @@
    - 临时测试沙箱（`manager-smoke/`、`manager-lab/`）、`dabuild-out/`、重复贴图和中间 `.blend1` **绝对不进 Git**，验证完顺手清掉，别再把 D 盘喂到爆红。
 2. **Git 提交 & Releases 归档流程（记住帮用户上云！）**：
    - **源码进 Git**：只提交干净的源码、配置、小体积 `.blend`/参考图与 `.md` 文档，单文件严禁塞进几十上百 MB 的构建垃圾；提交后 `git push origin main` 到 `TinMinL/wop-mods`。
-   - **成品包进 Releases & `release/latest/`**：分发 ZIP 必须是**单层结构**（打开根目录就是 `mod.json` 或 `script_mod.json`）并附 SHA256；最新成品留一份在 `d:\WarThunderOffline\release\latest\`，有发版需求时同步挂到 GitHub Releases（若文件名含中文，临时用纯 ASCII 文件名传并附 `#中文显示名` 标签，避免下载链接乱码）。
+   - **成品包留存边界**：分发 ZIP 必须是**单层结构**（打开根目录就是 `mod.json` 或 `script_mod.json`）并附 SHA256，留存于作者本机 `d:\WarThunderOffline\release\latest\` 与私有归档（**公开仓 `TinMinL/wop-mods` 暂不对外开放成品包下载**，公共 Release 收为作者私有草稿；文件名含中文时挂私有 Release 可带纯 ASCII 临时文件名并附 `#中文显示名` 标签）。
 
 ---
 

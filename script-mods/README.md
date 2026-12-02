@@ -41,7 +41,7 @@ script-mods/
     └── adm141-tald-mod/         # 独立项目 3：ADM-141 TALD 诱饵 AI 大脑（v0.3.0-mvp）
 ```
 
-- **直达文档**：[开发记录-脚本模组叠加器.md](开发记录-脚本模组叠加器.md) · [兼容性与跨版本适配规范.md](兼容性与跨版本适配规范.md) · [空战编队开发记录](projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) · [海战 AI 开发记录](projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) · [ADM-141 诱饵开发记录](../mods/adm141-tald/开发记录.md)
+- **直达文档**：[projects/README.md](projects/README.md)（独立工程总览） · [开发记录-脚本模组叠加器.md](开发记录-脚本模组叠加器.md) · [兼容性与跨版本适配规范.md](兼容性与跨版本适配规范.md) · [空战编队开发记录](projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) · [海战 AI 开发记录](projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) · [ADM-141 诱饵开发记录](../mods/adm141-tald/开发记录.md)
 
 ---
 

@@ -1,12 +1,12 @@
 # 海战 AI 优化重构开发记录
 
-> 项目路径：`D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overhaul-mod`  
+> 源码位置：[script-mods/projects/naval-ai-overhaul-mod/](package/naval_ai_overhaul/README.md)  
 > 模组 ID：`naval_ai_overhaul`  
 > 当前候选包：**`0.2.7-mvp`**（海战 AI 全权重混编，开局与重生按舰种分配原版泊位）  
-> 目标游戏范围：`>=2.61.0.0 <3.0.0`（已在 WOP 0.9.5 / `2.61.0.11` 全套实盘基线验证）  
-> 兼容规范：`D:\WarThunderOffline\wop-script-mod-loader\兼容性与跨版本适配规范.md`  
-> 装载底座：`D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py`  
-> 最后更新：2026-11-28
+> 目标游戏范围：`>=2.61.0.0 <3.0.0`（已在 WOP `0.9.5` / `0.9.5+` 双基线通过只读 `check-compat`，`2.61.0.11` 全套单测通过，实机对局待验）  
+> 兼容规范：[兼容性与跨版本适配规范.md](../../兼容性与跨版本适配规范.md)  
+> 装载底座：[scriptmod.py](../../scriptmod.py)  
+> 最后更新：`2026-12-02`
 
 ---
 
@@ -60,7 +60,7 @@
 ## 1. `v0.2.4-mvp` 审校收口与第二轮实机取证（`2026_11_27_16_37_12__46448.clog`）
 
 ### 1.1 Codex 审校收口：区分“有航行目标却被阻卡死”与“深水主动停船/慢速炮战”
-在 `v0.2.3-mvp` 基础上结合对上一轮 15 次 `unstuck`（其中 14 次在 119~264m 深水）的审校复盘，`v0.2.4-mvp` 进一步补齐 **5 信号联合判据**（详见 [design/总体设计与实机探针清单.md](file:///D:/WarThunderOffline/wop-script-mod-loader/projects/naval-ai-overhaul-mod/design/总体设计与实机探针清单.md) 第 5 节）：
+在 `v0.2.3-mvp` 基础上结合对上一轮 15 次 `unstuck`（其中 14 次在 119~264m 深水）的审校复盘，`v0.2.4-mvp` 进一步补齐 **5 信号联合判据**（详见 [design/总体设计与实机探针清单.md](design/总体设计与实机探针清单.md) 第 5 节）：
 1. **浅滩与地形遮挡实测**：`minSurroundingDepth < max(safeDepth * 3, 20m)`（250m 四向探深最小值）或前向/目标向 `140m` 水平 `rayhit_normalized` 命中岛屿/建筑（`terrainBlocked`）；
 2. **活跃航行目标与到点判据**：`hasActiveGoal` 为假（无航行指令）或已进入目标球半径（主力/巡洋 `450m`、驱逐/快艇 `220m`）时深水绝不触发脱困；
 3. **深水交战持炮状态（`inDeepCombat`）**：新增 `wtoffline_naval_combat_es` 监听原生 `EventUnitDamage`（双方同时续期 `lastCombatAt`，默认持续 `combatHoldSec = 35s`），并辅以 `wtoffline_naval_has_direct_gunnery_target`（分舰种主炮射程内直瞄通视未受地形遮挡的敌舰），深水交战期间 **重置停滞计时、零强转舵**，彻底保护战列舰侧舷炮击姿势；

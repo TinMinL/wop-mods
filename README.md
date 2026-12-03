@@ -57,7 +57,7 @@
 | **玩家图文使用说明（`docs/player-guides/`）** | [docs/player-guides/README.md](docs/player-guides/README.md) | **面向玩家的使用教程**：统一模组工坊公开介绍与安全扫描留档、AI 合集包安装步骤与进阶调参 |
 | **历史归档区（`docs/archive/`）** | [docs/archive/README.md](docs/archive/README.md) | **已结项阶段存档**：`N012` 交接原档、Su-47 早期白模讨论（5 份）、`空战 0.3.0` 旧规格书与宣传草稿（2 份） |
 | **脚本模组叠加器与 AI 模组（`script-mods/`）** | [script-mods/README.md](script-mods/README.md) · [projects/](script-mods/projects/README.md) | **脚本源码与测试区**：内存 VROMFS 叠加器、跨版本体检 `check-compat`、空战编队 AC8（`v0.6.3-mvp`）、海战 AI 重构（`0.5.0-rc2`）、ADM-141 诱饵 AI 大脑（`v0.3.2-mvp`） |
-| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **六大载具/武器工程源码**：`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
+| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **七大载具/武器工程源码**：`ariete-c2/`（公羊 C2 陆战 3D）、`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
 
 ---
 *© 2026 TinMinL · 全仓原创文档、源码与工程统一采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）。严禁商业倒卖、去署名搬运及二改闭源分发；协作者阿末（`GSEMS`）与第三方归属见 `NOTICE.md`。*

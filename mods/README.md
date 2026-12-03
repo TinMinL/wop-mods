@@ -11,6 +11,7 @@
 | [su47-s37/](su47-s37/README.md) | **Su-47 / S-37 苏联原型机炭黑 `"01"` 与传感器**<br>4K PBR 重绘脚本、实骨校准、自定义雷达传感器与外壳审计 | `v1.0.8` 机体主力（无第三方外壳二进制） | [开发记录.md](su47-s37/开发记录.md) |
 | [su47-original/](su47-original/README.md) | **Su-47 完全原创自建模型与 2.61 全动画管线实验**<br>Stage A/B 白模与座舱、2.61 骨骼/AnimTree 实证工程 | `0.4.0` 打通管线后结档封存 | [开发记录-原创Su47.md](su47-original/开发记录-原创Su47.md) |
 | [su47-ace/](su47-ace/README.md) | **Su-47 早期移植参考线（Avarik 外壳适配记录）**<br>早期 PowerShell/Python 装卸与 34120 日志审计对照 | 早期参考线（已由 `su47-s37` 接棒） | [开发记录-Su47.md](su47-ace/开发记录-Su47.md) |
+| [ariete-c2/](ariete-c2/README.md) | **C2 Ariete（公羊 C2 陆战主战坦克）**<br>`dae_wto` 底模提取、Blender 拼装、`dag4blend` 导出、CDK 编译与双路 BLK 打包（WOP `0.9.6`） | `v0.2.1` 已修骨骼矩阵与法线，待实机试驾 | [开发记录.md](ariete-c2/开发记录.md) |
 
 - 返回全仓总录：[../docs/wtomod开发记录.md](../docs/wtomod开发记录.md)
 - 返回脚本模组底座：[../script-mods/README.md](../script-mods/README.md)

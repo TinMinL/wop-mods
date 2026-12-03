@@ -31,6 +31,7 @@
 | **AIM-9X Block III 移植** | [../mods/aim9x-block3/](../mods/aim9x-block3/) | [mods/aim9x-block3/开发记录.md](../mods/aim9x-block3/开发记录.md) | `aim9x_block3_wop95_v1.1.0.zip` | `0.9.0 -> 0.9.5` 单 ZIP 已过沙盒生命周期与回读校验 |
 | **Su-47 / S-37 苏联原型机** | [../mods/su47-s37/](../mods/su47-s37/) | [mods/su47-s37/开发记录.md](../mods/su47-s37/开发记录.md) | `su47_s37_苏联原型机_内测版_v1.0.8.zip` | **3D 机体主力**。炭黑 `"01"` 4K PBR + 自定义雷达/传感器（无第三方外壳二进制） |
 | **Su-47 自建模型 & Ace 线** | [../mods/su47-original/](../mods/su47-original/)<br>[../mods/su47-ace/](../mods/su47-ace/) | [开发记录-原创Su47.md](../mods/su47-original/开发记录-原创Su47.md)<br>[开发记录-Su47.md](../mods/su47-ace/开发记录-Su47.md) | `su47orig_b-0.4.0.zip`<br>`su47_ace-1.3.0.zip` | 原创线 `0.4.0` 打通 2.61 全动画与座舱管线后已结档封存；`su47_ace` 为早期参考线 |
+| **C2 Ariete（公羊 C2 主战坦克）** | [../mods/ariete-c2/](../mods/ariete-c2/) | [mods/ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) | `ariete_c2_wop96_v0.2.1.zip` | **WOP `0.9.6` 陆战 3D 主力**：WAR+PSO 复合装甲 + Attila-D/Lothar-SD + 12.7mm Hitrole，已修骨骼 `CHANGE @ M` 与 `DynModel`/`CollisionGeom` 法线绕序并同步 2.61 陆战避坑指南 |
 
 ---
 
@@ -97,7 +98,7 @@
 
 ## 五、最新公开仓更新摘要（滚动更新）
 
-- **更新时间**：`2026-12-03` ｜ **本棒整理**：AGY（GPT 龙娘）
+- **更新时间**：`2026-12-04` ｜ **本棒更新**：补齐 `C2 Ariete` 陆战 3D 管线源码、`2.61` 陆战避坑章节（`CHANGE @ M` / `DynModel` vs `CollisionGeom` 绕序 / `0.9.6` 工坊注入）与 WT Live 迁移说明
 - **当前现场**：
   - 公开仓 `TinMinL/wop-mods` 已对齐至 `2026-12-03` 基线：新增脱敏版 **[AI按需检索目录.md](AI按需检索目录.md)**（反全盘扫描、按任务路由与避坑反查）、新增 **[WOP-0.9.6-升级与模组安装差异及适配指南.md](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)**、新增 **`WOPModWorkshop` 公开介绍与安全扫描留档**，并同步 `scriptmod.py`、`air_wingman_ac8`（`v0.6.3-mvp`）与 `naval_ai_overhaul`（`0.5.0-rc2`）最新源码及设计文档。
 - **待上机验收重点**：

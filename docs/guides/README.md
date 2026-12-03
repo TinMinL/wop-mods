@@ -19,7 +19,7 @@
 
 | 文档 | 一句话适用场景 |
 | --- | --- |
-| [2.61-原创3D模型与动画避坑手册.md](2.61-原创3D模型与动画避坑手册.md) | `dag4blend` 空槽补丁、紫黄棋盘格探针、`_n.tga` `RAGB` 原通道、`_Clip*Gear` 防 `NaN`、`animated_node` 骨骼铁律、`2.61` AnimGraph 删 `stateDesc` 与 `~~` 转义 |
+| [2.61-原创3D模型与动画避坑手册.md](2.61-原创3D模型与动画避坑手册.md) | `dag4blend` 空槽补丁、紫黄棋盘格探针、`_n.tga` `RAGB` 原通道、`_Clip*Gear` 防 `NaN`、`animated_node` 骨骼铁律、`2.61` AnimGraph 删 `stateDesc` 与 `~~` 转义；**新增 §六 陆战 3D 拼装、骨骼 `CHANGE @ M` / 绕序对齐、`0.9.6` 工坊注入与 WT Live 迁移** |
 | [blender-aircraft-animation/README.md](blender-aircraft-animation/README.md) | **【新手 & AI 专治合集】** 不用 3ds Max，仅靠 Blender + `dag4blend` 制作可动襟翼与起落架（含 6 篇专题：实战手册、CDK 节点命名表、`a2d` 导出、`2.61 AnimTree` 参数速查、`bpy` 铰链对齐脚本） |
 
 ## 三、脚本模组跨版本与工具调用

@@ -50,6 +50,7 @@
 | **5. PL-15 / Kh-38 / J-16 挂载与双联架** | [../mods/pl15-j16/](../mods/pl15-j16/) | [mods/pl15-j16/开发记录.md](../mods/pl15-j16/开发记录.md)<br>[wing-twin-test/J-16隐藏翼下双联挂架演变.md](../mods/pl15-j16/wing-twin-test/J-16隐藏翼下双联挂架演变.md) | [WOP-0.9.5-载具模组开发与交接手册](guides/WOP-0.9.5-载具模组开发与交接手册.md) |
 | **6. AIM-9X Block III 移植** | [../mods/aim9x-block3/](../mods/aim9x-block3/) | [mods/aim9x-block3/开发记录.md](../mods/aim9x-block3/开发记录.md) | — |
 | **7. Su-47 / S-37 苏联原型机 & 原创 3D 线** | 主力：[../mods/su47-s37/](../mods/su47-s37/)<br>封存：[../mods/su47-original/](../mods/su47-original/)<br>早期：[../mods/su47-ace/](../mods/su47-ace/) | [mods/su47-s37/开发记录.md](../mods/su47-s37/开发记录.md)<br>[mods/su47-original/开发记录-原创Su47.md](../mods/su47-original/开发记录-原创Su47.md) | [2.61-原创3D模型与动画避坑手册](guides/2.61-原创3D模型与动画避坑手册.md)<br>[Blender 襟翼与起落架合集](guides/blender-aircraft-animation/README.md)<br>[Su37-N012与R27EA技术审查及Su47互鉴报告](guides/Su37-N012与R27EA技术审查及Su47互鉴报告.md) |
+| **8. C2 Ariete（公羊 C2 陆战 3D 主战坦克）** | [../mods/ariete-c2/](../mods/ariete-c2/) | [mods/ariete-c2/README.md](../mods/ariete-c2/README.md)<br>[mods/ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) | [2.61-原创3D模型与动画避坑手册 §六](guides/2.61-原创3D模型与动画避坑手册.md)<br>[WOP-0.9.5-载具模组开发与交接手册](guides/WOP-0.9.5-载具模组开发与交接手册.md) |
 | **8. 制作独立载具 + 挂架 / 查过渡期 v1.6 清单** | — | [guides/README.md](guides/README.md) | [CFA44_X02A模型导入与挂架开发日志](guides/CFA44_X02A模型导入与挂架开发日志.md)<br>[wop-v1.6-transitional/README.md](guides/wop-v1.6-transitional/README.md) |
 | **9. WOP `0.9.5 → 0.9.5+ → 0.9.6` 升级与管理器架构互鉴** | — | [WOP-0.9.6 适配指南](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)<br>[0.9.5+ 升级与 Bug 排雷手册](guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) | [ModCompat 架构互鉴](guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) |
 | **10. 协作者阿末（`GSEMS`）载具排查经验检索** | — | [协作者阿末-GSEMS-贡献与技术检索](guides/协作者阿末-GSEMS-贡献与技术检索.md) | [WOP-0.9.5-载具模组开发与交接手册](guides/WOP-0.9.5-载具模组开发与交接手册.md) |
@@ -70,6 +71,7 @@
 | **`resource-build.lock` 报正在重建（其实没进程跑）** | `msvcrt.locking` 解锁不删这个 1 字节占位文件；必须用 `msvcrt.locking(..., LK_NBLCK, 1)` 非阻塞试锁探活 | [ModCompat 互鉴 §2.1](guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) |
 | **重打包 2.6 万小文件卡死 4 分钟 / `char/wpcost.blk` 冲突** | 改用纯内存 `VromfsFile` 打包（提速 ~40 倍），`wpcost.blk` 按顶层载具块增量合并突破单 owner 限制 | [ModCompat 互鉴 §2.3 & §三](guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) |
 | **`0.9.6` 启动器覆盖 Mod、`verify_client` 或内置载具冲突** | `0.9.6` 将内置载具迁入 `data/builtin-vehicles/`（`builtIn: true` 不得篡改）并带 `overlay/manifest.json` + `nmExtras`；校验走 `--allow-overlay` 与 `--preserve-overlay` | [0.9.6 适配指南 §一~四](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md) |
+| **`0.9.6` 试驾无限转圈 / `.clog` 报 `Undefined res: <mod_...>`** | 仅将带 `.grp` 模型的 ZIP 直接放进 `Mod\` 会跳过 `grp_hdr.vromfs.bin` 注册；务必删除 `Mod\` 裸 `.zip` 后经 `WOPModWorkshop.exe` 导入并点击【应用更改】 | [2.61 避坑手册 §6.2](guides/2.61-原创3D模型与动画避坑手册.md) · [ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) |
 | **报「未知载具字段：fm, gold, model」或飞机 BLK 路径错配** | 飞机/直升机 BLK 禁止错写进 `gamedata/units/flightmodels/`（引擎读 `gamedata/flightmodels/`），且不要装回旧版 v1.6 覆盖 `0.9.5+` 脚本 | [0.9.5+ 排雷手册 §Bug 4 & 7](guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) |
 
 ### 4.2 脚本模组（`daScript` / Quirrel `.nut` / VROMFS / Python）排雷
@@ -87,7 +89,7 @@
 | 症状 / 报错关键字 | 一句话根因与修法 | 详情直达 |
 | --- | --- | --- |
 | **空中飞得好好的，进机库黑屏 / 跑道上 3 秒沉底淹死** | `_Clip*Gear` 等节点只移动了顶点而未设置 `obj.location`，导致引擎把相机坐标乘成 `NaN`；先丢不对称紫黄棋盘格探针核对轴向 | [2.61 避坑手册 §二 & §四](guides/2.61-原创3D模型与动画避坑手册.md) |
-| **骨骼动画塌成一根棍 / AnimGraph 报错** | 导出节点漏写 `animated_node:b=True`；`2.61` AnimGraph 删旧版 `stateDesc` 并注意 `~~` 双波浪号转义；无 3ds Max 按 `+Y` 铰链轴对齐走 | [2.61 避坑手册 §五](guides/2.61-原创3D模型与动画避坑手册.md) · [Blender 动画合集](guides/blender-aircraft-animation/README.md) |
+| **骨骼动画塌成一根棍 / 90° 错轴 / 面片里外翻转** | 导出节点漏写 `animated_node:b=True`；带负缩放原版骨链用单侧 `CHANGE @ M` 匹配 `dag4blend` 根节点换行；`DynModel` 在 Blender 保持外向法线而 `CollisionGeom` 需翻转面序再编 | [2.61 避坑手册 §五~§六](guides/2.61-原创3D模型与动画避坑手册.md) · [ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) · [Blender 动画合集](guides/blender-aircraft-animation/README.md) |
 | **法线贴图发绿/发亮或模型呈棋盘方格** | `_n.tga` 必须保持 `RAGB` 原通道铁律；`dag4blend` 空槽需补丁；切平滑 `_c.tga` + `RAGB` `_n.tga` + `dynamic_masked_chrome_bump` 消方格 | [2.61 避坑手册 §一 & §三](guides/2.61-原创3D模型与动画避坑手册.md) · [adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) |
 | **自建飞行物 4 秒后自动 `REASON_BAILOUT` 跳伞自毁** | 单挂 `thisIsFakeDM + uav_quadcopter_metaparts` 压不住 `fm/a_4b.blk` 自检；在 `_dm.dag` 补全 59 个 `a_4b` 零件 + 3 个居中原点起落架点并恢复完整 DM 骨架 | [adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) |
 

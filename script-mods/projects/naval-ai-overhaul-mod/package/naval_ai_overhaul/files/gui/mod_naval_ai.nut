@@ -17,6 +17,7 @@ function safeRequire(path) {
   }
 }
 
+let difficultySettings = require("%scripts/offline/mod_naval_settings.nut")
 let profile = require("%scripts/offline/profile.nut")
 
 const TIER_BOAT = 1
@@ -72,10 +73,10 @@ let DEFAULT_CFG = {
     matchBattleRatingBand = false
     respectBoatOnlySpawn = false
     ratios = {
-      boat = 0.15
-      destroyer = 0.25
-      cruiser = 0.30
-      battleship = 0.30
+      boat = 0.30
+      destroyer = 0.15
+      cruiser = 0.17
+      battleship = 0.38
     }
   }
   diagnostics = {
@@ -89,8 +90,6 @@ let DEFAULT_CFG = {
 }
 
 let projectDir = get_arg_value_by_name("offlineProjectDir")
-local cachedCfg = DEFAULT_CFG
-local nextConfigPollAt = -1.0
 let diagState = {
   battleId = null
   lastChatAt = -100.0
@@ -110,13 +109,40 @@ let NAVAL_BUCKETS = ["boat", "destroyer", "cruiser", "battleship"]
 let rosterState = {
   battleId = null
   planned = false
+  config = null
   summaryText = ""
   announced = false
+  playerSpawnBoost = false
+  confirmedPlayerSpawn = null
   assigned = {}
   respawnTargets = {}
 }
 
 let navalAmmoCache = {}
+let battleRules = { ally = difficultySettings.rules(null, "ally"), enemy = difficultySettings.rules(null, "enemy") }
+let rulesFor = @(army) army == 1 ? battleRules.ally : battleRules.enemy
+function readBattleConfig() {
+  let loaded = projectDir != null ? difficultySettings.readConfig() : null
+  return typeof loaded == "table" ? DEFAULT_CFG.__merge(loaded) : DEFAULT_CFG
+}
+
+function battleConfig(active = null) {
+  let match = active ?? profile?.getProfile?()?.activeBattle
+  if (rosterState.config != null && (match == null || rosterState.battleId == $"{match?.id ?? "offline"}"))
+    return rosterState.config
+  return readBattleConfig()
+}
+
+function isEnabled(active = null) {
+  return battleConfig(active)?.enabled == true
+}
+
+function shootingRate(rules, tier) {
+  let coverAir = tier == TIER_CRUISER_AA && (rosterState.config?.classRoleSplit.aaCruisersKeepAirDefense ?? true)
+  return coverAir ? rules.rate + rules.rate * 0.15 * (1.0 - rules.rate) : rules.rate
+}
+let flankFor = @(rules, split, tier) (split?.capitalShipsPreferDeepWaterFlank ?? true)
+  && (tier == TIER_BATTLESHIP || (rules.aggression >= 35 && rules.aggression < 90))
 
 let navalUnits = ecs.SqQuery("wtoffline_naval_ai_configure", {
   comps_ro = [
@@ -129,12 +155,18 @@ let navalUnits = ecs.SqQuery("wtoffline_naval_ai_configure", {
     ["wtoffline_naval_ai__treeLoaded", ecs.TYPE_BOOL, false]
   ],
   comps_rw = [
+    ["wtoffline_naval_ai__targetBias", ecs.TYPE_INT],
+    ["wtoffline_naval_ai__playerFocus", ecs.TYPE_INT],
+    ["wtoffline_naval_ai__crossAggro", ecs.TYPE_BOOL],
+    ["wtoffline_naval_ai__navigate", ecs.TYPE_BOOL],
+    ["wtoffline_naval_ai__skill", ecs.TYPE_INT],
+    ["wtoffline_naval_ai__crewSkillK", ecs.TYPE_FLOAT],
     ["wtoffline_naval_ai__enabled", ecs.TYPE_BOOL],
     ["wtoffline_naval_ai__classTier", ecs.TYPE_INT],
-    ["wtoffline_naval_ai__persona", ecs.TYPE_INT],
-    ["wtoffline_naval_ai__era", ecs.TYPE_INT],
+    ["wtoffline_naval_ai__actor", ecs.TYPE_STRING],
+    ["wtoffline_naval_ai__accuracy", ecs.TYPE_FLOAT],
+    ["wtoffline_naval_ai__rate", ecs.TYPE_FLOAT],
     ["wtoffline_naval_ai__formationSlot", ecs.TYPE_INT],
-    ["wtoffline_naval_ai__aaKeepDefense", ecs.TYPE_BOOL],
     ["wtoffline_naval_ai__useShipBot", ecs.TYPE_BOOL],
     ["wtoffline_naval_ai__treeName", ecs.TYPE_STRING],
     ["wtoffline_naval_ai__fixRespawn", ecs.TYPE_BOOL],
@@ -158,22 +190,14 @@ let navalUnits = ecs.SqQuery("wtoffline_naval_ai_configure", {
   ]
 })
 
-function loadConfig(force = false) {
-  let now = get_mission_time()
-  if (!force && nextConfigPollAt >= 0.0 && now < nextConfigPollAt)
-    return cachedCfg
-  nextConfigPollAt = now + 2.0
-  if (projectDir != null) {
-    let loaded = loadJson($"{projectDir}/work/mod-runtime/script-mods/naval_ai_overhaul.json", { logger = null })
-    if (typeof loaded == "table")
-      cachedCfg = DEFAULT_CFG.__merge(loaded)
-  }
-  return cachedCfg
-}
-
-function isEnabled() {
-  return loadConfig(true)?.enabled == true
-}
+let playerSpawnUnits = ecs.SqQuery("wtoffline_naval_player_spawn_config", {
+  comps_ro = [["unit__missionName", ecs.TYPE_STRING], ["unit__className", ecs.TYPE_STRING]]
+  comps_rw = [
+    ["wtoffline_naval_player__battleKey", ecs.TYPE_INT],
+    ["wtoffline_naval_player__spawnIndex", ecs.TYPE_INT],
+    ["wtoffline_naval_player__targetKmh", ecs.TYPE_FLOAT]
+  ]
+})
 
 function isNavalUnit(unitName) {
   let group = profile?.getUnitGroup?(unitName) ?? ""
@@ -314,9 +338,9 @@ function primaryAmmoModeForTier(tier, ammoCfg) {
   return ammoCfg?.boatPrimary ?? "he_or_aphe"
 }
 
-function chooseNavalAmmo(unitName, tier, ammoCfg) {
-  let primaryMode = primaryAmmoModeForTier(tier, ammoCfg)
-  let secondaryMode = ammoCfg?.secondaryMode ?? "sap_or_he_vt"
+function chooseNavalAmmo(unitName, tier, ammoCfg, useBasic) {
+  let primaryMode = useBasic ? "he_or_aphe" : primaryAmmoModeForTier(tier, ammoCfg)
+  let secondaryMode = useBasic ? "he_or_aphe" : (ammoCfg?.secondaryMode ?? "sap_or_he_vt")
   let aaBeltMode = ammoCfg?.aaBeltMode ?? "he_or_universal"
   let cacheKey = $"{unitName}:{tier}:{primaryMode}:{secondaryMode}:{aaBeltMode}"
   if (cacheKey in navalAmmoCache)
@@ -430,17 +454,32 @@ function chooseNavalAmmo(unitName, tier, ammoCfg) {
   return result
 }
 
-function applyNavalAmmo(block, unitName, actorName = "") {
+function hashString31(text) {
+  local h = 2166136261
+  if (typeof text != "string")
+    return 0
+  foreach (ch in text) {
+    h = ((h ^ (ch & 0xff)) * 16777619) & 0x7fffffff
+  }
+  return h & 0x7fffffff
+}
+
+function applyNavalAmmo(block, unitName, actorName, army) {
   if (block == null || !isNavalUnit(unitName))
     return false
-  let cfg = loadConfig(false)
+  let cfg = battleConfig()
   let ammoCfg = cfg?.ammoPolicy ?? DEFAULT_CFG.ammoPolicy
   if (!(cfg?.enabled ?? true) || !(ammoCfg?.enabled ?? true))
     return false
   let tier = classifyTier(unitName)
-  let chosen = chooseNavalAmmo(unitName, tier, ammoCfg)
-  if (chosen.len() == 0)
+  let rules = rulesFor(army)
+  // Stable per actor and hull, including repeated profile snapshots and respawns.
+  let useBasic = (hashString31($"{actorName}:{unitName}") % 80) >= rules.ammo
+  let chosen = chooseNavalAmmo(unitName, tier, ammoCfg, useBasic)
+  if (chosen.len() == 0) {
+    log($"WTOFFLINE naval ammo actor={actorName} side={rules.side} unit={unitName} ammo={rules.ammo} primary=stock slots=0")
     return false
+  }
 
   for (local i = 0; i < 8; i++) {
     let bName = $"bullets{i}"
@@ -462,7 +501,7 @@ function applyNavalAmmo(block, unitName, actorName = "") {
     if (entry.role == "primary")
       primaryDesc = $"{entry.cat}:{(entry.name == "" ? "default" : entry.name)}"
   }
-  log($"WTOFFLINE naval ammo actor={actorName} unit={unitName} tier={tier} primary={primaryDesc} slots={chosen.len()}")
+  log($"WTOFFLINE naval ammo actor={actorName} unit={unitName} tier={tier} side={rules.side} ammo={rules.ammo} basic={useBasic} primary={primaryDesc} slots={chosen.len()}")
   return true
 }
 
@@ -530,16 +569,6 @@ function parseActorSlot(actor, fallback = 0) {
       break
   }
   return digits.len() > 0 ? digits.tointeger() : fallback
-}
-
-function hashString31(text) {
-  local h = 2166136261
-  if (typeof text != "string")
-    return 0
-  foreach (ch in text) {
-    h = ((h ^ (ch & 0xff)) * 16777619) & 0x7fffffff
-  }
-  return h & 0x7fffffff
 }
 
 function stepSeed(seed) {
@@ -667,6 +696,24 @@ function computeBucketQuotas(nBots, activeBuckets, ratiosCfg) {
     counts[item.idx] = counts[item.idx] + 1
     left--
   }
+  if (nBots >= 4) {
+    let floors = activeBuckets.map(@(b) b == "boat" ? ((nBots + 3) / 4)
+      : b == "battleship" ? ((nBots + 2) / 3) : 0)
+    foreach (idx, minimum in floors) {
+      if (weights[idx] == 0)
+        continue
+      while (counts[idx] < minimum) {
+        local donor = -1
+        foreach (j, count in counts)
+          if (count > floors[j] && (donor < 0 || count - floors[j] > counts[donor] - floors[donor]))
+            donor = j
+        if (donor < 0)
+          break
+        counts[donor]--
+        counts[idx]++
+      }
+    }
+  }
   foreach (idx, b in activeBuckets) {
     for (local k = 0; k < counts[idx]; k++)
       quotas.append(b)
@@ -689,7 +736,7 @@ function pickCandidateFromBucket(cache, country, bucket, selection, slotSeed, us
   if (pool.len() == 0)
     return null
 
-  let unused = pool.filter(@(e) !(e.name in usedMap))
+  local unused = pool.filter(@(e) !(e.name in usedMap))
   if (selection.ignoreBr) {
     let eligible = unused.len() > 0 ? unused : pool
     return eligible[uniformIndex(slotSeed, eligible.len())].name
@@ -697,11 +744,12 @@ function pickCandidateFromBucket(cache, country, bucket, selection, slotSeed, us
 
   let sessionBr = selection.sessionBr
   let getBr = @(e) selection.difficulty == "realistic" ? e.brRealistic : e.brArcade
-  local filtered = unused.filter(@(e) getBr(e) <= sessionBr + 0.35)
-  if (filtered.len() == 0)
-    filtered = unused
-  if (filtered.len() == 0)
-    filtered = clone pool
+  let floorBr = selection?.minBr ?? max(0.0, sessionBr - 1.0)
+  let legal = pool.filter(@(e) getBr(e) >= floorBr - 0.01 && getBr(e) <= sessionBr + 0.01)
+  if (legal.len() == 0)
+    return null
+  unused = legal.filter(@(e) !(e.name in usedMap))
+  local filtered = unused.len() == 0 ? legal : unused
 
   local maxPoolBr = 1.0
   foreach (e in filtered) {
@@ -731,10 +779,10 @@ function berthKey(tm) {
   return $"{x}:{z}"
 }
 
-function takeBerth(points, occupied, preferredTm = null, avoid = null) {
+function takeBerth(points, occupied, preferredTm = null, avoid = null, score = null) {
   let preferred = berthKey(preferredTm)
   local best = null
-  local bestCost = 4
+  local bestCost = 1.0e30
   foreach (point in points) {
     let key = berthKey(point?.tm)
     if (key == null || key in occupied)
@@ -743,7 +791,8 @@ function takeBerth(points, occupied, preferredTm = null, avoid = null) {
     let length = sqrt(forward[0] * forward[0] + forward[2] * forward[2])
     if (length < 0.000001)
       continue
-    let cost = ((avoid?[key] ?? false) ? 2 : 0) + (key == preferred ? 0 : 1)
+    let cost = ((avoid?[key] ?? false) ? 100000000.0 : 0.0)
+      + (score == null ? (key == preferred ? 0 : 1) : score(point))
     if (cost >= bestCost)
       continue
     let x = forward[0] / length
@@ -756,62 +805,218 @@ function takeBerth(points, occupied, preferredTm = null, avoid = null) {
   return best
 }
 
+let shipBuckets = ["battleship", "cruiser", "destroyer"]
+
+function bucketForTier(tier) {
+  if (tier == TIER_BOAT) return "boat"
+  if (tier == TIER_DESTROYER) return "destroyer"
+  return tier == TIER_BATTLESHIP ? "battleship" : "cruiser"
+}
+
+function distanceFromFront(map, native) {
+  // Use the mission's original captures. In maps without captures, use the
+  // center between the side spawns (or the mean of the authored berth positions).
+  let centers = (map?.captures ?? []).filter(@(cap) cap?.tm?[3] != null).map(@(cap) cap.tm[3])
+  if (centers.len() == 0) {
+    let fallback = [0.0, 0.0, 0.0]
+    local count = 0
+    foreach (side in ["1", "2"])
+      foreach (points in (native?[side] ?? {}))
+        foreach (p in points) {
+          fallback[0] += p.tm[3][0]
+          fallback[2] += p.tm[3][2]
+          count++
+        }
+    centers.append(map?.blueSpawn?[3] != null && map?.redSpawn?[3] != null
+      ? [(map.blueSpawn[3][0] + map.redSpawn[3][0]) * 0.5, 0.0, (map.blueSpawn[3][2] + map.redSpawn[3][2]) * 0.5]
+      : [fallback[0] / max(1, count), 0.0, fallback[2] / max(1, count)])
+  }
+  return @(point) centers.reduce(function(best, center) {
+    let pos = point.tm[3]
+    let dx = pos[0] - center[0]
+    let dz = pos[2] - center[2]
+    return min(best, sqrt(dx * dx + dz * dz))
+  }, 1.0e20)
+}
+
+function berthLabel(point) {
+  let name = point.name.tolower()
+  return name.contains("heavy") || name.contains("battleship") ? 3
+    : name.contains("cruiser") ? 2 : name.contains("destroyer") || name.contains("ship") ? 1 : 0
+}
+
+function usableByPosition(points, occupied) {
+  let unique = {}
+  foreach (point in points) {
+    let key = berthKey(point?.tm)
+    let forward = point?.tm?[0]
+    if (key == null || key in occupied || forward == null
+        || forward[0] * forward[0] + forward[2] * forward[2] < 1.0e-12)
+      continue
+    // Native records may give one coordinate two different role labels.
+    if (!(key in unique) || berthLabel(point) > berthLabel(unique[key]))
+      unique[key] <- point
+  }
+  return unique
+}
+
 function planTeamBerths(native, map, army, players, quotas, respectBoatOnly, applyRespawns) {
   let points = native?[army.tostring()]
   if (points == null)
     return null
-  let boats = points?.boats ?? []
-  let ships = points?.ships ?? []
-  let boatKeys = {}
-  let shipKeys = {}
-  foreach (point in boats)
-    boatKeys[berthKey(point.tm)] <- true
-  foreach (point in ships)
-    shipKeys[berthKey(point.tm)] <- true
-
   let occupied = {}
   if (army == 1)
     foreach (groupPoints in (map?.playerNativeSpawnPoints ?? {}))
       foreach (point in groupPoints)
         occupied[berthKey(point.tm)] <- true
 
+  let boatPoints = usableByPosition(points?.boats ?? [], occupied)
+  let shipPoints = usableByPosition(points?.ships ?? [], occupied)
+  let boats = boatPoints.values()
+  let ships = shipPoints.values()
+  let distanceOf = distanceFromFront(map, native)
+  let byDepth = @(a, b) distanceOf(a) <=> distanceOf(b) || berthLabel(a) <=> berthLabel(b)
+    || berthKey(a.tm) <=> berthKey(b.tm)
+  ships.sort(byDepth)
+  boats.sort(byDepth)
   let berths = players.map(function(bot, idx) {
     let originalKey = berthKey(bot?.spawnTm)
-    let boatOnly = respectBoatOnly && originalKey != null && originalKey in boatKeys && !(originalKey in shipKeys)
-    return { bucket = boatOnly ? "boat" : quotas[idx], boatOnly, opening = null, alternate = null }
+    let boatOnly = respectBoatOnly && originalKey != null && originalKey in boatPoints && !(originalKey in shipPoints)
+    return { bucket = boatOnly ? "boat" : quotas[idx], boatOnly, opening = null, alternates = {} }
   })
 
-  // Reserve large-ship openings first. Small boats can use an unused ship berth.
-  foreach (idx, berth in berths) {
-    if (berth.bucket == "boat")
+  let counts = { battleship = 0, cruiser = 0, destroyer = 0 }
+  local shipOpenings = 0
+  foreach (bucket in shipBuckets)
+    foreach (berth in berths) {
+      if (berth.bucket != bucket)
+        continue
+      if (shipOpenings == ships.len())
+        berth.bucket = "boat"
+      else {
+        counts[bucket]++
+        shipOpenings++
+      }
+    }
+
+  // Boats take the inshore positions first. When groups share coordinates,
+  // keep enough shared positions for the actual ship demand.
+  local freeShipCount = ships.len()
+  local boatDistanceTotal = 0.0
+  local boatCount = 0
+  foreach (berth in berths) {
+    if (berth.bucket != "boat")
       continue
-    let original = players[idx]?.spawnTm
-    let point = takeBerth(ships, occupied, original, boatKeys)
-    if (point != null)
-      berth.opening = point.__merge({ group = "ships" })
-    else
-      berth.bucket = "boat"
-  }
-  foreach (idx, berth in berths) {
-    if (berth.opening != null)
-      continue
-    let original = players[idx]?.spawnTm
-    let boat = takeBerth(boats, occupied, original)
-    let ship = boat == null && !berth.boatOnly ? takeBerth(ships, occupied, original) : null
+    let availableBoats = freeShipCount > shipOpenings ? boats
+      : boats.filter(@(p) !(berthKey(p.tm) in shipPoints))
+    let boat = takeBerth(availableBoats, occupied, null, null, distanceOf)
+    let ship = boat == null && !berth.boatOnly && freeShipCount > shipOpenings
+      ? takeBerth(ships, occupied, null, null, distanceOf) : null
     if (boat == null && ship == null)
       return null
     berth.opening = boat != null ? boat.__merge({ group = "boats" }) : ship.__merge({ group = "ships" })
+    if (berthKey(berth.opening.tm) in shipPoints)
+      freeShipCount--
+    boatDistanceTotal += distanceOf(berth.opening)
+    boatCount++
   }
 
-  if (applyRespawns)
-    foreach (berth in berths) {
-      if (berth.boatOnly)
-        continue
-      let opensOnBoat = berth.opening.group == "boats"
-      let point = takeBerth(opensOnBoat ? ships : boats, occupied)
-      if (point != null)
-        berth.alternate = point.__merge({ group = opensOnBoat ? "ships" : "boats" })
+  let available = ships.filter(@(point) !(berthKey(point.tm) in occupied))
+  // Some native layouts (e.g. Fuego Islands) put a few ship berths ahead
+  // of the boat row. Leave those free if another native boat berth can
+  // keep the fleet full while preserving at least one cruiser and destroyer.
+  let extraBoatStands = boats.filter(@(p) !(berthKey(p.tm) in shipPoints))
+  let battleshipFloor = (players.len() + 2) / 3
+  while (boatCount > 0 && counts.destroyer > 0) {
+    let boatMean = boatDistanceTotal / boatCount
+    if (available.filter(@(p) distanceOf(p) > boatMean).len() >= shipOpenings)
+      break
+    let bucket = counts.destroyer > 1 ? "destroyer" : counts.cruiser > 1 ? "cruiser"
+      : counts.battleship > battleshipFloor ? "battleship" : null
+    if (bucket == null)
+      break
+    let boat = takeBerth(extraBoatStands, occupied, null, null, distanceOf)
+    if (boat == null)
+      break
+    let berth = berths.findvalue(@(b) b.bucket == bucket)
+    berth.bucket = "boat"
+    berth.opening = boat.__merge({ group = "boats" })
+    counts[bucket]--
+    shipOpenings--
+    boatDistanceTotal += distanceOf(boat)
+    boatCount++
+  }
+  // Slice a single front-to-rear list into disjoint layers. Labels refine
+  // selection within a layer and cannot pull a destroyer into the cruiser row.
+  // Leave room for additional first-line berths past the average boat depth,
+  // when the authored layout offers that separation.
+  let surplus = available.len() - shipOpenings
+  let frontExtra = surplus / 3
+  let middleExtra = surplus / 3
+  let layers = {}
+  local start = 0
+  local last = 0
+  let avgBoat = boatCount > 0 ? boatDistanceTotal / boatCount : 0.0
+  foreach (point in available) {
+    if (distanceOf(point) > avgBoat || last == surplus)
+      break
+    last++
+  }
+  let frontEnd = counts.destroyer + max(frontExtra, last)
+  let midEnd = min(available.len() - counts.battleship,
+    frontEnd + counts.cruiser + middleExtra)
+  layers.destroyer <- available.slice(start, frontEnd)
+  start = frontEnd
+  layers.cruiser <- available.slice(start, midEnd)
+  layers.battleship <- available.slice(midEnd)
+
+  function takeShip(bucket) {
+    let layer = layers[bucket]
+    if (layer.len() == 0)
+      return null
+    let center = distanceOf(layer[layer.len() / 2])
+    let tag = bucket == "battleship" ? 3 : bucket == "cruiser" ? 2 : 1
+    let score = function(point) {
+      let depth = distanceOf(point)
+      let labelCost = berthLabel(point) == tag ? 0.0 : 45.0
+      if (bucket == "destroyer")
+        return (depth <= avgBoat ? 1.0e7 : 0.0) + labelCost + depth
+      return labelCost + (bucket == "battleship" ? -depth : max(depth - center, center - depth))
     }
+    let point = takeBerth(layer, occupied, null, null, score)
+    return point == null ? null : point.__merge({ group = "ships" })
+  }
+
+  foreach (berth in berths)
+    if (berth.bucket != "boat")
+      berth.opening = takeShip(berth.bucket)
+
+  if (applyRespawns) {
+    foreach (berth in berths) {
+      if (berth.boatOnly || berth.bucket == "boat")
+        continue
+      let point = takeBerth(boats, occupied, null, null, distanceOf)
+      if (point != null)
+        berth.alternates.boat <- point.__merge({ group = "boats" })
+    }
+    local nextShip = 0
+    foreach (berth in berths) {
+      if (berth.boatOnly || berth.bucket != "boat")
+        continue
+      let bucket = shipBuckets[nextShip++ % shipBuckets.len()]
+      let point = takeShip(bucket)
+      if (point != null)
+        berth.alternates[bucket] <- point
+    }
+    foreach (bucket in shipBuckets)
+      foreach (berth in berths) {
+        if (berth.boatOnly || berth.bucket == bucket || bucket in berth.alternates)
+          continue
+        let point = takeShip(bucket)
+        if (point != null)
+          berth.alternates[bucket] <- point
+      }
+  }
   return berths
 }
 
@@ -848,7 +1053,7 @@ function planRoster(active, teams, cache, cfg, battleId) {
   let ratios = mr?.ratios ?? DEFAULT_CFG.mixedRoster.ratios
   let applyRespawns = mr?.applyToRespawns ?? true
   let respectBoatOnly = mr?.respectBoatOnlySpawn ?? DEFAULT_CFG.mixedRoster.respectBoatOnlySpawn
-  let selection = { ignoreBr, sessionBr, difficulty, keepCountry = mr?.keepSameCountry ?? true }
+  let selection = { ignoreBr, sessionBr, minBr = active?.modeRules?.minBattleRating ?? max(0.0, sessionBr - 1.0), difficulty, keepCountry = mr?.keepSameCountry ?? true }
   let totalCounts = { boat = 0, destroyer = 0, cruiser = 0, battleship = 0 }
   let usedOpeners = {}
   local changedUnits = 0
@@ -868,10 +1073,13 @@ function planRoster(active, teams, cache, cfg, battleId) {
       quotas[i] = quotas[j]
       quotas[j] = tmp
     }
-    let berths = planTeamBerths(native, map, army, aiPlayers, quotas, respectBoatOnly, applyRespawns)
-    if (berths == null)
+    let separate = cfg?.berthSeparation.enabled ?? true
+    let berths = separate ? planTeamBerths(native, map, army, aiPlayers, quotas, respectBoatOnly, applyRespawns) : null
+    if (separate && berths == null)
       log($"WTOFFLINE naval no verified berth plan battle={battleId} army={army}; keeping each AI in its original surface group")
 
+    let teamAssignments = {}
+    let sideCounts = {boat = 0, destroyer = 0, cruiser = 0, battleship = 0}
     foreach (idx, bot in aiPlayers) {
       let origInfo = cache.units?[bot.unit]
       let origGroup = origInfo?.shopGroup ?? ""
@@ -879,10 +1087,12 @@ function planRoster(active, teams, cache, cfg, battleId) {
         continue
       let berth = berths?[idx]
       let opening = berth?.opening
-      let alternate = berth?.alternate
-      let boatsAllowed = opening != null || origGroup == "boats"
-      let shipsAllowed = (opening?.group ?? origGroup) == "ships" || alternate?.group == "ships"
-      let rotation = activeBuckets.filter(@(b) b == "boat" ? boatsAllowed : shipsAllowed)
+      let alternates = berth?.alternates ?? {}
+      local rotation = activeBuckets.filter(@(b) berth != null
+        ? b == berth.bucket || b in alternates
+        : (b == "boat") == (origGroup == "boats"))
+      if (rotation.len() == 0 && berth?.bucket == "boat")
+        rotation = ["boat"]
       if (rotation.len() == 0)
         continue
       let preferred = berth?.bucket ?? quotas[idx]
@@ -906,15 +1116,40 @@ function planRoster(active, teams, cache, cfg, battleId) {
           used[candidate] <- true
         }
       }
-      rosterState.assigned[bot.actor] <- { lineup, opening, alternate }
-      totalCounts[bucket] = totalCounts[bucket] + 1
+      teamAssignments[bot.actor] <- { lineup, opening, alternates }
+      sideCounts[bucket]++
+
       if (bot.unit != primary)
         changedUnits++
     }
+    // A partially moved team could occupy the original berth of a skipped bot.
+    if (berths != null && teamAssignments.len() != aiPlayers.len())
+      continue
+    foreach (actor, assignment in teamAssignments)
+      rosterState.assigned[actor] <- assignment
+    foreach (bucket, count in sideCounts)
+      totalCounts[bucket] += count
+    log($"WTOFFLINE naval roster army={army} count={aiPlayers.len()} boat={sideCounts.boat} battleship={sideCounts.battleship} destroyer={sideCounts.destroyer} cruiser={sideCounts.cruiser}")
   }
   let brRule = ignoreBr ? "full" : "banded"
   rosterState.summaryText = $"BR={sessionBr} ({brRule}) 快艇={totalCounts.boat} 驱逐={totalCounts.destroyer} 巡洋={totalCounts.cruiser} 主力={totalCounts.battleship}"
   log($"WTOFFLINE naval mixedRoster applied battle={battleId} diff={difficulty} {rosterState.summaryText} changed={changedUnits}")
+}
+
+// With stock rosters, permute only the actual berths already allocated to
+// this team and surface group. The backend still owns every unit and lineup.
+function separateStockBerths(active, teams) {
+  let distance = distanceFromFront(active.modeRules.map, null)
+  foreach (team in teams)
+    foreach (group in ["boats", "ships"]) {
+      let bots = (team?.players ?? []).filter(@(p) !(p?.isHuman ?? false)
+        && p?.spawnTm != null && p?.spawnArea != null && profile.getUnitGroup(p.unit) == group)
+      let points = bots.map(@(p) {name = p.spawnArea, tm = p.spawnTm, group})
+      points.sort(@(a,b) distance(a) <=> distance(b) || a.name <=> b.name)
+      bots.sort(@(a,b) classifyTier(a.unit) <=> classifyTier(b.unit) || a.actor <=> b.actor)
+      foreach (i, bot in bots)
+        rosterState.assigned[bot.actor] <- {lineup = null, opening = points[i], alternates = {}}
+    }
 }
 
 function syncActiveBattle(active) {
@@ -926,23 +1161,38 @@ function syncActiveBattle(active) {
   let battleId = $"{active?.id ?? "offline"}"
   if (rosterState.battleId != battleId) {
     rosterState.battleId = battleId
+    rosterState.config = readBattleConfig()
     rosterState.planned = false
     rosterState.summaryText = ""
     rosterState.announced = false
+    rosterState.confirmedPlayerSpawn = null
     rosterState.assigned.clear()
     rosterState.respawnTargets.clear()
+  }
+
+  if (!rosterState.config.enabled) {
+    rosterState.playerSpawnBoost = false
+    return false
   }
 
   // A hot edit is picked up for the next battle. Lives already announced to the
   // engine keep the same lineup and berth aliases across backend snapshots.
   if (!rosterState.planned) {
     rosterState.planned = true
-    let cfg = loadConfig(true)
+    let cfg = rosterState.config
+    rosterState.playerSpawnBoost = (cfg?.enabled ?? true) && (cfg?.playerSpawnBoost.enabled ?? true) == true
+    foreach (side in ["ally", "enemy"]) {
+      let rules = difficultySettings.rules(cfg, side)
+      battleRules[side] = rules
+      log($"WTOFFLINE naval difficulty battle={battleId} side={side} preset={rules.preset} accuracy={rules.accuracy} rate={rules.rate} skill={rules.skill} crewSkillK={rules.crewSkillK} dcFactor={rules.dcFactor} avoidTriple={rules.avoidTriple} aggression={rules.aggression} ammo={rules.ammo}")
+    }
     if ((cfg?.enabled ?? true) && (cfg?.mixedRoster?.enabled ?? true)) {
       let cache = ensureNavalCatalog()
       if (cache.units.len() > 0)
         planRoster(active, teams, cache, cfg, battleId)
     }
+    else if ((cfg?.berthSeparation.enabled ?? true) && active?.modeRules?.map != null)
+      separateStockBerths(active, teams)
   }
 
   foreach (team in teams)
@@ -953,6 +1203,14 @@ function syncActiveBattle(active) {
       if (assignment == null)
         continue
       let lineup = assignment.lineup
+      if (lineup == null) {
+        let point = assignment.opening
+        if (!(bot?.departed ?? false) && profile.getUnitGroup(bot.unit) == point.group) {
+          bot.spawnArea <- point.name
+          bot.spawnTm <- point.tm
+        }
+        continue
+      }
       bot.lineup = clone lineup
       if (bot?.departed ?? false)
         continue
@@ -965,9 +1223,8 @@ function syncActiveBattle(active) {
         if ("customMounts" in bot)
           bot.$rawdelete("customMounts")
       }
-      let group = ensureNavalCatalog().units?[desired].shopGroup
-      let alternate = assignment.alternate
-      let point = alternate?.group == group ? alternate : assignment.opening
+      let bucket = bucketForTier(classifyTier(desired))
+      let point = assignment.alternates?[bucket] ?? assignment.opening
       if (point != null) {
         bot.spawnArea <- point.name
         bot.spawnTm <- point.tm
@@ -984,34 +1241,44 @@ function buildFlankPosition(capPos, spawnPos, tier, slot) {
   let dirZ = len > 1.0 ? dz / len : -1.0
   let rightX = -dirZ
   let rightZ = dirX
-  let standoff = tier == TIER_BATTLESHIP ? 3000.0 : tier == TIER_CRUISER_AA ? 2200.0 : 1700.0
+  let standoff = tier == TIER_BATTLESHIP ? min(4700.0, max(1800.0, len * 0.76))
+    : min(2400.0, max(900.0, len * 0.48))
   let lateralBucket = tier == TIER_BATTLESHIP ? ((slot % 5) - 2) : ((slot % 3) - 1)
   let lateralStep = tier == TIER_BATTLESHIP ? 900.0 : tier == TIER_CRUISER_AA ? 850.0 : 750.0
   let lateral = lateralBucket * lateralStep
   return Point3(capPos.x + dirX * standoff + rightX * lateral, capPos.y, capPos.z + dirZ * standoff + rightZ * lateral)
 }
 
+function copyAreaTm(area) {
+  let copy = DataBlock()
+  copy.setFrom(area)
+  return copy.tm
+}
+
 function addRespawnBerth(full, bot) {
-  let point = rosterState.assigned?[bot.actor].alternate
-  if (point == null)
-    return
+  let alternates = rosterState.assigned?[bot.actor].alternates ?? {}
   let opening = full.areas?[$"bot_spawn_{bot.actor}"]
   if (opening?.tm == null)
     return
-  let target = $"bot_naval_spawn_{bot.actor}_{point.group}"
-  let tm = opening.tm
-  for (local axis = 0; axis < 4; axis++)
-    tm[axis] = Point3(point.tm[axis][0], point.tm[axis][1], point.tm[axis][2])
-  let area = full.areas.addBlock(target)
-  area.type = "Sphere"
-  area.tm = tm
-  area.addBlock("props")
-  rosterState.respawnTargets[bot.actor] <- { group = point.group, target }
+  let targets = {}
+  foreach (bucket, point in alternates) {
+    let target = $"bot_naval_spawn_{bot.actor}_{bucket}"
+    let tm = copyAreaTm(opening)
+    for (local axis = 0; axis < 4; axis++)
+      tm[axis] = Point3(point.tm[axis][0], point.tm[axis][1], point.tm[axis][2])
+    let area = full.areas.addBlock(target)
+    area.type = "Sphere"
+    area.tm = tm
+    area.addBlock("props")
+    targets[bucket] <- target
+  }
+  rosterState.respawnTargets[bot.actor] <- targets
 }
 
 function resolveBotRespawnTarget(bot, group) {
-  let entry = rosterState.respawnTargets?[bot?.actor]
-  return entry?.group == group ? entry.target : null
+  if (!isEnabled() || bot?.unit == null || !["ships", "boats"].contains(group))
+    return null
+  return rosterState.respawnTargets?[bot.actor]?[bucketForTier(classifyTier(bot.unit))]
 }
 
 let flankNameFor = @(bot, tier, capIdx) $"naval_flank_{bot.actor}_{tier}_{capIdx}"
@@ -1020,10 +1287,8 @@ function addFlankAreas(full, active, bot, index) {
   let captures = active?.modeRules?.map?.captures ?? []
   if (captures.len() == 0 || full?.areas?.battle_center?.tm == null)
     return
-  let berth = rosterState.assigned?[bot.actor].alternate
-  let shipTm = berth?.group == "ships" ? berth.tm : bot?.spawnTm
+  let assignment = rosterState.assigned?[bot.actor]
   let fallbackTm = bot.army == 1 ? active?.modeRules?.map?.blueSpawn : active?.modeRules?.map?.redSpawn
-  let spawnPos = pointFromMatrix(shipTm ?? fallbackTm)
   let tiers = {}
   let lineup = [bot.unit]
   lineup.extend(bot?.lineup ?? [])
@@ -1032,17 +1297,20 @@ function addFlankAreas(full, active, bot, index) {
     if (tier >= TIER_CRUISER_AA)
       tiers[tier] <- true
   }
-  foreach (tier, _ in tiers)
+  foreach (tier, _ in tiers) {
+    let berth = assignment?.alternates?[bucketForTier(tier)]
+    let spawnPos = pointFromMatrix(berth?.tm ?? bot?.spawnTm ?? fallbackTm)
     foreach (capIdx, cap in captures) {
       if (cap?.tm == null)
         continue
       let area = full.areas.addBlock(flankNameFor(bot, tier, capIdx))
       area.type = "Sphere"
-      let tm = full.areas.battle_center.tm
+      let tm = copyAreaTm(full.areas.battle_center)
       tm[3] = buildFlankPosition(pointFromMatrix(cap.tm), spawnPos, tier, index)
       area.tm = tm
       area.addBlock("props")
     }
+  }
 }
 
 function pickStartArea(full, active, bot, index, tier, cfg) {
@@ -1054,7 +1322,9 @@ function pickStartArea(full, active, bot, index, tier, cfg) {
   let spawnPos = pointFromMatrix(bot?.spawnTm ?? fallbackTm)
 
   local bestIdx = index % captures.len()
-  if (tier == TIER_BOAT && (split?.boatsPreferNearestCap ?? true)) {
+  let rules = rulesFor(bot.army)
+  if (tier == TIER_DESTROYER
+      || (tier == TIER_BOAT && rules.aggression >= 35 && (split?.boatsPreferNearestCap ?? true))) {
     local bestScore = 1.0e30
     foreach (capIdx, cap in captures) {
       if (cap?.tm == null)
@@ -1070,7 +1340,7 @@ function pickStartArea(full, active, bot, index, tier, cfg) {
     }
   }
 
-  if (tier >= TIER_CRUISER_AA && (split?.capitalShipsPreferDeepWaterFlank ?? true)) {
+  if (tier >= TIER_CRUISER_AA && flankFor(rules, split, tier)) {
     let flankName = flankNameFor(bot, tier, bestIdx)
     if (full.areas?[flankName] != null)
       return flankName
@@ -1081,24 +1351,37 @@ function pickStartArea(full, active, bot, index, tier, cfg) {
   return captures[bestIdx].name
 }
 
-function applyStartProperties(properties, bot, mode) {
-  let cfg = loadConfig(true)
+function applyCrewTraining(block, rules) {
+  block.props.skill = rules.skill
+  block.crewSkillK = rules.crewSkillK
+}
+
+function applyStartProperties(properties, actor, bot, mode) {
+  let rules = rulesFor(bot.army)
+  applyCrewTraining(actor, rules)
   let tier = classifyTier(bot.unit)
-  let speed = cruiseSpeedKmh(tier)
+  let speed = cruiseSpeedKmh(tier) * rules.speedFactor
   properties.startFullSpeed = true
   properties.speed = speed
   properties.targetAir = true
   properties.targetGnd = true
   properties.useAuxWeapon = true
   properties.attack_type = "fire_at_will"
-  let keepAa = (cfg?.classRoleSplit.aaCruisersKeepAirDefense ?? true) && tier == TIER_CRUISER_AA
-  let baseRate = bot.persona == "veteran" ? 0.92 : bot.persona == "premium" ? 0.65 : 0.82
-  properties.effShootingRate = keepAa ? max(baseRate, 0.90) : baseRate
-  log($"WTOFFLINE naval start props actor={bot.actor} unit={bot.unit} tier={tier} speed={speed} mode={mode.id}")
+  properties.accuracy = rules.accuracy
+  properties.effShootingRate = shootingRate(rules, tier)
+  log($"WTOFFLINE naval start props actor={bot.actor} unit={bot.unit} tier={tier} side={rules.side} accuracy={properties.accuracy} rate={properties.effShootingRate} skill={rules.skill} crewSkillK={rules.crewSkillK} speed={speed} mode={mode.id}")
+}
+
+function addSquadAttack(actions, bot) {
+  let attack = actions.addNewBlock("unitAttackTarget")
+  attack.object = bot.actor
+  attack.target = opposingTargetSquad(bot.army)
+  attack.playerAttracted = false
+  attack.fireRandom = true
 }
 
 function addStartOrders(actions, full, active, bot, index, _team) {
-  let cfg = loadConfig(true)
+  let cfg = battleConfig(active)
   if (!isNavalUnit(bot.unit)) {
     let move = actions.addNewBlock("unitMoveTo")
     move.object = bot.actor
@@ -1107,39 +1390,40 @@ function addStartOrders(actions, full, active, bot, index, _team) {
     return
   }
   addRespawnBerth(full, bot)
-  addFlankAreas(full, active, bot, index)
+  if (cfg?.navigationSafety.enabled ?? true)
+    addFlankAreas(full, active, bot, index)
   let tier = classifyTier(bot.unit)
   if (cfg?.useShipBotBehTree ?? true) {
     let beh = actions.addNewBlock("unitLoadBehTree")
     beh.objects = bot.actor
     beh.name = behTreeName(cfg)
   }
-  let targetArea = pickStartArea(full, active, bot, index, tier, cfg)
+  let targetArea = (cfg?.navigationSafety.enabled ?? true) ? pickStartArea(full, active, bot, index, tier, cfg) : "battle_center"
   let move = actions.addNewBlock("unitMoveTo")
   move.object = bot.actor
   move.target = targetArea
   move.shouldKeepFormation = false
-  let attack = actions.addNewBlock("unitAttackTarget")
-  attack.object = bot.actor
-  attack.target = opposingTargetSquad(bot.army)
-  attack.playerAttracted = false
-  attack.fireRandom = true
-  log($"WTOFFLINE naval start order actor={bot.actor} tier={tier} tree={behTreeName(cfg)} target={targetArea} attack={attack.target}")
+  if (!(cfg?.targeting.enabled ?? true))
+    addSquadAttack(actions, bot)
+  log($"WTOFFLINE naval start order actor={bot.actor} tier={tier} tree={behTreeName(cfg)} target={targetArea}")
 }
 
 function applyRespawnRequest(request, bot, active) {
   if (request?.props == null)
     return
+  let rules = rulesFor(bot.army)
+  applyCrewTraining(request, rules)
   request.props.attack_type = "fire_at_will"
   let identity = safeRequire("%scripts/offline/botidentity.nut")
   let displayName = identity?.markerName?(bot, active?.modeRules) ?? $"{bot?.clanTag ?? ""}{bot?.name ?? ""}"
   if (displayName != "")
     request.props.uniqueName = displayName
-  log($"WTOFFLINE naval respawn identity actor={bot.actor} uniqueName={displayName}")
+  log($"WTOFFLINE naval respawn identity actor={bot.actor} uniqueName={displayName} skill={rules.skill} crewSkillK={rules.crewSkillK}")
 }
 
 function buildRespawnActions(bot, active) {
-  let cfg = loadConfig(true)
+  let rules = rulesFor(bot.army)
+  let cfg = battleConfig(active)
   let actions = DataBlock()
   if (!(cfg?.enabled ?? true) || !(cfg?.fixRespawnOrders ?? true))
     return actions
@@ -1155,23 +1439,21 @@ function buildRespawnActions(bot, active) {
   properties.movementTraceRI = true
   properties.lockSpeed = false
   properties.startFullSpeed = true
-  properties.speed = cruiseSpeedKmh(tier)
+  properties.speed = cruiseSpeedKmh(tier) * rules.speedFactor
   properties.targetAir = true
   properties.targetGnd = true
   properties.useAuxWeapon = true
   properties.attack_type = "fire_at_will"
-  properties.accuracy = bot.persona == "veteran" ? 0.90 : bot.persona == "premium" ? 0.55 : 0.78
-  let keepAa = (cfg?.classRoleSplit.aaCruisersKeepAirDefense ?? true) && tier == TIER_CRUISER_AA
-  let baseRate = bot.persona == "veteran" ? 0.92 : bot.persona == "premium" ? 0.65 : 0.82
-  properties.effShootingRate = keepAa ? max(baseRate, 0.90) : baseRate
+  properties.accuracy = rules.accuracy
+  properties.effShootingRate = shootingRate(rules, tier)
 
   let captures = active?.modeRules.map?.captures ?? []
   local targetArea = "battle_center"
-  if (captures.len() > 0) {
+  if ((cfg?.navigationSafety.enabled ?? true) && captures.len() > 0) {
     let slot = parseActorSlot(bot.actor, 0)
     let capIdx = (slot + (bot?.lifeIndex ?? 0)) % captures.len()
     let split = cfg?.classRoleSplit ?? DEFAULT_CFG.classRoleSplit
-    if (tier >= TIER_CRUISER_AA && (split?.capitalShipsPreferDeepWaterFlank ?? true)
+    if (tier >= TIER_CRUISER_AA && flankFor(rules, split, tier)
         && captures[capIdx]?.tm != null)
       targetArea = flankNameFor(bot, tier, capIdx)
     else
@@ -1181,19 +1463,39 @@ function buildRespawnActions(bot, active) {
   move.object = bot.actor
   move.target = targetArea
   move.shouldKeepFormation = false
-  let attack = actions.addNewBlock("unitAttackTarget")
-  attack.object = bot.actor
-  attack.target = opposingTargetSquad(bot.army)
-  attack.playerAttracted = false
-  attack.fireRandom = true
-  log($"WTOFFLINE naval respawn payload actor={bot.actor} unit={bot.unit} tier={tier} target={targetArea} attack={attack.target}")
+  if (!(cfg?.targeting.enabled ?? true))
+    addSquadAttack(actions, bot)
+  log($"WTOFFLINE naval respawn payload actor={bot.actor} unit={bot.unit} tier={tier} side={rules.side} accuracy={properties.accuracy} rate={properties.effShootingRate} target={targetArea}")
   if (cfg?.diagnostics?.reportRespawn ?? true)
     emitDiagChat(cfg, "respawn", $"[{tierShortLabel(tier)}]{bot?.name ?? bot.actor} 重生接管 -> {targetArea}")
   return actions
 }
 
+function confirmPlayerSpawn(active, unitName) {
+  if (!isEnabled(active) || !rosterState.playerSpawnBoost || active?.modeRules?.group != "fleet"
+      || active.id != rosterState.battleId || active.unit != unitName
+      || !isNavalUnit(unitName))
+    return false
+  let index = (active?.lives ?? []).len() - 1
+  if (index < 0 || (rosterState.confirmedPlayerSpawn?.index ?? -1) >= index)
+    return false
+
+  // Use the stock ship card's unmodified top speed for the current ruleset.
+  let unit = safeRequire("%scripts/dagui_library.nut")?.getAircraftByName?(unitName)
+  let mode = active.difficulty == "arcade" ? "arcade" : "historical"
+  let stock = unit?.shop?.maxSpeed ?? 0.0
+  let correction = unit?.minChars?[mode]?.maxSpeed ?? unit?.modificatorsBase?[mode]?.maxSpeed ?? 0.0
+  let limit = stock + correction
+  if (limit <= 0.0) {
+    log($"WTOFFLINE naval player spawn boost skipped unit={unitName} life={index} reason=no_stock_speed")
+    return false
+  }
+  rosterState.confirmedPlayerSpawn = { index, unitName, targetKmh = limit * 0.60 }
+  return true
+}
+
 function tick(active) {
-  let cfg = loadConfig(false)
+  let cfg = battleConfig(active)
   let enabled = cfg?.enabled == true
   let dc = cfg?.damageControlPolicy ?? DEFAULT_CFG.damageControlPolicy
   let split = cfg?.classRoleSplit ?? DEFAULT_CFG.classRoleSplit
@@ -1217,33 +1519,62 @@ function tick(active) {
   }
 
   let teams = active?.botPlan?.teams ?? []
+  let spawn = rosterState.confirmedPlayerSpawn
+  let confirmed = enabled && (cfg?.playerSpawnBoost.enabled ?? true) && spawn != null && battleId == rosterState.battleId
+    && spawn.index == (active?.lives ?? []).len() - 1
+  let battleKey = confirmed ? hashString31(battleId) : 0
+  playerSpawnUnits(function(_eid, comp) {
+    if (comp.unit__missionName != "player" && comp.unit__missionName != "player_0")
+      return
+    let matches = confirmed && comp.unit__className.split("/").top() == spawn.unitName
+    comp.wtoffline_naval_player__battleKey = matches ? battleKey : 0
+    comp.wtoffline_naval_player__spawnIndex = matches ? spawn.index : -1
+    comp.wtoffline_naval_player__targetKmh = matches ? spawn.targetKmh : 0.0
+  })
   navalUnits(function(_eid, comp) {
     let bot = teams.reduce(@(found, team) found
       ?? (team?.players ?? []).findvalue(@(player) player.actor == comp.unit__missionName
         || $"{player.actor}_0" == comp.unit__missionName), null)
-    if (bot == null || (bot?.isHuman ?? false) || !isNavalUnit(bot.unit)) {
+    // Publish the tier from the very same catalog classifier for human ships.
+    let hull = comp.unit__className == "" ? "" : comp.unit__className.split("/").top()
+    if (!enabled || bot == null || (bot?.isHuman ?? false) || !isNavalUnit(bot.unit)) {
+      comp.wtoffline_naval_ai__actor = ""
+      comp.wtoffline_naval_ai__classTier = enabled && isNavalUnit(hull) ? classifyTier(hull) : 0
       comp.wtoffline_naval_ai__enabled = false
       return
     }
-    if (comp.unit__className != bot.unit && !comp.unit__className.endswith($"/{bot.unit}"))
+    if (comp.unit__className != bot.unit && !comp.unit__className.endswith($"/{bot.unit}")) {
+      comp.wtoffline_naval_ai__enabled = false
       return
+    }
     let tier = classifyTier(bot.unit)
     let slot = parseActorSlot(bot.actor, 0)
+    let rules = rulesFor(bot.army)
     comp.wtoffline_naval_ai__enabled = enabled
+    let tg = cfg?.targeting
+    let focus = ["low", "standard", "aggressive", "focus"].indexof(tg?.playerFocus)
+      ?? (rules.preset == "nightmare" ? 3 : rules.preset == "hardcore" ? 2 : 1)
+    comp.wtoffline_naval_ai__targetBias = (tg?.enabled ?? true)
+      ? (["off", "standard", "strong"].indexof(tg?.sameClassBias) ?? 1) : -1
+    comp.wtoffline_naval_ai__playerFocus = bot.army == 1 ? 0 : focus
+    comp.wtoffline_naval_ai__crossAggro = tg?.crossClassAggro ?? true
+    comp.wtoffline_naval_ai__navigate = nav?.enabled ?? true
+    comp.wtoffline_naval_ai__actor = bot.actor
     comp.wtoffline_naval_ai__classTier = tier
-    comp.wtoffline_naval_ai__persona = bot.persona == "veteran" ? 3 : bot.persona == "premium" ? 1 : 2
-    comp.wtoffline_naval_ai__era = bot.era == "modern" ? 2 : bot.era == "coldwar" ? 1 : 0
+    comp.wtoffline_naval_ai__skill = rules.skill
+    comp.wtoffline_naval_ai__crewSkillK = rules.crewSkillK
+    comp.wtoffline_naval_ai__accuracy = rules.accuracy
+    comp.wtoffline_naval_ai__rate = shootingRate(rules, tier)
     comp.wtoffline_naval_ai__formationSlot = slot
-    comp.wtoffline_naval_ai__aaKeepDefense = split?.aaCruisersKeepAirDefense ?? true
     comp.wtoffline_naval_ai__useShipBot = cfg?.useShipBotBehTree ?? true
     comp.wtoffline_naval_ai__treeName = tree
     comp.wtoffline_naval_ai__fixRespawn = cfg?.fixRespawnOrders ?? true
     comp.wtoffline_naval_ai__autoDamageControl = cfg?.enableAutoDamageControl ?? true
-    comp.wtoffline_naval_ai__avoidTriplePenalty = dc?.avoidTriplePenaltyOverlap ?? true
-    comp.wtoffline_naval_ai__dcInterval = (dc?.checkIntervalSec ?? 1.0).tofloat()
+    comp.wtoffline_naval_ai__avoidTriplePenalty = rules.avoidTriple && (dc?.avoidTriplePenaltyOverlap ?? true)
+    comp.wtoffline_naval_ai__dcInterval = max(0.25, min(5.0, (dc?.checkIntervalSec ?? 1.0) * rules.dcFactor))
     comp.wtoffline_naval_ai__dcOrder = dcOrder
-    comp.wtoffline_naval_ai__stuckWindow = (nav?.stuckWindowSec ?? 20.0).tofloat()
-    comp.wtoffline_naval_ai__deepStuckWindow = (nav?.deepWaterStuckWindowSec ?? 60.0).tofloat()
+    comp.wtoffline_naval_ai__stuckWindow = (nav?.stuckWindowSec ?? 20.0) * rules.windowFactor
+    comp.wtoffline_naval_ai__deepStuckWindow = (nav?.deepWaterStuckWindowSec ?? 60.0) * rules.windowFactor
     comp.wtoffline_naval_ai__combatHoldSec = (nav?.combatHoldSec ?? 35.0).tofloat()
     comp.wtoffline_naval_ai__deepThreshold = (nav?.deepWaterThresholdMeters ?? 20.0).tofloat()
     comp.wtoffline_naval_ai__stuckMinMove = (nav?.stuckMinMoveMeters ?? 25.0).tofloat()
@@ -1251,10 +1582,10 @@ function tick(active) {
     comp.wtoffline_naval_ai__smallArrival = (nav?.smallArrivalRadiusMeters ?? 220.0).tofloat()
     comp.wtoffline_naval_ai__lookAhead = (nav?.shallowProbeLookAheadMeters ?? 250.0).tofloat()
     comp.wtoffline_naval_ai__minDepth = (nav?.minSafeWaterDepthMeters ?? 5.0).tofloat()
-    comp.wtoffline_naval_ai__cruiseSpeedKmh = cruiseSpeedKmh(tier)
-    comp.wtoffline_naval_ai__boatsNearest = split?.boatsPreferNearestCap ?? true
-    comp.wtoffline_naval_ai__destroyersSupport = split?.destroyersSupportCaps ?? true
-    comp.wtoffline_naval_ai__capitalsFlank = split?.capitalShipsPreferDeepWaterFlank ?? true
+    comp.wtoffline_naval_ai__cruiseSpeedKmh = cruiseSpeedKmh(tier) * rules.speedFactor
+    comp.wtoffline_naval_ai__boatsNearest = rules.aggression >= 35 && (split?.boatsPreferNearestCap ?? true)
+    comp.wtoffline_naval_ai__destroyersSupport = rules.aggression >= 35 && (split?.destroyersSupportCaps ?? true)
+    comp.wtoffline_naval_ai__capitalsFlank = flankFor(rules, split, tier)
 
     if (enabled && (diag?.inGameChatReport ?? false)) {
       let actorKey = bot.actor
@@ -1280,6 +1611,7 @@ function tick(active) {
 
 return {
   isEnabled,
+  confirmPlayerSpawn,
   isNavalUnit,
   classifyTier,
   cruiseSpeedKmh,

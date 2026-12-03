@@ -2,7 +2,7 @@
 
 > 适用版本：WOP 0.9.5 / 客户端 `>=2.61.0.0 <3.0.0`  
 > 需配合 `adm141_tald` (`v0.2.2`) 2.61 PBR 模型与完整 DM 碰撞资产包使用  
-> 装载工具：`D:\WarThunderOffline\wop-script-mod-loader\ScriptModManager-Admin.cmd`
+> 装载工具：`script-mods/ScriptModManager-Admin.cmd`
 
 ## 0.3.2-mvp 升级亮点
 

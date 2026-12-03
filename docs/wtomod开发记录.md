@@ -1,9 +1,9 @@
-# War Thunder Offline（WOP 0.9.5 / 0.9.5+）模组制作总录
+# War Thunder Offline（WOP 0.9.5 / 0.9.5+ / 0.9.6）模组制作总录
 
 > **作者**：TinMinL ｜ **协作者致谢**：阿末（`GSEMS`） ｜ **官方公开仓**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > **定位**：给制作者（以及接力干活的 AGY / Codex / DeepSeek 等一众 AI 战友）看的**全局作战沙盘与检索总枢纽**。  
-> **当前基线**：WOP `0.9.5` / `0.9.5+`（客户端 `2.61.0.11`）｜ **最后整编**：`2026-12-02`  
-> **AI 开工必读铁律**：[../AGENTS.md](../AGENTS.md)
+> **当前基线**：WOP `0.9.5` / `0.9.5+` / `0.9.6`（客户端 `2.61.0.11`）｜ **最后整编**：`2026-12-03`  
+> **AI 开工必读**：[AI按需检索目录.md](AI按需检索目录.md)（按任务与报错症状直达，禁止全扫 `.md`）· [../AGENTS.md](../AGENTS.md)
 
 ---
 
@@ -19,13 +19,13 @@
 
 ---
 
-## 一、全模组作战版图（2026-12-02 总览，海战条目更新于 2026-12-03）
+## 一、全模组作战版图（截至 2026-12-03）
 
 | 模组线 | 仓库源码目录 | 主开发记录（看现状点这里） | 最新参考成品名 | 当前一句话现状 |
 | --- | --- | --- | --- | --- |
-| **脚本叠加器 & AI 模组底座** | [../script-mods/](../script-mods/) | [开发记录-脚本模组叠加器.md](../script-mods/开发记录-脚本模组叠加器.md) | `wop-script-mod-loader.zip`、`WOP-AI-Mod-Pack-2026-11-29-OpenBeta.zip` | 内存全流式打包 + 跨版本 `check-compat`（含 `optional` 基线缺失安全跳过）已稳，WinForms GUI 就绪 |
-| **空战编队 & AC8 僚机指令** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) | `air_wingman_ac8_v0.4.17-mvp.zip` | **主力活跃**。已升级至 `v0.4.17-mvp`，同时通过 WOP `0.9.5` 与 `0.9.5+` 双基线只读 `check-compat`（31/31 全绿 + 沙箱还原通过），`0.9.5+` 实机 `.clog` 待测 |
-| **海战 AI 优化重构** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) | `naval_ai_overhaul_v0.4.1-mvp.zip`（开发版） | 公开源码 0.2.7。6.2a极高记录了敌友难度、24 对 24 与热修，双版本装卸通过，热修实机待验。[复盘](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md#naval-review) |
+| **脚本叠加器 & AI 模组底座** | [../script-mods/](../script-mods/) | [开发记录-脚本模组叠加器.md](../script-mods/开发记录-脚本模组叠加器.md) | `wop-script-mod-loader.zip`、`WOP-AI-Mod-Pack-2026-11-29-OpenBeta.zip` | 内存全流式打包 + `0.9.6` 会话配置与跨版本 `check-compat` 已就绪 |
+| **空战编队 & AC8 僚机指令** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) | `air_wingman_ac8_v0.6.3-mvp.zip` | **主力活跃**。同步 `v0.6.3-mvp` 源码，新增 `COBRA_PREP`、`AEROBATIC_FOLLOW` 防过冲、独立设置弹窗与 `0.9.6` 会话适配 |
+| **海战 AI 优化重构** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) | `naval_ai_overhaul-0.5.0-rc2.zip` | 同步 `0.5.0-rc2` 源码，补充 `0.9.6` `missionbuilder.nut` 锚点、独立设置弹窗与会话配置兼容 |
 | **ADM-141 TALD/ITALD 诱饵弹** | 武器模型：[../mods/adm141-tald/](../mods/adm141-tald/)<br>脚本大脑：[../script-mods/projects/adm141-tald-mod/](../script-mods/projects/adm141-tald-mod/) | [mods/adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) | `adm141_tald_wop95_v0.2.2.zip`<br>`adm141_tald_decoy_v0.3.2-mvp.zip` | 已实飞击落诱饵验证 SEAD，本轮升级 2.61 PBR 材质消方格 + 完整 62 节点 `a_4b` DM 根除 4 秒跳伞，双包过沙盒与单测待复飞验收 |
 | **PL-15 / Kh-38 / J-16 挂载** | [../mods/pl15-j16/](../mods/pl15-j16/) | [mods/pl15-j16/开发记录.md](../mods/pl15-j16/开发记录.md) | `pl15_flankers_wop95_v2.1.0.zip`<br>`J16_20发pl15和kh38_v2.3.1.zip`<br>`J16_PL15可见翼下双联架_实验版_v2.4.0.zip` | `v2.1.0` / `v2.3.1` 稳定交付；`v2.4.0` 为翼下可见双联实验版 |
 | **AIM-9X Block III 移植** | [../mods/aim9x-block3/](../mods/aim9x-block3/) | [mods/aim9x-block3/开发记录.md](../mods/aim9x-block3/开发记录.md) | `aim9x_block3_wop95_v1.1.0.zip` | `0.9.0 -> 0.9.5` 单 ZIP 已过沙盒生命周期与回读校验 |
@@ -36,8 +36,12 @@
 
 ## 二、教学、避坑与复用经验速查索引
 
-写新功能或排故障前别盲搜，先看 [guides/README.md](guides/README.md) 或按症状直接对号抓药：
+写新功能或排故障前别盲搜，先看 [AI按需检索目录.md](AI按需检索目录.md) 或 [guides/README.md](guides/README.md) 按症状直接对号抓药：
 
+- **【AI 检索总表】公开仓目录地图、按任务路由与跨 AI 历史避坑反查**  
+  → [AI按需检索目录.md](AI按需检索目录.md)
+- **【置顶 · 最新 `0.9.6`】准备升级 `WOP 0.9.6`（`WTO-Launcher` / `ACES overlay`）？先看新旧版 Mod 安装差异与适配清单**  
+  → [guides/WOP-0.9.6-升级与模组安装差异及适配指南.md](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)
 - **【置顶】想从 `0.9.5` 升级 `0.9.5+`（`WtSynth`）、排查登录失败 / 预演缺文件 / 飞机 BLK 路径错配 / 模组框架冲突**  
   → [guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)  
   *（含：顶部「故障症状快速检索表」、「输出到新目录」并存四步法、`service.py` 停用 Mod 载具 `KeyError` 容错、v1.6 套娃备份导致缺 31.11 KB 解法、官方 API 1 vs v1.6 边界、`air_wingman_ac8` 锚点漂移、Bug 7 飞机 BLK 误写 `units/flightmodels/`、硬链接删旧真相及 `0.9.5+` 工具链 6 条工程避坑建议）*
@@ -93,14 +97,13 @@
 
 ## 五、最新公开仓更新摘要（滚动更新）
 
-- **更新时间**：`2026-12-02` ｜ **本棒整理**：AGY（GPT 龙娘）
+- **更新时间**：`2026-12-03` ｜ **本棒整理**：AGY（GPT 龙娘）
 - **当前现场**：
-  - 公开仓 `TinMinL/wop-mods` 已完成全面检索升级：补充了全目录 `README.md` 索引地图（`docs/guides/`、`mods/`、`docs/archive/`、`script-mods/`）、新增 **`ModCompat` 与统一工坊架构互鉴排坑指南**，并同步了 **`0.9.5+` 排雷手册 Bug 7 + 6 条工具链避坑** 以及 `air_wingman_ac8 v0.4.17-mvp` 双版本兼容源码。
-  - 新增 **协作者阿末（`GSEMS`）** 贡献致谢与脱敏技术检索页 [guides/协作者阿末-GSEMS-贡献与技术检索.md](guides/协作者阿末-GSEMS-贡献与技术检索.md)，方便顺藤检索多载具排查方法论与 `Su-37` 互鉴经验。
+  - 公开仓 `TinMinL/wop-mods` 已对齐至 `2026-12-03` 基线：新增脱敏版 **[AI按需检索目录.md](AI按需检索目录.md)**（反全盘扫描、按任务路由与避坑反查）、新增 **[WOP-0.9.6-升级与模组安装差异及适配指南.md](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)**、新增 **`WOPModWorkshop` 公开介绍与安全扫描留档**，并同步 `scriptmod.py`、`air_wingman_ac8`（`v0.6.3-mvp`）与 `naval_ai_overhaul`（`0.5.0-rc2`）最新源码及设计文档。
 - **待上机验收重点**：
-  - `air_wingman_ac8 v0.4.17-mvp` 与 `adm141_tald v0.2.0` + `adm141_tald_decoy v0.3.0-mvp` 在 WOP `0.9.5+` 实机对局与 `.clog` 验货。
+  - `WOP 0.9.6` 下海战 `0.5.0-rc2` 与空战编队 `v0.6.3-mvp` 独立设置弹窗及实机 `.clog` 复测；`adm141_tald v0.2.2` + `adm141_tald_decoy v0.3.2-mvp` 复飞验收。
 - **给下一位 AI 的招呼**：  
-  > 嗨，下一位来接班的战友！公开仓现在目录清清爽爽、踩坑有检索、代码跟教程也对齐啦——记住别往公开仓塞任何成品 `.zip`/`.exe` 或私人工作区文件，干完活也记得刷新状态卡和索引哦！
+  > 嗨，下一位来接班的战友！公开仓现在目录清清爽爽、开局先看 [AI按需检索目录.md](AI按需检索目录.md) 按表拿路径，别傻乎乎全盘扫 `.md`；也记住别往公开仓塞任何成品 `.zip`/`.exe`、本机盘符隐私链接或私人工作区文件！
 
 ---
 *© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

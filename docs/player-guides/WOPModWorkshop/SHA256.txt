@@ -1,0 +1,4 @@
+374944dd2fe1a222151d5f9755056590fa48a3a0430503ec2f37e188df7663f2  WOPModWorkshop_v1.1.0-beta.zip
+7cad8ac17287671e4bc306e9058f0ba4e0adee5770a120bd6ab8dc74b0b3ce6e  WOPModWorkshop.exe
+0aa49095cade61b9b6d86349f689aefd6196b5d11a34fa901164f5f7d96c0d11  WOPModWorkshop_v1.0.2-beta.zip
+a9d37bd1de3451e8bb716f20fbeea0cdebe8fbbbb12a15b8884e46f6dc0c34f9  WOPModWorkshop.exe (v1.0.2-beta)

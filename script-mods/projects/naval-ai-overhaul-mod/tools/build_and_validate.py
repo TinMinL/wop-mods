@@ -14,7 +14,7 @@ import scriptmod
 
 def main() -> int:
     manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8-sig"))
-    out_zip = DIST_DIR / f"{manifest['id']}_v{manifest['version']}.zip"
+    out_zip = DIST_DIR / f"{manifest['id']}-{manifest['version']}.zip"
     val = scriptmod.validate_command(PKG_DIR)
     packed = scriptmod.pack_mod(PKG_DIR, out_zip)
     val_zip = scriptmod.validate_command(out_zip)

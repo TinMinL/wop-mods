@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
+import inspect
 import io
 import json
 import os
@@ -41,6 +42,12 @@ MOD_ID_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 PROTECTED_FILES = {
     ("gui", "gui/offline/free_notice.tpl"),
     ("gui", "scripts/offline/settings.nut"),
+    ("gui", "scripts/offline/versionannouncement.nut"),
+    ("gui", "scripts/changelog/changelogstate.nut"),
+    ("gui", "reactivegui/changelog/changelog.ui.nut"),
+    ("gui", "scripts/login/loginwt.nut"),
+    ("gui", "scripts/mainmenu/topmenubuttonsconfigs.nut"),
+    ("gui", "scripts/onlineshop/url.nut"),
     ("game", "nm"),
     ("gui", "nm"),
     ("aces", "nm"),
@@ -60,6 +67,57 @@ class ScriptModError(RuntimeError):
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _parse_utc(text: str | None) -> datetime | None:
+    if not isinstance(text, str) or not text.strip():
+        return None
+    raw = text.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def is_utc_later(candidate: str | None, baseline: str | None) -> bool:
+    dt_c = _parse_utc(candidate)
+    dt_b = _parse_utc(baseline)
+    if dt_c is None or dt_b is None:
+        return False
+    return dt_c > dt_b
+
+
+def hash_package_dir(pkg_dir: Path) -> str:
+    """Hash package paths and file contents, ignoring generated cache files."""
+    pkg_dir = Path(pkg_dir)
+    if not pkg_dir.is_dir():
+        return ""
+    h = hashlib.sha256()
+    entries: list[tuple[str, Path]] = []
+    for p in pkg_dir.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(pkg_dir).as_posix()
+        parts_lower = [part.lower() for part in p.relative_to(pkg_dir).parts]
+        if "__pycache__" in parts_lower or parts_lower[-1].endswith(".pyc") or parts_lower[-1] in ("thumbs.db", ".ds_store"):
+            continue
+        entries.append((rel, p))
+    entries.sort(key=lambda item: item[0])
+    for rel, p in entries:
+        fh = hashlib.sha256()
+        size = 0
+        with p.open("rb") as stream:
+            while chunk := stream.read(65536):
+                size += len(chunk)
+                fh.update(chunk)
+        h.update(rel.encode("utf-8"))
+        h.update(f"\0{size}\0{fh.hexdigest()}\n".encode("ascii"))
+    return h.hexdigest()
 
 
 def _progress(msg: str) -> None:
@@ -1014,6 +1072,26 @@ def _verify_free_notice_members(game_root: Path, members: dict[str, bytes]) -> N
                 p.write_bytes(raw)
             module.verify_tree(tmp_dir)
 
+    require_ann = False
+    cb_path = game_root / "data/client-build.json"
+    if cb_path.is_file():
+        try:
+            require_ann = bool(json.loads(cb_path.read_text("utf-8-sig")).get("versionAnnouncementRequired"))
+        except Exception:
+            require_ann = False
+    if require_ann and hasattr(module, "verify_announcement"):
+        def _read_member(path_obj: Path | str) -> str:
+            key = Path(path_obj).as_posix().lower()
+            raw = members.get(key)
+            if raw is None:
+                raise ScriptModError(f"完整性验证未通过：gui.vromfs 缺少受保护公告文件 {key}")
+            return raw.decode("utf-8-sig")
+
+        try:
+            module.verify_announcement(_read_member)
+        except Exception as exc:
+            raise ScriptModError(str(exc)) from exc
+
 
 def _pack_vromfs_in_memory(members: dict[str, bytes]) -> bytes:
     """Serialize member dict into raw VROMFS binary matching VromfsFile.pack_into(extended=False, checked=False)."""
@@ -1475,8 +1553,17 @@ def _apply_enabled_set(
                     "v1.6 资源重建返回成功但 data/client-build.json 仍停留在 scriptmod-pending，请检查 rebuild_mod_resources.py"
                 )
 
+    apply_ts = _utc_now()
     state["enabled"] = [m["id"] for m, _ in loaded]
-    state["lastApplyUTC"] = _utc_now()
+    state["lastApplyUTC"] = apply_ts
+    state["appliedPackages"] = {
+        m["id"]: {
+            "version": m.get("version", ""),
+            "packageHash": hash_package_dir(pkg_dir),
+            "appliedUTC": apply_ts,
+        }
+        for m, pkg_dir in loaded
+    }
     atomic_write_json(_state_path(game_root), state)
     rebuild_deferred = aces_needs_v16_rebuild and skip_v16_rebuild
     _progress("已暂缓 v1.6 重建，请再次正常启用完成应用。" if rebuild_deferred else "全部档案叠加与校验已完成。")
@@ -1490,6 +1577,43 @@ def _apply_enabled_set(
     }
 
 
+@contextmanager
+def replace_package_directory(staged: Path, target: Path, recorded_hash: str | None):
+    """Keep the previous package until its replacement and installation record both succeed."""
+    previous = target.with_name(f".{target.name}.previous")
+    if previous.exists():
+        # A prior process stopped during promotion or cleanup. The installation
+        # record tells us which directory was committed before it stopped.
+        if target.is_dir() and recorded_hash and hash_package_dir(target) == recorded_hash:
+            shutil.rmtree(previous)
+        else:
+            if target.exists():
+                target.replace(staged.parent / "interrupted")
+            previous.replace(target)
+
+    package_hash = hash_package_dir(staged)
+    if target.is_dir() and hash_package_dir(target) == package_hash:
+        yield False, package_hash
+        return
+
+    had_previous = target.exists()
+    if had_previous:
+        target.replace(previous)
+    try:
+        staged.replace(target)
+        try:
+            yield True, package_hash
+        except BaseException:
+            target.replace(staged)
+            raise
+    except BaseException:
+        if had_previous:
+            previous.replace(target)
+        raise
+    if had_previous:
+        shutil.rmtree(previous, ignore_errors=True)
+
+
 def install_mod(game_root: Path, source: Path) -> dict:
     manifest, files = load_mod_source(source)
     validate_manifest(manifest, files)
@@ -1500,28 +1624,29 @@ def install_mod(game_root: Path, source: Path) -> dict:
         )
     mod_id = manifest["id"]
     pkg_dir = game_root / RUNTIME_SUBDIR / "packages" / mod_id
-    staging_dir = game_root / RUNTIME_SUBDIR / "packages" / f".{mod_id}.staging"
-    if staging_dir.exists():
-        shutil.rmtree(staging_dir)
-    staging_dir.mkdir(parents=True, exist_ok=True)
-    for rel, payload in files.items():
-        dest = _safe_join(staging_dir, rel, "包内文件")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(payload)
-    if pkg_dir.exists():
-        shutil.rmtree(pkg_dir)
-    os.replace(staging_dir, pkg_dir)
-
+    pkg_dir.parent.mkdir(parents=True, exist_ok=True)
     state = _load_state(game_root, cb["clientVersion"])
-    state.setdefault("installed", {})[mod_id] = {
-        "id": mod_id,
-        "name": manifest["name"],
-        "version": manifest["version"],
-        "priority": manifest.get("priority", 100),
-        "installedUTC": _utc_now(),
-    }
-    atomic_write_json(_state_path(game_root), state)
-    return state["installed"][mod_id]
+    installed = state.setdefault("installed", {})
+    previous = installed.get(mod_id, {})
+    with tempfile.TemporaryDirectory(prefix=".install-", dir=pkg_dir.parent) as temp:
+        staged = Path(temp) / "package"
+        staged.mkdir()
+        for rel, payload in files.items():
+            dest = _safe_join(staged, rel, "包内文件")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(payload)
+        with replace_package_directory(staged, pkg_dir, previous.get("packageHash")) as (changed, digest):
+            if changed or not previous:
+                installed[mod_id] = {
+                    "id": mod_id,
+                    "name": manifest["name"],
+                    "version": manifest["version"],
+                    "priority": manifest.get("priority", 100),
+                    "installedUTC": _utc_now(),
+                    "packageHash": digest,
+                }
+                atomic_write_json(_state_path(game_root), state)
+    return {**installed[mod_id], "replaced": bool(previous)}
 
 
 def enable_mods(
@@ -1706,6 +1831,8 @@ def inventory_report(game_root: Path, projects_dir: Path | None = None) -> dict:
     installed_map = state.get("installed", {})
     enabled_list = list(state.get("enabled", []))
     enabled_set = set(enabled_list)
+    applied_packages = state.get("appliedPackages") or {}
+    last_apply_utc = state.get("lastApplyUTC")
 
     mods: list[dict] = []
     for mod_id in sorted(set(installed_map.keys()) | set(discovered.keys())):
@@ -1797,7 +1924,31 @@ def inventory_report(game_root: Path, projects_dir: Path | None = None) -> dict:
         has_local_update = bool(
             is_installed and local_ver and installed_ver and local_ver != installed_ver
         )
-        status_text = "已启用" if is_enabled else ("已安装(停用)" if is_installed else "本地项目(未安装)")
+        installed_utc = inst_entry.get("installedUTC") if isinstance(inst_entry, dict) else None
+        current_hash = hash_package_dir(pkg_dir) if is_installed and pkg_dir.is_dir() else ""
+        applied_meta = applied_packages.get(mod_id) if isinstance(applied_packages, dict) else None
+        applied_ver = str(applied_meta.get("version") or "") if isinstance(applied_meta, dict) else ""
+        needs_rebuild = False
+        rebuild_reason = ""
+        if is_enabled:
+            if not is_installed or not pkg_dir.is_dir():
+                needs_rebuild = True
+                rebuild_reason = "已启用模组的解包目录缺失，尚未同步构建进游戏档案"
+            elif isinstance(applied_meta, dict) and applied_meta.get("packageHash"):
+                if current_hash != applied_meta.get("packageHash") or str(version) != applied_ver:
+                    needs_rebuild = True
+                    if applied_ver and str(version) != applied_ver:
+                        rebuild_reason = f"已覆盖导入新版（v{applied_ver} -> v{version}），尚未写入游戏档案"
+                    else:
+                        rebuild_reason = f"已覆盖更新模组包内容（v{version}），尚未写入游戏档案"
+            elif not last_apply_utc or is_utc_later(installed_utc, last_apply_utc):
+                needs_rebuild = True
+                rebuild_reason = f"已在最近一次应用后导入新版（v{version}），尚未写入游戏档案"
+        status_text = (
+            "待重建生效"
+            if needs_rebuild
+            else ("已启用" if is_enabled else ("已安装(停用)" if is_installed else "本地项目(未安装)"))
+        )
 
         mods.append(
             {
@@ -1811,7 +1962,11 @@ def inventory_report(game_root: Path, projects_dir: Path | None = None) -> dict:
                 "installed": is_installed,
                 "enabled": is_enabled,
                 "installedVersion": installed_ver,
-                "installedUTC": inst_entry.get("installedUTC") if isinstance(inst_entry, dict) else None,
+                "installedUTC": installed_utc,
+                "packageHash": current_hash,
+                "appliedVersion": applied_ver,
+                "needsRebuild": needs_rebuild,
+                "rebuildReason": rebuild_reason,
                 "installedPath": str(pkg_dir) if is_installed else None,
                 "localSourcePath": local_source_path,
                 "localVersion": local_ver,
@@ -1928,7 +2083,11 @@ def verify_installation(game_root: Path) -> dict:
         if spec and spec.loader:
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
-            module.verify_archive(gui_path)
+            require_ann = bool(cb.get("versionAnnouncementRequired"))
+            if require_ann and "require_version_announcement" in inspect.signature(module.verify_archive).parameters:
+                module.verify_archive(gui_path, require_version_announcement=True)
+            else:
+                module.verify_archive(gui_path)
 
     bdir = _baseline_dir(game_root, client_ver)
     baseline_ok = False

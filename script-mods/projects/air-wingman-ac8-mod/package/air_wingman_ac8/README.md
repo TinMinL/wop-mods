@@ -1,23 +1,38 @@
 # 空战 AI 编队飞行与 AC8 友军指令 (`air_wingman_ac8`)
 
-> 版本 `0.4.15-mvp` · 可热配超前油门和减速板。新档待实机，0.4.14 的超前减速和雷达告警已实测。
-> 目标客户端：WOP 0.9.5 / `>=2.61.0.0 <3.0.0`（实查基线 `2.61.0.11`）  
-> 装载器：`D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py`
+在游戏离线设置里点「空战编队设置」打开小窗口，也可以在工坊点「编队 / 海战设置」。两处共用同一份设置。
 
-## 已实现能力
+> 版本 `0.6.1-mvp`。超机动跟随默认覆盖所有在编僚机，眼镜蛇仍只选一架。两个版本的实机飞行表现均待试飞。
+> 目标客户端为 WOP 0.9.5 与 0.9.5+，档案基线为 `2.61.0.11`。
 
-- **AC8 风格友军编队指令**。通过无线电轮盘（`T -> 7. AC8 编队指令`）、原生快捷无线电与聊天命令支持：
-  1. `FORM_UP`（无线电「集合与归队 → 普通集合」）
-  2. `ATTACK_TARGET`（读取玩家 `wtoffline_air_ai__contact` 集火，无锁定拒绝且维持原态，摧毁或丢失 >10s 回退 `COVER_ME`）
-  3. `COVER_ME`（护航掩护，复用 `airparticipants.nut` `pursued()` 拦截 5 km 内追尾敌机，无威胁时贴近伴飞）
-  4. `DISPERSE`（散开自由猎杀）
-  5. `HOLD_FIRE` / `SP_WEAPON`（独立停火开关与 `useAuxWeapon` 导弹门控，非编队阶段沿用原版反制和避让）
-  6. `RTB`（返航降落补给后自动重新起飞归队）
-  7. `FORCE_REJOIN`（无线电「集合与归队 → 强制归队」，也可在聊天里输入 `/forcerejoin`。12 秒内按架等待安全窗口，一次同步到长机后方，随后正常接近槽位。已落地、正在返航、原版正在避障的僚机必须先满足编队接管条件。逐架结果记入黑盒）
+## 无线电与聊天指令
+
+按 `T → 7` 打开 AC8 指令。表内按键从这个菜单开始。
+
+| 按键 | 功能 | 聊天指令 |
+| --- | --- | --- |
+| 1 → 1／2 | 普通集合／强制归队。强制归队给各机 12 秒等待安全落点。 | `/formup`、`/forcerejoin` |
+| 2／3／4 | 集火当前目标／掩护长机／散开。无锁定时拒绝集火，目标摧毁或丢失超过 10 秒后恢复掩护。 | `/attack`、`/cover`、`/disperse` |
+| 5 → 1／2／3 | 切换停火、切换导弹许可、恢复默认。停火时仍可更改导弹许可，停火保持有效。 | `/holdfire`、`/spweapon`、`/weaponsdefault` |
+| 5 → 4 | 跟随 CAS。优先长机选中的敌方地面／水面单位，否则尝试前方 6 公里内的目标。接近前伴飞；停火时等待。可用挂载不足改机炮，无获准弹药的僚机自行归队。目标清空后恢复掩护。 | `/cas` |
+| 6 → 1…5 | 指尖四机、楔形、右梯队、纵队跟进、宽散开警戒。攻击和全队返航期间保留任务，轮盘分别标出当前与预选。散开时选队形会重新集合。 | `/formation finger_four`、`wedge`、`echelon_right`、`trail`、`spread` 均可接在 `/formation` 后。单输 `/formation` 轮换。 |
+| 6 → 6／7／8 | 紧密 0.55 倍、标准 1 倍、宽大 1.5 倍。热配置 `formationSpacing` 或对局内指令可切换；长机和机间安全距离会抬高过小的倍率。 | `/spacing tight`、`/spacing standard`、`/spacing wide` |
+| 7 → 1／2／3／4 | 全队超机动跟随、单架眼镜蛇、全队中止、单机特技跟飞。重复请求同一场试演会收到提示。 | `/aerofollow`、`/cobra`、`/aeroabort`、`/aerosingle` |
+| 8 | 全队返航补给。逐机完成后恢复护航。 | `/rtb` |
+
+### 超机动试飞
+
+1. 高空普通集合。用 `T → 7 → 7 → 1` 进入全队跟飞，缓慢滚转再拉平，观察所有机号与机间间隔。只想看一架时选第 4 项，优先槽位 0。按 `T → 7 → 7 → 3` 随时中止。
+2. 先稳住姿态再按 `T → 7 → 7 → 2`。试演检查的是**僚机**的离地高度、表速和预计间隔。离地至少 1200 米，表速 180–245 米/秒，与长机至少 100 米，与其他友方单位至少 90 米。若热配置间距更大则用较大值。高度测不到、姿态不稳或空间不足会在小队聊天说明原因。
+3. 试演依次检查进入条件、负 Z 抬头、最多 0.20 秒保态、向速度方向卸至约 +3.5° 迎角，再逐渐拉平归队。`aerobatics.cobraTargetAoaDeg` 默认 80 度，可设 65–85 度。目标是机头与模拟飞行速度的夹角，实际峰值和抗气动力矩能力仍需逐机型试飞。抬头限时 1.8 秒。改出收板、给高推力，表速达到 170 米/秒且姿态与下沉速度稳定后归队。地形、失速、间距或改出超时都可提前终止。
+4. 在解码后的 `.clog` 搜 `WTOFFLINE wingman aerobatic`，按 `actor`、`slot` 串起 `from`、`stage`、`reason`。对照 `agl`（离地米数）、`ias`（表速）、`aoa`（实际几何迎角）、`nG`（过载）、`leadM`／`friendM`（短时预计最近间隔）以及 `cmdPwr`／`actPwr`、`cmdBrk`／`actBrk`。地形退出查 `stage=LEVEL_OUT` 和 `reason=terrain`。回到普通编队后再找同机的 `wingman formation` 日志。
+
+## 编队飞行与调参
+
 - **编队飞行**。原型用长机飞行轨迹定义槽位，长机滚转时槽位高度保持相对于长机的位置。远处截入预计航迹，靠近后沿槽位的速度收拢。重编、接近和守位共用一套转向，油门与减速板仍每 0.05 秒刷新。快速下沉、低表速或姿态发散会解除守位标记。将 `strongRejoin.trajectoryPrototype` 设为 `false` 可切回 0.4.10 的跟飞和自动汇聚路径。
 - **同步机动趋势**。默认开启。僚机接近槽位、航向接近且表速充足时，用长机开始滚转和俯仰的角速度提前转动目标姿态。槽位速度仍由各机的轨迹独立计算。只把 `strongRejoin.maneuverCueEnabled` 设为 `false` 可对照 0.4.11 的控制效果。短时对照可把 `diagnostics.intervalSec` 改为 `0.1`。日志记录 `cueBankDeg`、`cuePitchDeg`、`turnReqMps2`、`turnCapMps2`、`turnCmdMps2`、`turnAuthority`、`bankCmdDeg` 和 `bankCapDeg`，可和 `nG` 实测过载一起看。
 - **地形避险与安全汇聚**。重编下沉明显快于长机时先回正止沉，地形风险过高时交还原版避险。超过 3.5 公里时可触发距离汇聚。超过 1.2 公里时，原型每当距离相比上次记录缩短 30 米，就重新开始 25 秒计时。汇聚先测地形、水面及友机间距。合格才落在长机后方约 650 米，离地或水面至少 300 米。手动归队与自动汇聚共用冷却，手动另检查长机姿态、表速和落点前方两秒的净空。
-- **开局编队**。战前默认复制玩家机型给三个预选僚机。用 squadRoster.matchPlayerAircraft 选择 same_unit、same_family 或 off。formationStartup.preferBehind 默认优先离玩家近的后方出生位，joinDelaySec 和 slotStaggerSec 默认在玩家离地 3 秒后，每隔 1 秒放行一架。两项设为 0 可立即入队。
+- **开局编队**。战前默认复制玩家机型给三个预选僚机。用 squadRoster.matchPlayerAircraft 选择同款 `same_unit`、同族 `same_family` 或保留原机 `off`。同族优先关联机型，找不到时按同类且对局权重相差不超过 0.34 的候选机筛选，最后回退玩家机型。开局日志查 `wingman roster` 的 `original/assigned/reason`。formationStartup.preferBehind 默认优先离玩家近的后方出生位，joinDelaySec 和 slotStaggerSec 默认在玩家离地 3 秒后，每隔 1 秒放行一架。两项设为 0 可立即入队。
 - **实机验收**。每秒记录模式、淡入进度、整机姿态误差和横滚误差。用 `upY` 对照 `goalUpY` 确认机背朝向，`rollOmega` 与 `rollDvCmd` 可核对横滚响应。自然入槽时的 `bindSent` 统计当前一次入槽的绑定。`omegaAxisSign` 三项是对内置轴转换的修正，默认全 1，旧默认配置可直接使用。
 - **集火和归队黑匣子**。集火回执记录长机选中目标和距离；僚机每秒记录任务目标、原生反馈的实际目标以及弹药变化。原生反馈当前不能区分雷达锁定与其他选中方式，所以记 `sensor=unknown`。弹药下降记录为观测值，发射方式和命中仍需对照实机。安全汇聚成功时记录 `manual`、`distance` 或 `rejoin_time` 与进度；`closingMps` 为正表示当前正在缩小与三维槽位的距离。
 - **小队绿名机制说明**：通过官方 `set_bot_squad` API 将选中僚机编入与玩家同组的 `squadId=1`，使记分板、小队图标、战斗日志与小队语音合法变绿（`DISPERSE` 或停用自动恢复）；经实查 `2.61.0.11` 全量脚本，离线 AI 无联机共享 `MPlayer.squadId` 写入接口，战场 3D 抬头蓝标颜色由 C++ 渲染侧控制，保持零内存偏移合规边界不越界改写。
@@ -59,9 +74,9 @@
 ## 开关与复原
 
 ```powershell
-$PY = "D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe"
-$SM = "D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py"
+$PY = "<GAME_ROOT>\runtime\python\python.exe"
+$SM = "script-mods/scriptmod.py"
 
-& $PY -X utf8 $SM install "D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod\package\air_wingman_ac8" --enable
+& $PY -X utf8 $SM install "script-mods/projects\air-wingman-ac8-mod\package\air_wingman_ac8" --enable
 & $PY -X utf8 $SM disable air_wingman_ac8
 ```

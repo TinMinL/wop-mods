@@ -17,12 +17,13 @@ from pathlib import Path, PurePosixPath
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 LOADER_DIR = PROJECT_DIR.parents[1]
 PKG_DIR = PROJECT_DIR / "package" / "naval_ai_overhaul"
-REAL_GAME_ROOT = PROJECT_DIR.parents[2] / "WarThunderOffline"
 
 if str(LOADER_DIR) not in sys.path:
     sys.path.insert(0, str(LOADER_DIR))
 
 import scriptmod  # noqa: E402
+
+REAL_GAME_ROOT = Path(os.environ.get("WOP_NAVAL_GAME_ROOT", scriptmod.DEFAULT_GAME_ROOT))
 
 
 NAVAL_TIER_BOAT = 1
@@ -407,6 +408,29 @@ def compute_bucket_quotas_py(n_bots: int, active_buckets: list[str], ratios: dic
 
 
 class TestNavalPolicyUnit(unittest.TestCase):
+    def test_target_policy_and_dispatch_in_das_vm(self) -> None:
+        compiler = os.environ.get("DASLANG") or shutil.which("daslang")
+        if not compiler:
+            self.skipTest("set DASLANG to the daScript SDK executable")
+        policy = (PKG_DIR / "files/game/mod_naval_ai_policy_common.das").read_text("utf-8")
+        runtime = (PKG_DIR / "files/game/mod_naval_ai.das").read_text("utf-8")
+        # Standalone SDK supplies math directly. Preserve the function bodies and
+        # adapt only the game ECS query bindings and entity identifier type.
+        policy = policy[policy.index("let NAVAL_TIER_BOAT"):]
+        combat = runtime[runtime.index("def wtoffline_naval_combat_es"):runtime.index("def private wtoffline_naval_send_move")]
+        target = runtime[runtime.index("def wtoffline_naval_target_es"):runtime.index("def private wtoffline_naval_issue_evade")]
+        systems = (combat + target).replace(" : EntityId", " : uint").replace("query() <| $ [es]", "candidates() <| $")
+        systems = systems.replace("query(evt.offender.eid) <| $ [es]", "offender(evt.offender.eid) <| $")
+        systems = re.sub(r"\b\w+ aka (\w+)", r"\1", systems).replace("!!evt.offender.eid", "evt.offender.eid != 0u")
+        fixture = (PROJECT_DIR / "tests/naval_target_vm.das").read_text("utf-8")
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "naval_target_vm.das"
+            script.write_text(fixture.replace("// @policy", policy).replace("// @systems", systems), encoding="utf-8")
+            result = subprocess.run([compiler, "-v1syntax", str(script)], cwd=td,
+                                    capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("NAVAL_TARGET_VM_OK", result.stdout)
+
     def test_package_layout_and_api_boundaries(self) -> None:
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text("utf-8"))
         defaults = json.loads((PKG_DIR / "config" / "defaults.json").read_text("utf-8"))
@@ -416,17 +440,17 @@ class TestNavalPolicyUnit(unittest.TestCase):
         bot_blk = (PKG_DIR / "files" / "aces" / "offline_ship_bot.blk").read_text("utf-8")
 
         self.assertEqual(manifest["id"], "naval_ai_overhaul")
-        self.assertEqual(manifest["version"], "0.2.7-mvp")
+        self.assertEqual(manifest["version"], "0.5.0-rc2")
         self.assertEqual(manifest["clientVersion"], ">=2.61.0.0 <3.0.0")
-        self.assertEqual(len(manifest["textPatches"]), 15)
+        self.assertEqual(len(manifest["textPatches"]), 21)
         self.assertFalse((PKG_DIR / "files" / "game" / "README.md").exists())
         self.assertFalse((PKG_DIR / "files" / "gui" / "README.md").exists())
 
         for idx, tp in enumerate(manifest["textPatches"]):
-            self.assertIn(tp["mode"], ("insert_after", "insert_before", "append"), f"patch {idx}")
+            self.assertIn(tp["mode"], ("insert_after", "insert_before", "replace_exact", "append"), f"patch {idx}")
             self.assertNotIn("anchor", tp, f"patch {idx} should use anchors list")
             self.assertIsInstance(tp.get("anchors"), list, f"patch {idx}")
-            self.assertGreaterEqual(len(tp["anchors"]), 2, f"patch {idx}")
+            self.assertGreaterEqual(len(tp["anchors"]), 1 if tp["target"] == "scripts/offline/combat.nut" else 2, f"patch {idx}")
             self.assertIsInstance(tp.get("skipIfPresent"), str, f"patch {idx}")
             self.assertTrue(tp["skipIfPresent"], f"patch {idx}")
             if tp["target"] == "scripts/offline/profile.nut":
@@ -1065,6 +1089,99 @@ class TestNavalPolicyUnit(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("NAVAL_ROSTER_OK", result.stdout)
+        self.assertIn("NAVAL_DIFFICULTY_OK", result.stdout)
+
+    def test_player_spawn_boost_threshold_and_one_command_per_life(self) -> None:
+        common = (PKG_DIR / "files/game/mod_naval_ai_policy_common.das").read_text("utf-8")
+        source = (PKG_DIR / "files/game/mod_naval_ai.das").read_text("utf-8")
+        start = source.index("def wtoffline_naval_player_spawn_es")
+        end = source.index("def private wtoffline_naval_ship_incapacitated", start)
+        system = source[start:end]
+        expression = re.search(r"def naval_player_spawn_should_boost[^\n]+\n +return ([^\n]+)", common)
+        self.assertIsNotNone(expression)
+        self.assertEqual(expression[1], "speedMps >= 0.0 && speedMps < 1.5")
+        threshold = float(expression[1].rsplit(" ", 1)[1])
+        for speed, eligible in ((0, True), (1.49, True), (1.5, False), (2, False), (-1, False)):
+            self.assertEqual(0 <= speed < threshold, eligible)
+
+        self.assertIn("static_if typeinfo has_field<vel>", system)
+        self.assertIn("wtoffline_naval_is_human_unit(unit)", system)
+        self.assertIn("wtoffline_naval_is_delayed_unit(unit)", system)
+        self.assertIn("controlled.eid != eid", system)
+        self.assertIn("wtoffline_naval_player__spawnIndex < 0", system)
+        first_ready = system.index("g_naval_spawn_life = life")
+        gate = "if g_naval_spawn_battle == battle && life <= g_naval_spawn_life"
+        self.assertLess(system.index(gate), first_ready)
+        self.assertLess(system.index("g_naval_spawn_battle = battle"), first_ready)
+        consumed = (0, -1)
+        accepted = []
+        for battle, life, eid, ready, controlled, speed in (
+            (11, 0, 40, False, True, 0),   # placeholder
+            (11, 0, 40, True, False, 0),   # stale entity
+            (11, 0, 41, True, True, 0),    # confirmed native replacement
+            (11, 0, 42, True, True, 0),    # same life now on another ECS entity
+            (11, 1, 42, True, True, 2),    # new life has already started moving
+            (11, 1, 43, True, True, 0),    # stopping does not rearm it
+            (11, 2, 43, True, True, 0),    # next life may boost
+            (12, 0, 43, True, True, 0),    # first life of next battle
+        ):
+            if ready and controlled and (battle != consumed[0] or life > consumed[1]):
+                consumed = battle, life
+                if 0 <= speed < threshold:
+                    accepted.append((battle, life, eid))
+        self.assertEqual(accepted, [(11, 0, 41), (11, 2, 43), (12, 0, 43)])
+        self.assertLess(first_ready, system.index("if !naval_player_spawn_should_boost"))
+        self.assertEqual(system.count('call_mission_action("unitSetProperties", properties)'), 1)
+        self.assertNotIn('"aiEnabled"', system)
+        self.assertNotIn("set_destination_way_point", system)
+        self.assertIn("sampledMps={speedMps}", system)
+
+    def test_backend_roster_and_option_boundaries_on_both_releases(self) -> None:
+        # Fresh interpreters isolate baseline-specific Python modules. ProfileStore receives
+        # a new temp profile for each run. No official Save directory is opened.
+        probe = """
+import copy, json, sys, tempfile
+from pathlib import Path
+game = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(game / "backend"))
+import bots, service
+active = {"id": "fleet-test", "modeRules": {"id": "offline_fleet_arcade", "group": "fleet"},
+          "botPlan": {"teams": [{"army": 1, "players": [{"id": "registered", "lifeIndex": 0}]}]}}
+old = copy.deepcopy(active)
+bots.advance({"activeBattle": active}, {"battleId": "fleet-test", "botId": "client-only", "lifeIndex": 0}, {})
+assert active == old
+with tempfile.TemporaryDirectory(prefix="naval-profile-") as temp:
+    catalog = json.loads((game / "data/unit-catalog.json").read_bytes())["units"]
+    store = service.ProfileStore(Path(temp), catalog)
+    try:
+        revision = store.read()["revision"]
+        try:
+            store.apply({"action": "set_options", "operationId": "test-naval-options", "revision": revision,
+                         "payload": {"navalAiDifficulty": {"enemy": {"preset": "expert"}}}})
+        except ValueError as error:
+            assert "Unsupported offline option" in str(error)
+        else:
+            raise AssertionError("set_options accepted an unregistered field")
+        assert store.read()["revision"] == revision
+    finally:
+        store.db.close()
+"""
+        for game_name in ("WarThunderOffline", "WarThunderOffline_095+"):
+            with self.subTest(game=game_name):
+                game = scriptmod.DEFAULT_GAME_ROOT.parent / game_name
+                result = subprocess.run([sys.executable, "-B", "-X", "utf8", "-c", probe, str(game)],
+                                        capture_output=True, encoding="utf-8", timeout=45)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_all_naval_maps_stress(self) -> None:
+        runner = os.environ.get("QUIRREL_WASM_RUNNER")
+        if not runner or not shutil.which("node"):
+            self.skipTest("requires Node and QUIRREL_WASM_RUNNER")
+        result = subprocess.run(["node", str(PROJECT_DIR / "tests/naval_maps_vm.cjs"),
+                                 runner, str(REAL_GAME_ROOT / "data")],
+                                capture_output=True, encoding="utf-8", timeout=120)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("MAPS_OK maps=152 teamPlans=1216 overCapacityRejected=304", result.stdout)
 
     def test_mixed_roster_eligibility_and_quotas_against_real_catalog(self) -> None:
         cat = json.loads((REAL_GAME_ROOT / "data/unit-catalog.json").read_text("utf-8"))["units"]
@@ -1077,7 +1194,7 @@ class TestNavalPolicyUnit(unittest.TestCase):
         self.assertEqual(len(quotas16), 16)
         self.assertEqual(
             {b: quotas16.count(b) for b in ("boat", "destroyer", "cruiser", "battleship")},
-            {"boat": 2, "destroyer": 4, "cruiser": 5, "battleship": 5},
+            {"boat": 5, "destroyer": 2, "cruiser": 3, "battleship": 6},
         )
 
         quotas15 = compute_bucket_quotas_py(15, ["boat", "destroyer", "cruiser", "battleship"], ratios)
@@ -1203,6 +1320,10 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
             [
                 "gui/offline/free_notice.tpl",
                 "scripts/offline/settings.nut",
+                "scripts/offline/combat.nut",
+                "scripts/offline/battle.nut",
+                "gui/offline/settings.tpl",
+                "scripts/offline/optionswindow.nut",
                 "scripts/offline/profile.nut",
                 "scripts/offline/missionbuilder.nut",
                 "scripts/offline/aidirector.nut",
@@ -1244,13 +1365,48 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
             out.extend(self._collect_block_types(child))
         return out
 
+    def test_offline_settings_save_and_reopen(self) -> None:
+        runner = os.environ.get("QUIRREL_WASM_RUNNER")
+        if not runner or not shutil.which("node"):
+            self.skipTest("requires Node and QUIRREL_WASM_RUNNER")
+        with tempfile.TemporaryDirectory(prefix="naval-json-module-") as directory:
+            module = Path(directory) / "json.nut"
+            module.write_bytes(self._unpack_member(self.base_copy_root / "client/gui.vromfs.bin", "std/json.nut"))
+            result = subprocess.run(["node", str(PROJECT_DIR / "tests/naval_settings_vm.cjs"), runner, str(module)],
+                                    capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SETTINGS_OK", result.stdout)
+
+    def test_hud_messages_keep_native_score_and_action_on_both_versions(self):
+        runner = os.environ.get("QUIRREL_WASM_RUNNER")
+        if not runner or not shutil.which("node"):
+            self.skipTest("requires Quirrel WASM runner and Node")
+        member = "scripts/offline/combat.nut"
+        patches = json.loads((PKG_DIR / "script_mod.json").read_bytes())["textPatches"]
+        for root_name in ("WarThunderOffline", "WarThunderOffline_095+"):
+            root = REAL_GAME_ROOT.parent / root_name
+            arc = scriptmod._baseline_dir(root, "2.61.0.11") / "gui.vromfs.bin"
+            if not arc.is_file():
+                arc = root / "client/gui.vromfs.bin"
+            source = self._unpack_member(arc, member).decode("utf-8")
+            for patch in patches:
+                if patch["target"] == member:
+                    source = scriptmod._apply_text_patch(source, patch, "naval_ai_overhaul")
+            function = source.split("function addScore(", 1)[1].split("\nfunction ", 1)[0]
+            with self.subTest(root=root_name), tempfile.TemporaryDirectory() as td:
+                fixture = Path(td) / "addScore.nut"
+                fixture.write_text("function addScore(" + function, encoding="utf-8")
+                result = subprocess.run(["node", str(PROJECT_DIR / "tests/naval_hud_vm.cjs"), runner, str(fixture)],
+                                        capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_validate_command_on_naval_package(self) -> None:
         res = scriptmod.validate_command(PKG_DIR)
         self.assertTrue(res["valid"])
         self.assertEqual(res["id"], "naval_ai_overhaul")
-        self.assertEqual(res["version"], "0.2.7-mvp")
+        self.assertEqual(res["version"], "0.5.0-rc2")
         self.assertEqual(res["clientVersion"], ">=2.61.0.0 <3.0.0")
-        self.assertEqual(res["textPatches"], 15)
+        self.assertEqual(res["textPatches"], 21)
 
     def test_cross_version_check_compat_fallback_anchors_and_idempotency(self) -> None:
         self.assertTrue(scriptmod.version_matches(">=2.61.0.0 <3.0.0", "2.61.0.11"))
@@ -1261,7 +1417,7 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
         compat = scriptmod.check_compat(REAL_GAME_ROOT, PKG_DIR)
         self.assertTrue(compat["compatible"])
         self.assertTrue(compat["versionCompatible"])
-        self.assertEqual(len(compat["textPatches"]), 15)
+        self.assertEqual(len(compat["textPatches"]), 21)
         for patch_res in compat["textPatches"]:
             self.assertTrue(patch_res["ok"])
             self.assertEqual(patch_res.get("matchedAnchorIndex"), 0)
@@ -1272,17 +1428,17 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
 
         # Mutated 2.63.0.1 archive: break primary anchors on missionbuilder, profile, aidirector, and units.blk
         mb_raw = self._unpack_member(self.base_copy_root / "client/gui.vromfs.bin", "scripts/offline/missionbuilder.nut").decode("utf-8")
-        mb_mut = mb_raw.replace(
+        mb_mut = mb_raw.replace("\r\n", "\n").replace(
             'from "unitCalculcation" import get_aircraft_fuel_consumption, get_aircraft_max_fuel',
             'from "unitCalculcation" import get_aircraft_fuel_consumption, get_aircraft_max_fuel, get_future_stat',
             1,
         ).replace(
-            'properties.speed = mode.group == "army" ? 70.0 : mode.group == "fleet" ? 30.0 : 250.0',
-            'properties.speed = mode.group == "army" ? 75.0 : mode.group == "fleet" ? 35.0 : 260.0',
+            '        // The native air participant system owns all subsequent flight orders.\n',
+            '',
             1,
         )
         prof_raw = self._unpack_member(self.base_copy_root / "client/gui.vromfs.bin", "scripts/offline/profile.nut").decode("utf-8")
-        prof_mut = prof_raw.replace(
+        prof_mut = prof_raw.replace("\r\n", "\n").replace(
             "  runtime = nextRuntime\n  snapshot = nextSnapshot\n  nativeMods.sync(snapshot.profile)",
             "  runtime = nextRuntime\n  // runtime updated\n  snapshot = nextSnapshot\n  nativeMods.sync(snapshot.profile)",
             1,
@@ -1331,6 +1487,8 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
         }
         for tp in manifest["textPatches"]:
             key = (tp["archive"], tp["target"])
+            if key not in texts:
+                texts[key] = self._unpack_member(self.base_copy_root / "client/gui.vromfs.bin", tp["target"]).decode("utf-8")
             once, info1 = scriptmod._apply_text_patch(texts[key], tp, manifest["id"], return_info=True)
             self.assertEqual(info1["status"], "applied")
             twice, info2 = scriptmod._apply_text_patch(once, tp, manifest["id"], return_info=True)
@@ -1398,9 +1556,12 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
         mb_text = self._unpack_member(gui_arc, "scripts/offline/missionbuilder.nut").decode("utf-8").replace("\r\n", "\n")
         self.assertIn('let modNavalAi = require("%scripts/offline/mod_naval_ai.nut")', mb_text)
         self.assertIn("modNavalAi.syncActiveBattle(active)", mb_text)
-        self.assertIn("modNavalAi.applyNavalAmmo(actor, bot.unit, bot.actor)", mb_text)
-        self.assertIn("modNavalAi.applyStartProperties(properties, bot, mode)", mb_text)
+        self.assertIn("modNavalAi.applyNavalAmmo(actor, bot.unit, bot.actor, bot.army)", mb_text)
+        self.assertIn("modNavalAi.applyStartProperties(properties, actor, bot, mode)", mb_text)
         self.assertIn("modNavalAi.addStartOrders(actions, full, active, bot, index, team)", mb_text)
+        battle_text = self._unpack_member(gui_arc, "scripts/offline/battle.nut").decode("utf-8")
+        self.assertEqual(battle_text.count(".confirmPlayerSpawn(navalActive, data.unit)"), 1)
+        self.assertLess(battle_text.index("doRespawnPlayer()"), battle_text.index("// modNavalAiConfirmPlayerSpawn"))
 
         prof_text = self._unpack_member(gui_arc, "scripts/offline/profile.nut").decode("utf-8").replace("\r\n", "\n")
         for marker in ("modNavalAiBindSync", "modNavalAiSuccessSync", "modNavalAiFallbackSync"):
@@ -1410,8 +1571,8 @@ class TestRealArchiveOverlayE2E(unittest.TestCase):
         ad_text = self._unpack_member(gui_arc, "scripts/offline/aidirector.nut").decode("utf-8").replace("\r\n", "\n")
         self.assertIn('let modNavalAi = require("%scripts/offline/mod_naval_ai.nut")', ad_text)
         self.assertIn("modNavalAi.applyRespawnRequest(request, next, current)", ad_text)
-        self.assertIn("modNavalAi.applyNavalAmmo(request, next.unit, next.actor)", ad_text)
-        self.assertIn('flightPayload == "" && greatWar == null && !air && ["ships", "boats"].contains(group) && modNavalAi.isEnabled()', ad_text)
+        self.assertIn("modNavalAi.applyNavalAmmo(request, next.unit, next.actor, next.army)", ad_text)
+        self.assertIn('flightPayload == "" && greatWar == null && !air && ["ships", "boats"].contains(group) && modNavalAi.isEnabled(current)', ad_text)
         self.assertIn('modNavalAi.buildRespawnActions(next, current).saveToTextFile(navalPayload)', ad_text)
         self.assertIn('if (active.modeRules.group == "fleet") {\n    modNavalAi.tick(active)', ad_text)
         world_text = self._unpack_member(gui_arc, "scripts/offline/worldbuilder.nut").decode("utf-8").replace("\r\n", "\n")

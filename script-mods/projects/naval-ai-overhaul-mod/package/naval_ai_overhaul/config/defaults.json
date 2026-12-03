@@ -5,7 +5,11 @@
   "fixRespawnOrders": true,
   "enableAutoDamageControl": true,
   "damageControlPolicy": {
-    "priorityOrder": ["unwatering", "extinguish", "repair"],
+    "priorityOrder": [
+      "unwatering",
+      "extinguish",
+      "repair"
+    ],
     "avoidTriplePenaltyOverlap": true,
     "checkIntervalSec": 1.0
   },
@@ -35,7 +39,8 @@
     "smallArrivalRadiusMeters": 220.0,
     "shallowProbeLookAheadMeters": 250.0,
     "minSafeWaterDepthMeters": 5.0,
-    "fleetColumnFormation": true
+    "fleetColumnFormation": true,
+    "enabled": true
   },
   "mixedRoster": {
     "enabled": true,
@@ -45,10 +50,10 @@
     "matchBattleRatingBand": false,
     "respectBoatOnlySpawn": false,
     "ratios": {
-      "boat": 0.15,
-      "destroyer": 0.25,
-      "cruiser": 0.30,
-      "battleship": 0.30
+      "boat": 0.3,
+      "destroyer": 0.15,
+      "cruiser": 0.17,
+      "battleship": 0.38
     }
   },
   "tactics": {
@@ -62,5 +67,39 @@
     "reportDamageControl": true,
     "reportNavigation": true,
     "reportRespawn": true
+  },
+  "navalAiDifficulty": {
+    "enemy": {
+      "preset": "standard",
+      "gunnery": 50,
+      "shooting": 50,
+      "damageControl": 50,
+      "aggression": 50,
+      "ammo": 50
+    },
+    "ally": {
+      "preset": "standard",
+      "gunnery": 50,
+      "shooting": 50,
+      "damageControl": 50,
+      "aggression": 50,
+      "ammo": 50
+    }
+  },
+  "fleetSize": {
+    "perTeam": 24,
+    "enabled": true
+  },
+  "playerSpawnBoost": {
+    "enabled": true
+  },
+  "berthSeparation": {
+    "enabled": true
+  },
+  "targeting": {
+    "enabled": true,
+    "sameClassBias": "standard",
+    "crossClassAggro": true,
+    "playerFocus": "auto"
   }
 }

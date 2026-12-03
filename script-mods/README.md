@@ -64,12 +64,12 @@ script-mods/
 使用游戏自带 Python 运行（若遇到 `client/aces.vromfs.bin` 管理员 ACL 权限错误，请使用管理员终端或对应 `.cmd`）：
 
 ```powershell
-$PY = "D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe"
-$SM = "D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py"
+$PY = "<GAME_ROOT>\runtime\python\python.exe"
+$SM = "script-mods/scriptmod.py"
 
 # 1. 校验模组包 & 跨版本只读体检（游戏更新后优先跑这一步）
-& $PY -X utf8 $SM validate "D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod\package\air_wingman_ac8"
-& $PY -X utf8 $SM check-compat "D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod\package\air_wingman_ac8"
+& $PY -X utf8 $SM validate "script-mods/projects\air-wingman-ac8-mod\package\air_wingman_ac8"
+& $PY -X utf8 $SM check-compat "script-mods/projects\air-wingman-ac8-mod\package\air_wingman_ac8"
 
 # 2. 只读聚合盘点 / 状态 / 完整性校验
 & $PY -X utf8 $SM inventory
@@ -77,7 +77,7 @@ $SM = "D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py"
 & $PY -X utf8 $SM verify
 
 # 3. 安装并启用
-& $PY -X utf8 $SM install "D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod\package\air_wingman_ac8" --enable
+& $PY -X utf8 $SM install "script-mods/projects\air-wingman-ac8-mod\package\air_wingman_ac8" --enable
 
 # 4. 单独停用某个模组（自动从基线重算剩余已启用模组）
 & $PY -X utf8 $SM disable air_wingman_ac8

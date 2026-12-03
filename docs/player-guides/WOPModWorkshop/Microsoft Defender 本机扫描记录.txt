@@ -1,0 +1,26 @@
+Microsoft Defender local custom scan
+Engine platform: 4.18.26100.4
+AM Engine: 1.1.26100.4
+Signature: 1.463.583.0 (Updated: 2026-12-03 11:12:37 +08:00)
+
+[1/2]
+File: WOPModWorkshop_v1.1.0-beta.zip
+Size: 151010 bytes
+SHA-256: 374944dd2fe1a222151d5f9755056590fa48a3a0430503ec2f37e188df7663f2
+Scan time: 2026-12-03 19:20:08 +08:00
+Exit code: 0
+
+Scan starting...
+Scan finished.
+Scanning <RELEASE_LATEST>/WOPModWorkshop_v1.1.0-beta.zip found no threats.
+
+[2/2]
+File: WOPModWorkshop.exe
+Size: 204288 bytes
+SHA-256: 7cad8ac17287671e4bc306e9058f0ba4e0adee5770a120bd6ab8dc74b0b3ce6e
+Scan time: 2026-12-03 19:19:19 +08:00
+Exit code: 0
+
+Scan starting...
+Scan finished.
+Scanning <WORKSPACE>/WOPModWorkshop.exe found no threats.

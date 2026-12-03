@@ -285,12 +285,14 @@ def private wtoffline_wingman_force_status(actor : string; seq : int; status : s
 // GUI formation admission uses the native player's first airborne sample.
 [es(tag=server, no_order)]
 def wtoffline_wingman_leader_flight_es(_act : UpdateStageInfoAct;
-  unit__ref : UnitRef;
+  var unit__ref : UnitRef&;
   wtoffline_air_ai__phase : int;
-  var wtoffline_wingman__leaderAirborne : bool&)
+  var wtoffline_wingman__leaderForward : float3&; var wtoffline_wingman__leaderAirborne : bool&;
+  var wtoffline_wingman__leaderSelectedTarget : EntityId&)
   if wtoffline_air_ai__phase != 0
     return
-  let unit = unit__ref.unit
+  let unit : Unit const? = unit__ref.unit
+  wtoffline_wingman__leaderSelectedTarget = INVALID_ENTITY_ID
   if !wtoffline_wingman_unit_ready(unit)
     wtoffline_wingman__leaderAirborne = false
     return
@@ -298,9 +300,74 @@ def wtoffline_wingman_leader_flight_es(_act : UpdateStageInfoAct;
   let own = human != null ? getOwnedUnit(*human) : null
   if (own != null && own.eid == unit.eid) || wtoffline_wingman_is_human_unit(unit)
     let fmw = as_fmw(unit)
-    wtoffline_wingman__leaderAirborne = !fmw.isOnGround
+    // The stock air contact excludes surface units. Publish the human selection before that filter.
+    let selected = get_unit_target(unit__ref.unit)
+    if selected != null && selected.isAlive && !selected.isDelayed && !selected.isLoading && selected.army != unit.army
+      wtoffline_wingman__leaderSelectedTarget = selected.eid
+    wtoffline_wingman__leaderForward = unit.unitTm[0]
+    wtoffline_wingman__leaderAirborne = fmw != null && !fmw.isOnGround
+
+// Sample native aircraft inventory at 2 Hz for selected wingmen, independent of the flight query.
+[es(tag=server, no_order)]
+def wtoffline_wingman_cas_inventory_es(act : UpdateStageInfoAct; unit__ref : UnitRef;
+  wtoffline_wingman__isPlayerWingman : bool; wtoffline_wingman__modEnabled : bool;
+  var wtoffline_wingman__casClock : float&; var wtoffline_wingman__casStores : int&)
+  if !wtoffline_wingman__modEnabled || !wtoffline_wingman__isPlayerWingman
+    wtoffline_wingman__casStores = -1
+    wtoffline_wingman__casClock = 0.0
+    return
+  wtoffline_wingman__casClock -= act.dt
+  if wtoffline_wingman__casClock > 0.0
+    return
+  wtoffline_wingman__casClock = 0.5
+  let unit = unit__ref.unit
+  var stores = 0
+  for group in fixed_array(WeaponTriggerGroups.TRIGGER_GROUP_BOMBS, WeaponTriggerGroups.TRIGGER_GROUP_ROCKETS,
+                           WeaponTriggerGroups.TRIGGER_GROUP_ROCKETS_TERTIARY)
+    stores += wtoffline_air_group_ammo(unit, group)
+  wtoffline_wingman__casStores = stores
 
 // Keep the phase-9 state query within the engine's ECS component budget.
+struct WingmanAeroRequest
+  stage : int = 0
+  age : float = 0.0
+  targetDeg : float = 80.0
+
+def private wtoffline_read_aero(eid : EntityId) : WingmanAeroRequest
+  var request = WingmanAeroRequest()
+  query(eid) <| $ [es] (wtoffline_wingman__aeroStage : int; wtoffline_wingman__aeroAge : float; wtoffline_wingman__cobraTargetDeg : float)
+    request.stage = wtoffline_wingman__aeroStage
+    request.age = wtoffline_wingman__aeroAge
+    request.targetDeg = wtoffline_wingman__cobraTargetDeg
+  return request
+
+def private wtoffline_write_aero(eid : EntityId; stage : int; age : float; reason : string)
+  query(eid) <| $ [es] (var wtoffline_wingman__aeroStage : int&; var wtoffline_wingman__aeroAge : float&;
+                          var wtoffline_wingman__aeroStatus : das_string&)
+    wtoffline_wingman__aeroStage = stage
+    wtoffline_wingman__aeroAge = age
+    if reason != ""
+      wtoffline_wingman__aeroStatus := reason
+
+def private wtoffline_cancel_aero(eid : EntityId; actor : string; stage : int; reason : string)
+  wtoffline_write_aero(eid, AERO_OFF, 0.0, reason)
+  print("WTOFFLINE wingman aerobatic actor={actor} from={wingman_aero_label(stage)} stage=OFF reason={reason}\n")
+
+def private wtoffline_friend_clearance(unit, leader : Unit const?) : float
+  var clearance = 1000000.0
+  query() <| $ [es] (unit__ref : UnitRef)
+    let other = unit__ref.unit
+    if other != null && other.eid != unit.eid && other.eid != leader.eid && other.army == unit.army && other.isAlive && !other.isDelayed
+      clearance = min(clearance, wingman_aero_clearance(unit.pos - other.pos, unit.vel - other.vel))
+  return clearance
+
+def private wtoffline_apply_wingman_impulse(eid : EntityId; dv, dOmega : float3) : bool
+  var applied = false
+  query(eid) <| $ [es] (var plane_net_phys : PlaneActor&)
+    plane_net_phys.phys |> flight_model_addImpulseImmediately(dv, dOmega)
+    applied = true
+  return applied
+
 def private wtoffline_wingman_read_guidance_config(eid : EntityId;
   var softLock : WingmanSoftLockConfig&; var strongRejoin : WingmanRejoinConfig&; var rally : WingmanRallyConfig&) : bool
   var softLockFound = false
@@ -530,6 +597,8 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
   let assigned = wtoffline_wingman__modEnabled && wtoffline_wingman__isPlayerWingman
   let unit = unit__ref.unit
   let ready = wtoffline_wingman_unit_ready(unit)
+  let aero = ((unit != null && (assigned || wtoffline_wingman__softLockState == WINGMAN_MODE_AEROBATIC))
+    ? wtoffline_read_aero(unit.eid) : WingmanAeroRequest())
   let request = assigned && ready ? wtoffline_wingman__forceRejoinSeq : 0
   if request != wtoffline_wingman__forceRejoinSeenSeq
     let old = wtoffline_wingman__forceRejoinSeenSeq
@@ -559,11 +628,25 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
         let impactSec = found && unit.vel.y < -1.0 ? max(0.0, agl) / -unit.vel.y : -1.0
         print("WTOFFLINE wingman terrain yield actor={unit__missionName} sink={unit.vel.y} agl={agl} verticalImpactSec={impactSec}\n")
       wtoffline_wingman__terrainYieldSec = 2.5
+  if aero.stage != AERO_OFF && nearSink
+    wtoffline_wingman__terrainYieldSec = max(wtoffline_wingman__terrainYieldSec, 2.5)
   if assigned && ready && wtoffline_air_ai__phase == 9
     if safety != WINGMAN_SAFETY_NONE || wtoffline_wingman__terrainYieldSec > 0.0
       wtoffline_air_ai__phase = 1
   let formationActive = assigned && wtoffline_air_ai__phase == 9
 
+  if aero.stage != AERO_OFF && (!formationActive || !ready)
+    let reason = nearSink || wtoffline_wingman__terrainYieldSec > 0.0 || safety == WINGMAN_SAFETY_TERRAIN ? "terrain" : "takeover"
+    if reason == "terrain" && ready && !wtoffline_air_ai__boundaryOwned
+      let motion = WingmanMotion(vel = unit.vel, flight = safe_read_fm_sample(unit),
+        frame = WingmanSlotFrame(fwd = unit.unitTm[0], up = unit.unitTm[1], left = unit.unitTm[2]))
+      var signs = float3(1.0)
+      query(unit.eid) <| $ [es] (wtoffline_wingman__omegaAxisSign : float3)
+        signs = wtoffline_wingman__omegaAxisSign
+      let level = wingman_aero_level_out(motion, signs, dt)
+      let applied = wtoffline_apply_wingman_impulse(unit.eid, level.deltaVel, level.deltaOmega)
+      print("WTOFFLINE wingman aerobatic actor={unit__missionName} slot={wtoffline_wingman__slot} stage=LEVEL_OUT applied={applied} yieldSec={wtoffline_wingman__terrainYieldSec}\n")
+    wtoffline_cancel_aero(unit.eid, unit__missionName, aero.stage, reason)
   if !formationActive
     if manualPending
       let waiting = wtoffline_wingman__terrainYieldSec > 0.0 ? "terrain" : (safety != WINGMAN_SAFETY_NONE ? "native_safety" : "await_formation")
@@ -613,8 +696,9 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
           add(properties, "targetAir", false)
           add(properties, "targetGnd", false)
           add(properties, "attack_type", "hold_fire")
-        elif !nativeSafety && (wtoffline_air_ai__phase == 1 || wtoffline_air_ai__phase == 2)
-          add(properties, "targetAir", true)
+        elif !nativeSafety && wtoffline_air_ai__phase >= 1 && wtoffline_air_ai__phase <= 3
+          add(properties, "targetAir", wtoffline_air_ai__phase != 3)
+          add(properties, "targetGnd", wtoffline_air_ai__phase == 3)
           add(properties, "attack_type", "fire_at_will")
         call_mission_action("unitSetProperties", properties)
       wtoffline_wingman__lastAppliedSeq = wtoffline_wingman__commandSeq
@@ -639,7 +723,8 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
   wtoffline_wingman__ctrlAccumSec += act.dt
   wtoffline_wingman__diagAccumSec += act.dt
   let elapsed = wtoffline_wingman__ctrlAccumSec
-  let controlDue = interval <= 0.0 || elapsed + 0.000001 >= interval
+  let aeroHandoff = wtoffline_wingman__softLockState == WINGMAN_MODE_AEROBATIC && aero.stage == AERO_OFF
+  var controlDue = aeroHandoff || interval <= 0.0 || elapsed + 0.000001 >= interval
   let diagDue = wtoffline_wingman__diagEnabled && wtoffline_wingman__diagAccumSec + 0.000001 >= diagInterval
   if controlDue
     wtoffline_wingman__ctrlAccumSec = interval > 0.0 ? max(0.0, elapsed - floor((elapsed + 0.000001) / interval) * interval) : 0.0
@@ -650,6 +735,8 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
   var strongRejoin = WingmanRejoinConfig()
   var rally = WingmanRallyConfig()
   if leader == null || !wtoffline_wingman_read_guidance_config(unit.eid, softLock, strongRejoin, rally)
+    if aero.stage != AERO_OFF
+      wtoffline_cancel_aero(unit.eid, unit__missionName, aero.stage, "no_leader")
     if manualPending
       let reason = leader == null ? "no_leader" : "missing_config"
       wtoffline_wingman_force_status(unit__missionName, request, reason, wtoffline_wingman__forceRejoinStatus)
@@ -727,6 +814,62 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
   let wmBody = WingmanSlotFrame(fwd = unit.unitTm[0], up = unit.unitTm[1], left = unit.unitTm[2])
   let leaderMotion = WingmanMotion(pos = leader.pos, vel = leader.vel, frame = leadBody, flight = trackingLead)
   let wingMotion = WingmanMotion(pos = unit.pos, vel = unit.vel, frame = wmBody, flight = wm)
+  // This branch is the sole flight controller for the performing entity.
+  if aero.stage != AERO_OFF
+    var groundY = 0.0
+    let measured = (aero.stage == COBRA_ENTRY || aero.stage == COBRA_PREP || diagDue || aero.age == 0.0) && wtoffline_wingman_surface_y(unit.pos, groundY)
+    let agl = measured ? unit.pos.y - groundY : -1.0
+    let leadClearance = wingman_aero_clearance(unit.pos - leader.pos, unit.vel - leader.vel)
+    let friendly = wtoffline_friend_clearance(unit, leader)
+    let next = wingman_aero_step(aero.stage, aero.age, agl, leadClearance, friendly,
+      wtoffline_wingman__leaderSafetyM,
+      max(wtoffline_wingman__critStallIasMps, wtoffline_wingman__stall1gIasMps), aero.targetDeg, wingMotion,
+      nearSink, aero.stage == AEROBATIC_FOLLOW ? max(24.0, softLock.abortMaxG) : max(14.0, softLock.abortMaxG),
+      max(80.0, softLock.abortMaxAoaDeg), wtoffline_wingman__wingmanSepM)
+    let changed = next.stage != aero.stage
+    let age = changed ? 0.0 : aero.age + act.dt
+    wtoffline_write_aero(unit.eid, next.stage, age, next.reason)
+    var power = 1.0
+    var brake = 0.0
+    var output = WingmanImpulse()
+    if next.stage != AERO_OFF
+      wtoffline_wingman__smoothedOffset += wingman_limit_vector(slotAim - wtoffline_wingman__smoothedOffset,
+        max(8.0, softLock.offsetSlideMps) * dt)
+      output = wingman_aero_impulse(next.stage, leaderMotion, wingMotion, wtoffline_wingman__smoothedOffset,
+        aero.targetDeg, dt, softLock, power, brake)
+    if changed || diagDue || aero.age == 0.0
+      print("WTOFFLINE wingman aerobatic actor={unit__missionName} slot={wtoffline_wingman__slot} from={wingman_aero_label(aero.stage)} stage={wingman_aero_label(next.stage)} reason={next.reason} age={aero.age} agl={agl} ias={wm.ias} aoa={wingman_aero_alpha(wingMotion)} targetDeg={aero.targetDeg} nG={wm.overload} bankDeg={wingman_bank_deg(wmBody.fwd, wmBody.up)} leadM={leadClearance} friendM={friendly} pitchRate={wm.omega.z} dPitch={output.deltaOmega.z} cmdPwr={power} cmdBrk={brake} actPwr={wm.power} actBrk={wm.airbrake}\n")
+    if next.stage != AERO_OFF
+      if !wtoffline_wingman__behTreeOwned || !wtoffline_wingman__activePassiveTree
+        wtoffline_wingman_load_formation_tree(unit__missionName, true)
+        wtoffline_wingman__behTreeOwned = true
+        wtoffline_wingman__activePassiveTree = true
+        wtoffline_air_ai__lastPhase = 9
+      if controlDue || changed || aero.age == 0.0
+        wtoffline_wingman_control(unit__missionName, "power", power, true)
+        wtoffline_wingman_control(unit__missionName, "airbrake", brake, true)
+        wtoffline_wingman__cmdPwr = power
+        wtoffline_wingman__cmdBrk = brake
+        wtoffline_wingman__forcedPower = true
+        wtoffline_wingman__forcedBrake = true
+      wtoffline_wingman__softLockState = WINGMAN_MODE_AEROBATIC
+      wtoffline_wingman__softLockAge = 0.0
+      wtoffline_wingman__softLockHoldSec = 0.0
+      wtoffline_wingman__softLockAttErrAge = 0.0
+      wtoffline_wingman__rejoinElapsedSec = 0.0
+      wtoffline_wingman__rejoinProgressDist = -1.0
+      if diagDue
+        wtoffline_wingman__diagAccumSec = 0.0
+      if wtoffline_apply_wingman_impulse(unit.eid, output.deltaVel, output.deltaOmega)
+        return
+      wtoffline_cancel_aero(unit.eid, unit__missionName, next.stage, "no_leader")
+    // Release any pull-up brake on the very frame of the handoff.
+    controlDue = true
+  if wtoffline_wingman__softLockState == WINGMAN_MODE_AEROBATIC || aero.stage != AERO_OFF
+    wtoffline_wingman__softLockState = WINGMAN_MODE_OFF
+    wtoffline_wingman__cmdBrk = 0.0
+    wtoffline_wingman__rallyCdLeft = max(2.0, wtoffline_wingman__rallyCdLeft)
+    wtoffline_wingman__softLockAbortCd = max(1.0, softLock.abortCooldownSec)
   let leadOmega = wingman_frame_vector(leadBody, lead.omega * wingman_omega_axes(softLock.omegaAxisSign))
   let rollMix = clamp((abs(lead.omega.x) - 1.2) / 2.0, 0.0, 0.65)
   let filteredUp = wingman_direction(leadBody.up * (1.0 - rollMix) + WINGMAN_WORLD_UP * rollMix, leadBody.up)
@@ -954,8 +1097,7 @@ def wtoffline_air_wingman_es(act : UpdateStageInfoAct;
     let suspendGuidance = nearSink || wm.criticallySlow || (wm.ias >= 0.0 && wm.ias < 125.0)
     let dv = (suspendGuidance ? float3() : impulse.deltaVel) + wmBody.fwd * recovery
     let dOmega = suspendGuidance ? float3() : impulse.deltaOmega
-    query(unit.eid) <| $ [es] (var plane_net_phys : PlaneActor&)
-      plane_net_phys.phys |> flight_model_addImpulseImmediately(dv, dOmega)
+    if wtoffline_apply_wingman_impulse(unit.eid, dv, dOmega)
       wtoffline_wingman__lastDvMag = length(dv)
       wtoffline_wingman__lastDOmMag = length(dOmega)
       if recovery > 0.0

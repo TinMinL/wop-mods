@@ -524,7 +524,7 @@ def wingman_bank_deg(fwd, up : float3) : float
   return atan2(dot(up, left), dot(up, cross(left, fwd))) * 57.29578
 
 def wingman_attitude_impulse(wm : WingmanMotion; forward, up : float3; soft : WingmanSoftLockConfig;
-                             dt, blend : float; var impulse : WingmanImpulse&)
+                             dt, blend : float; var impulse : WingmanImpulse&; feedforward : float3 = float3())
   let trim = soft.trimAoaDeg * 0.017453293
   let goal = wingman_build_3d_slot_frame(float3(), forward * cos(trim) + up * sin(trim), up, wm.frame.left)
   impulse.targetUp = goal.up
@@ -544,9 +544,158 @@ def wingman_attitude_impulse(wm : WingmanMotion; forward, up : float3; soft : Wi
     let turn = length_sq(axis) > length_sq(lateral) ? axis : lateral
     rotation = normalize(turn) * (dot(turn, rotation) < 0.0 ? -1.0 : 1.0)
   let bodyRotation = float3(dot(rotation, wm.frame.fwd), dot(rotation, wm.frame.up), dot(rotation, wm.frame.left))
-  let desired = wingman_limit_vector(bodyRotation * wingman_omega_axes(soft.omegaAxisSign) * soft.attKp, 2.2)
+  let desired = feedforward + wingman_limit_vector(bodyRotation * wingman_omega_axes(soft.omegaAxisSign) * soft.attKp, 2.2)
   impulse.deltaOmega = wingman_limit_vector((desired - wm.flight.omega) * (blend * soft.omegaKw * dt),
     soft.maxAngAccelRadS2 * dt)
+
+// The GUI requests only FOLLOW or ENTRY. Terminal states never re-arm themselves.
+let WINGMAN_MODE_AEROBATIC = 4
+let AERO_OFF = 0
+let AEROBATIC_FOLLOW = 1
+let COBRA_ENTRY = 2
+let COBRA_PULL_UP = 3
+let COBRA_RECOVER = 4
+let COBRA_REJOIN = 5
+let COBRA_HOLD = 6
+let COBRA_LEVEL = 7
+let COBRA_PREP = 8
+
+def wingman_aero_label(stage : int) : string
+  return (stage == AEROBATIC_FOLLOW ? "AEROBATIC_FOLLOW" : stage == COBRA_ENTRY ? "ENTRY" :
+    stage == COBRA_PREP ? "PREP" : stage == COBRA_PULL_UP ? "PULL_UP" : stage == COBRA_RECOVER ? "RECOVER" :
+    stage == COBRA_REJOIN ? "REJOIN" : stage == COBRA_HOLD ? "HOLD" : stage == COBRA_LEVEL ? "RECOVER_LEVEL" : "OFF")
+
+struct WingmanAeroStep
+  stage : int = 0
+  reason : string = ""
+
+def wingman_aero_clearance(relativePos, relativeVel : float3) : float
+  let t = clamp(-dot(relativePos, relativeVel) / max(0.01, length_sq(relativeVel)), 0.0, 0.6)
+  return length(relativePos + relativeVel * t)
+
+def wingman_aero_alpha(wm : WingmanMotion) : float
+  // Signed angle of attack from body axes and the simulated velocity (degrees).
+  return atan2(-dot(wm.vel, wm.frame.up), dot(wm.vel, wm.frame.fwd)) * 57.29578
+
+def wingman_aero_step(stage : int; age, agl, leadClearance, friendClearance, minSpacing, stallFloor, targetDeg : float;
+                      wm : WingmanMotion; terrain : bool; maxG, maxAoa : float; friendMin : float = -1.0) : WingmanAeroStep
+  let entry = stage == COBRA_ENTRY
+  let prep = stage == COBRA_PREP
+  let inCobraPull = stage == COBRA_PULL_UP || stage == COBRA_HOLD || stage == COBRA_RECOVER
+  let alpha = wingman_aero_alpha(wm)
+  let pitch = asin(clamp(wm.frame.fwd.y, -1.0, 1.0)) * 57.29578
+  let stable = wm.frame.up.y > 0.75 && abs(pitch) < 18.0 && abs(alpha) < 15.0
+  let spacing = max(35.0, minSpacing)
+  let sep = friendMin >= 0.0 ? max(35.0, friendMin) : spacing
+  // Unlock low-speed aerobatic envelope below 125 m/s while guarding true deep-stall floor.
+  let activeFloor = inCobraPull ? min(70.0, stallFloor) : min(80.0, stallFloor)
+  let speedOk = wm.flight.ias >= 125.0 && wm.flight.ias <= 225.0
+  let attOk = stable && abs(wm.vel.y) <= 35.0 && length(wm.flight.omega) <= 0.55
+  let reason = (terrain ? "terrain" :
+    leadClearance < (entry ? max(100.0, spacing) : spacing) || friendClearance < (entry ? max(90.0, sep) : sep) ? "spacing" :
+    !(wm.flight.ias > activeFloor) ? "stall" :
+    (entry && !(agl >= 1200.0)) || (prep && agl < 1100.0) ? "height" :
+    entry && wm.frame.up.y <= 0.35 ? "attitude" :
+    prep && age >= 8.0 ? (!speedOk ? "speed" : "attitude") :
+    abs(wm.flight.overload) > maxG || (stage == AEROBATIC_FOLLOW && max(abs(alpha), abs(wm.flight.aoa)) > maxAoa) ? "envelope" :
+    (stage == COBRA_RECOVER || stage == COBRA_LEVEL) && age >= 7.0 ? "timeout" : "")
+  if reason != ""
+    return WingmanAeroStep(reason = reason)
+  if entry || prep
+    return WingmanAeroStep(stage = (speedOk && attOk) ? COBRA_PULL_UP : COBRA_PREP)
+  if stage == COBRA_PULL_UP
+    if (age > 0.25 && alpha < -5.0) || wm.frame.up.y < -0.08 || age >= 1.8 || wm.flight.ias < 95.0
+      return WingmanAeroStep(stage = COBRA_RECOVER)
+    if alpha >= clamp(targetDeg, 65.0, 85.0) - 1.0
+      return WingmanAeroStep(stage = COBRA_HOLD)
+  if stage == COBRA_HOLD && (age >= 0.20 || wm.flight.ias < 95.0 || alpha >= 88.0 || wm.frame.up.y < 0.0)
+    return WingmanAeroStep(stage = COBRA_RECOVER)
+  if stage == COBRA_RECOVER && abs(alpha - 3.5) <= 1.5 && abs(wm.flight.omega.z) < 0.3 && wm.frame.up.y > 0.35
+    return WingmanAeroStep(stage = COBRA_LEVEL)
+  if stage == COBRA_LEVEL && age >= 0.35 && stable && wm.flight.ias >= 125.0 && wm.vel.y > -20.0 && length(wm.flight.omega) < 0.45
+    return WingmanAeroStep(stage = COBRA_REJOIN)
+  if stage == COBRA_REJOIN
+    return WingmanAeroStep(reason = "complete")
+  return WingmanAeroStep(stage = stage)
+
+def wingman_aero_level_out(wm : WingmanMotion; axisSign : float3; dt : float) : WingmanImpulse
+  var cfg = WingmanSoftLockConfig(trimAoaDeg = 0.0, omegaAxisSign = axisSign * float3(1.0, 1.0, -1.0))
+  let horizontal = wingman_horizontal_forward(wm.vel)
+  let pitchUp = clamp(-wm.vel.y / 180.0, 0.0, 0.25)
+  var impulse = WingmanImpulse()
+  wingman_attitude_impulse(wm, normalize(horizontal + WINGMAN_WORLD_UP * pitchUp),
+    WINGMAN_WORLD_UP, cfg, dt, 1.0, impulse)
+  return impulse
+
+def wingman_aero_impulse(stage : int; leader, wm : WingmanMotion; offset : float3; targetDeg, dt : float;
+                         soft : WingmanSoftLockConfig; var throttle, brake : float&) : WingmanImpulse
+  var cfg = soft
+  cfg.trimAoaDeg = 0.0
+  // Native pitch rate is nose-up on negative Z, measured in the game flight model.
+  cfg.omegaAxisSign.z = -soft.omegaAxisSign.z
+  var impulse = WingmanImpulse()
+  brake = 0.0
+  if stage == AEROBATIC_FOLLOW
+    let frame = leader.frame
+    let axes = wingman_omega_axes(cfg.omegaAxisSign)
+    let worldOmega = wingman_frame_vector(frame, leader.flight.omega * axes)
+    let bodyOmega = float3(dot(worldOmega, wm.frame.fwd), dot(worldOmega, wm.frame.up), dot(worldOmega, wm.frame.left)) * axes
+    cfg.maxAngAccelRadS2 = clamp(soft.maxAngAccelRadS2 * 2.0, 12.0, 24.0)
+    cfg.attKp = max(5.0, cfg.attKp)
+    cfg.omegaKw = max(9.0, cfg.omegaKw)
+    let error = leader.pos + wingman_frame_vector(frame, offset) - wm.pos
+    let desired = leader.vel + wingman_limit_vector(cross(worldOmega, wingman_frame_vector(frame, offset)), 65.0) + wingman_limit_vector(error * 0.55, 55.0)
+    impulse.deltaVel = wingman_limit_vector((desired - wm.vel) * 1.8 + leader.flight.accel, 65.0) * dt
+    let leadDir = wingman_direction(leader.vel, frame.fwd)
+    let eFwd = dot(error, leadDir)
+    let speedErr = dot(desired - wm.vel, leadDir)
+    let leadAccelFwd = dot(leader.flight.accel, leadDir)
+    let overshootM = max(0.0, -eFwd)
+    let excessSpeed = max(0.0, -speedErr)
+    let decelDemand = excessSpeed + overshootM * 0.35 + max(0.0, -leadAccelFwd) * 0.8
+    let baseThrottle = leader.flight.power > 0.0 ? leader.flight.power : clamp(length(leader.vel) / 280.0, 0.15, 0.85)
+    let rawThrottle = clamp(baseThrottle + speedErr * 0.032 + leadAccelFwd * 0.025 - overshootM * 0.015, 0.0, 1.10)
+    throttle = (decelDemand > 6.0 || overshootM > 15.0) ? 0.0 : rawThrottle
+    if wm.flight.hasAirbrake && (decelDemand > 4.0 || (leader.flight.airbrake > 0.3 && speedErr < 5.0))
+      brake = clamp(max((decelDemand - 4.0) / 18.0, leader.flight.airbrake * 0.85), 0.0, 1.0)
+    wingman_attitude_impulse(wm, frame.fwd, frame.up, cfg, dt, 1.0, impulse, wingman_limit_vector(bodyOmega, 3.2))
+  elif stage == COBRA_PREP
+    let track = wingman_direction(wm.vel, wm.frame.fwd)
+    let horizon = wingman_horizontal_forward(wm.vel)
+    wingman_attitude_impulse(wm, horizon, WINGMAN_WORLD_UP, cfg, dt, 1.0, impulse)
+    if wm.flight.ias > 210.0
+      throttle = 0.0
+      brake = wm.flight.hasAirbrake ? 1.0 : 0.0
+      impulse.deltaVel += -track * clamp((wm.flight.ias - 185.0) * 0.25, 0.0, 18.0) * dt
+    elif wm.flight.ias < 140.0
+      throttle = 1.10
+      brake = 0.0
+      impulse.deltaVel += track * clamp((160.0 - wm.flight.ias) * 0.25, 0.0, 15.0) * dt
+    else
+      throttle = clamp(0.55 + (175.0 - wm.flight.ias) * 0.015, 0.0, 1.10)
+      brake = wm.flight.hasAirbrake && wm.flight.ias > 195.0 ? clamp((wm.flight.ias - 195.0) / 25.0, 0.0, 0.75) : 0.0
+  elif stage == COBRA_PULL_UP || stage == COBRA_HOLD
+    throttle = 0.25
+    brake = wm.flight.hasAirbrake ? 0.35 : 0.0
+    let remaining = clamp(targetDeg, 65.0, 85.0) - wingman_aero_alpha(wm)
+    let cap = stage == COBRA_HOLD ? 0.45 : 2.0
+    let rate = -clamp(remaining * 0.085, -0.45, cap) * soft.omegaAxisSign.z
+    impulse.deltaOmega = wingman_limit_vector((float3(0.0, 0.0, rate) - wm.flight.omega) * 14.0, 13.0) * dt
+  else
+    throttle = 1.10
+    let track = wingman_direction(wm.vel, wm.frame.fwd)
+    let level = wingman_trajectory_frame(wm.vel, wm.frame.fwd)
+    if stage == COBRA_RECOVER
+      // Unload relative to the moving velocity vector. Only roll/yaw use the attitude solver here.
+      let alphaError = wingman_aero_alpha(wm) - 3.5
+      wingman_attitude_impulse(wm, track, level.up, cfg, dt, 1.0, impulse)
+      let rate = clamp(alphaError * 0.045, -0.6, 1.25) * soft.omegaAxisSign.z
+      impulse.deltaOmega.z = clamp((rate - wm.flight.omega.z) * 10.0, -9.0, 9.0) * dt
+    else
+      let horizon = wingman_horizontal_forward(wm.vel)
+      let cue = normalize(track * 0.65 + horizon * 0.35 + WINGMAN_WORLD_UP * 0.055)
+      wingman_attitude_impulse(wm, cue, WINGMAN_WORLD_UP, cfg, dt, 1.0, impulse)
+  return impulse
 
 def wingman_lock_blend(age : float; cfg : WingmanSoftLockConfig) : float
   return clamp(age / max(0.001, cfg.blendInSec), 0.0, 1.0)

@@ -9,9 +9,9 @@
 ## 一、先认清世界观：目录边界与“过渡期管理器”定位
 
 1. **两个长得像双胞胎的根目录，看错直接寄**：
-   - **Git 公开源码与知识库仓（本仓 `TinMinL/wop-mods`）**：`D:\WarThunderOffline\wop-mods` —— 面向公开展示的全部教程、避坑文档、模组源码、脚本与 Blender 工程（不含私人协作包及成品二进制）。
-   - **外层工作区**：`D:\WarThunderOffline` —— 放 `release\latest\` 成品 ZIP、脚本叠加器 `wop-script-mod-loader\`、`work\` 等。
-   - **内层正式游戏根**：`D:\WarThunderOffline\WarThunderOffline`（`0.9.5`）与 `D:\WarThunderOffline\WarThunderOffline_095+`（`0.9.5+`）—— 真正的 `WarThunderOffline.exe`、`client\`、`Mod\`、`Save\` 住在这里。**默认对内层正式目录保持只读敬畏，先在隔离沙箱跑通再谈正式安装！**
+   - **Git 公开源码与知识库仓（本仓 `TinMinL/wop-mods`）**：面向公开展示的全部教程、避坑文档、模组源码、脚本与 Blender 工程（不含私人协作包、本地盘符隐私路径及成品二进制）。
+   - **外层工作区**：存放 `release\latest\` 成品 ZIP、工具与历史构建缓存等。
+   - **内层正式游戏根（默认绝对只读）**：`WarThunderOffline`（`0.9.5`）、`WarThunderOffline_095+`（`0.9.5+`）、`WarThunderOffline_096`（`0.9.6`）——真正的 `WarThunderOffline.exe`、`client\`、`Mod\`、`Save\` 住在这里。**默认对内层正式目录保持只读敬畏，先在隔离沙箱跑通再谈正式安装！**
 2. **重要前提：WOP 管理器 v1.6 只是临时过渡期工具**：
    - 当前使用的 **WOP 模组制作通用接口兼管理器 v1.6（Framework 1.2 / API 1）** 属于**临时过渡方案**——以后随时可能切换新管理器，或者直接等官方正式接口落地。
    - 因此，**写代码时把逻辑与数据（BLK、`.das`、`.nut`、`.blend`、纹理、`build.py`）和 v1.6 的打包壳彻底解耦**！别把核心玩法焊死在某个过渡期私有钩子上，哪天大搬家，你只需换一层打包脚本，不用把房子拆了重盖。
@@ -22,10 +22,11 @@
 
 作者最讨厌两件事：一是 AI 不看前任踩过的坑直接一脚踩进去，二是干完活拍拍屁股不更新记录，留下一堆“薛定谔的进度”。
 
-1. **开工前先读这三样**：
-   - 全局总录：[docs/wtomod开发记录.md](docs/wtomod开发记录.md)
-   - 你要动的那条模组的 `开发记录.md`（先看顶部「当前状态卡」，再扫近两轮改动）
-   - 对应的实战避坑指南：[docs/guides/](docs/guides/)（3D 模型、脚本兼容、过渡期 v1.6 接口全在里面）
+1. **开工前先按需查这三样（严禁新会话全盘扫描所有 `.md`！）**：
+   - **AI 按需检索总目录**：[docs/AI按需检索目录.md](docs/AI按需检索目录.md)（先定位模块与避坑症状，不要递归扫全盘 `.md`）
+   - **全局总录**：[docs/wtomod开发记录.md](docs/wtomod开发记录.md)
+   - **你要动的那条模组的 `开发记录.md`**：只读顶部「当前状态卡」（前 ~60 行）与文末近两轮改动（后 ~80 行）
+   - **对应的实战避坑指南**：[docs/guides/README.md](docs/guides/README.md)（`0.9.6` / `0.9.5+` 适配、3D 模型、脚本兼容、过渡期 v1.6 接口全在里面）
 2. **收工前必须做完这两步更新（缺一不可）**：
    - **刷新对应模组 `开发记录.md` 顶部的「当前状态卡」**：写清最新版本号、最新 ZIP 名与 SHA256、当前已验证到哪一步、还差什么没实测、最后更新日期。
    - **在文末追加本轮工作记录**：标明 **`日期 · AI 署名（如 AGY / Codex / DeepSeek）· 本轮主题`**，记清**改动了哪些文件、踩了什么坑、怎么修的、工具怎么调的、下一步怎么做**。
@@ -64,6 +65,7 @@
 ## 五、工具调用速查（详细避坑直接翻手册）
 
 - **详细避坑手册（必读）**：
+  - `WOP 0.9.6` 升级、`WTO-Launcher` 模组页、`overlay` 与适配清单 → [docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md](docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)
   - `0.9.5 → 0.9.5+` 升级、`WtSynth`、Bug 1–7 与工具链 6 条工程避坑 → [docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)
   - 模组管理器架构互鉴（`ModCompat` 防火墙 / `base-aces` 接力 / `resource-build.lock` 真锁 / ~40x 内存重封 / `wpcost` 单位合并） → [docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md)
   - 协作者阿末（`GSEMS`）载具排雷方法论与技术检索 → [docs/guides/协作者阿末-GSEMS-贡献与技术检索.md](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md)
@@ -72,8 +74,9 @@
   - 零 3ds Max 用 Blender 做可动襟翼/起落架（含节点命名、`AnimTree` 参数与 `bpy` 铰链对齐） → [docs/guides/blender-aircraft-animation/README.md](docs/guides/blender-aircraft-animation/README.md)
   - 过渡期 v1.6 接口规范 → [docs/guides/wop-v1.6-transitional/README.md](docs/guides/wop-v1.6-transitional/README.md)
 - **高频顺手命令**：
-  - Python 统一跑游戏内置版加 `-X utf8`：`D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -X utf8 ...`
-  - 脚本模组升级只读体检：`python.exe -X utf8 D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py check-compat <目录或ZIP>`
+  - 标准 Python（跑测试与脚本工具）：`py -3.14 -B -X utf8 ...`
+  - 客户端内置 Python（需调游戏运行时环境时）：`<GAME_ROOT>\runtime\python\python.exe -X utf8 ...`
+  - 脚本模组升级只读体检：`py -3.14 -B -X utf8 script-mods/scriptmod.py --root <GAME_ROOT> check-compat <目录或ZIP>`
   - 解码最新游戏日志：`tools/decode_probe_logs.py --latest`
   - 写 `.ps1` 用 UTF-8 with BOM，字符串里用 `「`/`」` 别用中文弯引号 `“`/`”`，写完跑 PowerShell AST 解析自检。
 
@@ -93,7 +96,7 @@
 ```markdown
 ### 🤝 AI 接力交接卡（可直接喂给下一棒）
 - **问候**：哟，下一棒的战友（Codex / DeepSeek / Claude / AGY）辛苦啦！这摊子我给你把工具和现场都收拾利索了，放心上号，别被 2.61 的 `~~` 转义和 NaN 接地坑咬到脚后跟～
-- **先读入口**：`wop-mods/AGENTS.md` + `wop-mods/docs/wtomod开发记录.md` + `<对应模组开发记录.md>`
+- **先读入口**：`wop-mods/docs/AI按需检索目录.md` + `wop-mods/AGENTS.md` + `wop-mods/docs/wtomod开发记录.md` + `<对应模组开发记录.md>`（只读头尾）
 - **本轮完成了啥**：<一句话 + 修改文件清单 + 最新 ZIP/SHA256 + Git commit>
 - **证据红线（别信错了）**：
   - 已验证：<静态单测 / 沙箱回读 / 实机 .clog 具体行号>

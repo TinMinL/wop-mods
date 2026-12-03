@@ -218,7 +218,8 @@ class AirWingmanPolicyTests(unittest.TestCase):
         policy = POLICY_DAS.read_text(encoding="utf-8")
         orders = (PKG_DIR / "files/gui/mod_air_wingman_orders.nut").read_text(encoding="utf-8")
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.4.17-mvp")
+        self.assertEqual(manifest["version"], "0.6.3-mvp")
+        self.assertIn("isMyself, isSquadMember = true", orders)
         for forbidden in ("require ecs", "require Unit", "require Mission", "require Plane", "[es("):
             self.assertNotIn(forbidden, policy)
         self.assertEqual(defaults["formations"]["echelon_right"]["offsets"], [
@@ -319,6 +320,63 @@ class AirWingmanPolicyTests(unittest.TestCase):
             self.assertIn(f"wtoffline_wingman__{name}:", template)
             self.assertIn(f"var wtoffline_wingman__{name} :", runtime)
 
+    def test_cas_reads_native_selection_before_the_air_only_contact_filter(self):
+        package = Path(__file__).resolve().parents[1] / "package" / "air_wingman_ac8"
+        runtime = (package / "files/game/mod_air_wingman.das").read_text(encoding="utf-8")
+        leader = runtime.split("def wtoffline_wingman_leader_flight_es", 1)[1].split("[es(", 1)[0]
+        self.assertIn("get_unit_target(unit__ref.unit)", leader)
+        self.assertIn("wtoffline_wingman__leaderSelectedTarget = selected.eid", leader)
+        self.assertNotIn("as_fmw(selected)", leader)
+        gui = (package / "files/gui/mod_air_wingman_orders.nut").read_text(encoding="utf-8")
+        self.assertIn("return surfaceById(selected)", gui)
+        self.assertNotIn("surfaceById(readPlayerContact())", gui)
+
+    def test_native_unit_pointer_contracts(self):
+        runtime = (PKG_DIR / "files/game/mod_air_wingman.das").read_text(encoding="utf-8")
+        archive = REAL_095P_ROOT / "client/game.vromfs.bin"
+        modules = {
+            "%game.utils.utils_common": "gamecommon/utils/utils_common.das",
+            "%appGame.es.offline_air_inventory_common": "game/es/offline_air_inventory_common.das",
+        }
+        declarations = [runtime]
+        for module, member in modules.items():
+            self.assertIn(f"require {module}\n", runtime)
+            raw = _unpack_vromfs_member(REAL_095P_ROOT, archive, member)
+            self.assertIsNotNone(raw, member)
+            declarations.append(raw.decode("utf-8-sig"))
+        self.assertRegex(declarations[1], r"def get_unit_target\(unit : Unit\?\) : Unit\?")
+        self.assertRegex(declarations[2], r"def wtoffline_air_group_ammo\(unit : Unit const\?; group : WeaponTriggerGroups\) : int")
+
+        # Derive the mutable first-argument APIs from the shipped wrappers, including future helpers.
+        signatures = "\n".join(declarations)
+        def first_unit_arg(qualifier):
+            pattern = rf"^def (?:private |public )?(\w+)\(\s*\w+\s*:\s*Unit{qualifier}\?\s*[;)]"
+            return set(re.findall(pattern, signatures, re.M))
+
+        mutable_only = first_unit_arg("") - first_unit_arg(r"\s+const")
+        self.assertIn("get_unit_target", mutable_only)
+        # A query callback can shadow the parent system's component binding.
+        scopes = list(re.finditer(
+            r"^( *)(?:def [^\n(]+|[^\n]*?<\| \$ \[es\] *)\((.*?)\)(?: *: *[^\n]+)? *$",
+            runtime, re.M | re.S,
+        ))
+        for api in mutable_only:
+            for call in re.finditer(rf"\b{api}\s*\(\s*(\w+)\.unit\s*[,)]", runtime):
+                ref = call[1]
+                for scope in reversed(scopes):
+                    if scope.end() > call.start() or not re.search(rf"\b{ref}\s*:\s*UnitRef\b", scope[2]):
+                        continue
+                    between = runtime[scope.end():call.start()]
+                    if re.search(rf"^ {{0,{len(scope[1])}}}\S", between, re.M):
+                        continue  # Already dedented out of this callback or function.
+                    with self.subTest(api=api, line=runtime.count("\n", 0, call.start()) + 1):
+                        self.assertRegex(scope[2], rf"\bvar\s+{ref}\s*:\s*UnitRef\s*&")
+                    break
+                else:
+                    self.fail(f"Could not resolve {ref}.unit at {api} call")
+        inventory = runtime.split("def wtoffline_wingman_cas_inventory_es(", 1)[1].split(")\n", 1)[0]
+        self.assertRegex(inventory, r";\s*unit__ref\s*:\s*UnitRef\s*;")
+
     def test_formation_ecs_queries_fit_the_engine_component_budget(self):
         runtime = (PKG_DIR / "files/game/mod_air_wingman.das").read_text(encoding="utf-8")
         main_signature, main_body = runtime.split("def wtoffline_air_wingman_es(", 1)[1].split(")\n", 1)
@@ -327,6 +385,8 @@ class AirWingmanPolicyTests(unittest.TestCase):
         argument_pattern = r"(?:^|;)\s*(?:var\s+)?(\w+)\s*:"
         stage, *main_components = re.findall(argument_pattern, main_signature)
         self.assertEqual(stage, "act")
+        self.assertEqual(len(main_components), 117)
+        self.assertFalse(any("aero" in name.lower() or "cobra" in name.lower() for name in main_components))
         config_queries = [re.findall(argument_pattern, signature) for signature in config_signatures]
         self.assertEqual(len(config_queries), 2)
         self.assertTrue(main_components and all(config_queries))
@@ -543,14 +603,31 @@ class AirWingmanDasNumericsTests(unittest.TestCase):
         runtime = (PKG_DIR / "files/game/mod_air_wingman.das").read_text(encoding="utf-8")
         self.assertIn("require %game.utils.utils_common\n", runtime)
         start = runtime.index("def private wtoffline_wingman_contact_actor(")
-        telemetry = re.sub(r"^\[es\(.*?\)\]\n", "", runtime[start:], flags=re.M)
+        # Exercise all three callers against the game's const-sensitive UnitRef.unit getter.
+        leader = runtime.index("def wtoffline_wingman_leader_flight_es(")
+        end = runtime.index("struct WingmanAeroRequest", leader)
+        systems = runtime[leader:end] + runtime[start:]
+        telemetry = re.sub(r"^\[es\(.*?\)\]\n", "", systems, flags=re.M)
         telemetry = telemetry.replace("$ [es] (", "$(").replace("EntityId", "int")
         output = self.run_policy("""
-  var target = Unit(pos = float3(5000.0, 0.0, 0.0), eid = 42)
+  var target = Unit(pos = float3(5000.0, 0.0, 0.0), eid = 42, army = 2)
   var aircraft = Unit(guns = 150, missiles = 4)
   unsafe
     aircraft.acquired = addr(target)
-    var ref = UnitRef(unit = addr(aircraft))
+    var ref = UnitRef(ptr = addr(aircraft))
+    var selected = 0
+    var forward = float3()
+    var airborne = false
+    wtoffline_wingman_leader_flight_es(UpdateStageInfoAct(), ref, 0, forward, airborne, selected)
+    assert(selected == 42)
+    target.isAlive = false
+    wtoffline_wingman_leader_flight_es(UpdateStageInfoAct(), ref, 0, forward, airborne, selected)
+    assert(selected == INVALID_ENTITY_ID)
+    target.isAlive = true
+    var clock = 0.0
+    var stores = -1
+    wtoffline_wingman_cas_inventory_es(UpdateStageInfoAct(), ref, true, true, clock, stores)
+    assert(stores == 6)
     var age = 0.0
     var seq = -1
     var guns = -1
@@ -578,9 +655,31 @@ struct Unit
   guns : int
   missiles : int
   acquired : Unit?
+  army : int = 1
+  unitTm : float3x4
 struct UnitRef
-  unit : Unit?
+  ptr : Unit?
+def operator . unit(var ref : UnitRef&) : Unit?
+  return ref.ptr
+def operator . unit(ref : UnitRef const&) : Unit const?
+  return ref.ptr
+let INVALID_ENTITY_ID = 0
+struct MPlayer
+  dummy : bool
+struct FlightModelWrap
+  isOnGround : bool
+def player_get_local() : MPlayer?
+  return null
+def getOwnedUnit(_player : MPlayer const&) : Unit const?
+  return null
+def wtoffline_wingman_is_human_unit(unit : Unit const?) : bool
+  return unit != null
+def as_fmw(_unit : Unit const?) : FlightModelWrap const?
+  return null
 enum WeaponTriggerGroups
+  TRIGGER_GROUP_BOMBS
+  TRIGGER_GROUP_ROCKETS
+  TRIGGER_GROUP_ROCKETS_TERTIARY
   TRIGGER_GROUP_PRIMARY
   TRIGGER_GROUP_SECONDARY
   TRIGGER_GROUP_MACHINE_GUN
@@ -594,6 +693,8 @@ def get_unit_target(unit : Unit?) : Unit?
 def wtoffline_wingman_unit_ready(unit : Unit const?) : bool
   return unit != null
 def wtoffline_air_group_ammo(unit : Unit const?; group : WeaponTriggerGroups) : int
+  if group == WeaponTriggerGroups.TRIGGER_GROUP_BOMBS || group == WeaponTriggerGroups.TRIGGER_GROUP_ROCKETS || group == WeaponTriggerGroups.TRIGGER_GROUP_ROCKETS_TERTIARY
+    return 2
   if group == WeaponTriggerGroups.TRIGGER_GROUP_ROCKETS_SECONDARY
     return unit.missiles
   return group == WeaponTriggerGroups.TRIGGER_GROUP_PRIMARY ? unit.guns : 0
@@ -607,7 +708,7 @@ def wtoffline_air_group_ammo(unit : Unit const?; group : WeaponTriggerGroups) : 
         runtime = (PKG_DIR / "files/game/mod_air_wingman.das").read_text(encoding="utf-8")
         dispatch = runtime.split("  if !rallied && (passive || recovery > 0.0)\n", 1)[1]
         values = [line.strip() for line in dispatch.splitlines() if line.strip().startswith(("let dv ", "let dOmega "))]
-        call = next(line.strip() for line in dispatch.splitlines() if "flight_model_addImpulseImmediately(" in line)
+        call = next(line.strip() for line in runtime.splitlines() if "flight_model_addImpulseImmediately(" in line)
         self.run_policy(
             """
   var plane_net_phys = PlaneActorFixture()
@@ -632,6 +733,210 @@ def flight_model_addImpulseImmediately(var fm : FlightModelFixture; dv, dOmega :
   fm.dOmega = dOmega
 """,
         )
+
+    def test_aerobatic_entry_and_hard_exits(self):
+        self.run_policy("""
+  var wm = WingmanMotion(vel = float3(200.0, 0.0, 0.0))
+  wm.flight.ias = 200.0
+  assert(wingman_aero_clearance(float3(130,0,0), float3(-200,0,0)) < 11.0)
+  for mode in fixed_array(AEROBATIC_FOLLOW, COBRA_ENTRY, COBRA_PREP, COBRA_PULL_UP, COBRA_RECOVER, COBRA_REJOIN)
+    assert(wingman_aero_step(mode,0.,1800.,150.,90.,35.,125.,80.,wm,true,14.,38.).reason == "terrain")
+    assert(wingman_aero_step(mode,0.,1800.,33.,200.,35.,125.,80.,wm,false,14.,38.).reason == "spacing")
+    assert(wingman_aero_step(mode,0.,1800.,150.,30.,35.,125.,80.,wm,false,14.,38.).reason == "spacing")
+    wm.flight.criticallySlow = true
+    wm.flight.ias = 95.0
+    assert(wingman_aero_step(mode,0.,1800.,150.,200.,35.,125.,80.,wm,false,14.,38.).reason == "")
+    wm.flight.ias = 69.0
+    assert(wingman_aero_step(mode,0.,1800.,150.,200.,35.,125.,80.,wm,false,14.,38.).reason == "stall")
+    wm.flight.criticallySlow = false
+    wm.flight.ias = 200.0
+  for h in fixed_array(-1.0,1199.0)
+    assert(wingman_aero_step(COBRA_ENTRY,0.,h,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "height")
+  assert(wingman_aero_step(COBRA_PREP,0.,1099.,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "height")
+  wm.flight.ias = 172.0
+  assert(wingman_aero_step(COBRA_ENTRY,0.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).stage == COBRA_PULL_UP)
+  for v in fixed_array(105.0, 290.0)
+    wm.flight.ias = v
+    assert(wingman_aero_step(COBRA_ENTRY,0.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).stage == COBRA_PREP)
+    assert(wingman_aero_step(COBRA_PREP,8.0,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "speed")
+  wm.flight.ias = 200.0
+  wm.flight.omega.x = 0.7
+  assert(wingman_aero_step(COBRA_ENTRY,0.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).stage == COBRA_PREP)
+  assert(wingman_aero_step(COBRA_PREP,8.0,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "attitude")
+  wm.flight.omega.x = 0.0
+  wm.frame.up = float3(0.0, 0.2, 0.98)
+  assert(wingman_aero_step(COBRA_ENTRY,0.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "attitude")
+  wm.frame.up = float3(0.0, 1.0, 0.0)
+  assert(wingman_aero_step(COBRA_ENTRY,0.,1200.,150.,89.,35.,125.,80.,wm,false,14.,38.).reason == "spacing")
+  wm.flight.aoa = 32.0
+  wm.flight.overload = 12.0
+  assert(wingman_aero_step(AEROBATIC_FOLLOW,1.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).stage == AEROBATIC_FOLLOW)
+  wm.flight.aoa = 39.0
+  assert(wingman_aero_step(AEROBATIC_FOLLOW,1.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "envelope")
+  assert(wingman_aero_step(COBRA_PULL_UP,1.81,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).stage == COBRA_RECOVER)
+  assert(wingman_aero_step(COBRA_RECOVER,7.,1800.,150.,100.,35.,125.,80.,wm,false,14.,38.).reason == "timeout")
+  print("policy case passed\\n")
+""")
+
+    def test_cobra_prep_decelerates_overspeed_and_accelerates_slow_into_pull(self):
+        self.run_policy("""
+  let dt = 0.02
+  let cfg = WingmanSoftLockConfig()
+  // Overspeed entry: cuts throttle and extends airbrake in COBRA_PREP until inside [125, 225]
+  var fast = WingmanMotion(vel = float3(285.0, 0.0, 0.0))
+  fast.flight.ias = 285.0
+  fast.flight.hasAirbrake = true
+  var stage = COBRA_ENTRY
+  var age = 0.0
+  var pulled = false
+  for _ in range(300)
+    let step = wingman_aero_step(stage, age, 1800.0, 150.0, 100.0, 35.0, 125.0, 80.0, fast, false, 14.0, 38.0)
+    stage = step.stage
+    age = step.stage != stage ? 0.0 : age + dt
+    if stage == COBRA_PULL_UP
+      pulled = true
+      break
+    assert(stage == COBRA_PREP)
+    var pwr = 0.0
+    var brk = 0.0
+    let imp = wingman_aero_impulse(stage, fast, fast, float3(), 80.0, dt, cfg, pwr, brk)
+    assert(pwr == 0.0 && brk == 1.0 && imp.deltaVel.x < 0.0)
+    fast.vel += imp.deltaVel + float3(-18.0 * dt, 0.0, 0.0)
+    fast.flight.ias = length(fast.vel)
+  assert(pulled && fast.flight.ias <= 225.0 && fast.flight.ias >= 125.0)
+
+  // Slow entry: pushes throttle + afterburner in COBRA_PREP until >= 125 m/s
+  var slow = WingmanMotion(vel = float3(105.0, 0.0, 0.0))
+  slow.flight.ias = 105.0
+  slow.flight.hasAirbrake = true
+  stage = COBRA_ENTRY
+  age = 0.0
+  pulled = false
+  for _ in range(300)
+    let step = wingman_aero_step(stage, age, 1800.0, 150.0, 100.0, 35.0, 125.0, 80.0, slow, false, 14.0, 38.0)
+    stage = step.stage
+    if stage == COBRA_PULL_UP
+      pulled = true
+      break
+    assert(stage == COBRA_PREP)
+    var pwr = 0.0
+    var brk = 0.0
+    let imp = wingman_aero_impulse(stage, slow, slow, float3(), 80.0, dt, cfg, pwr, brk)
+    assert(pwr >= 1.05 && brk == 0.0 && imp.deltaVel.x > 0.0)
+    slow.vel += imp.deltaVel + float3(16.0 * dt, 0.0, 0.0)
+    slow.flight.ias = length(slow.vel)
+  assert(pulled && slow.flight.ias >= 125.0)
+  print("policy case passed\\n")
+""")
+
+    def test_aerobatic_follow_low_speed_and_overshoot_brakes_without_passing_leader(self):
+        self.run_policy("""
+  let dt = 0.02
+  let cfg = WingmanSoftLockConfig()
+  let frame = WingmanSlotFrame()
+  let offset = float3(-95.0, 15.0, 105.0)
+  var leader = WingmanMotion(pos = float3(0.0, 1500.0, 0.0), vel = float3(105.0, 0.0, 0.0), frame = frame)
+  leader.flight.ias = 105.0
+  leader.flight.power = 0.05
+  leader.flight.airbrake = 1.0
+  leader.flight.accel = float3(-12.0, 0.0, 0.0)
+  var wm = WingmanMotion(pos = float3(-50.0, 1515.0, 105.0), vel = float3(145.0, 0.0, 0.0), frame = frame)
+  wm.flight.ias = 145.0
+  wm.flight.hasAirbrake = true
+  wm.flight.criticallySlow = true
+  assert(wingman_aero_step(AEROBATIC_FOLLOW, 1.0, 1500.0, 150.0, 150.0, 35.0, 125.0, 80.0, wm, false, 24.0, 80.0).stage == AEROBATIC_FOLLOW)
+  var pwr = 1.0
+  var brk = 0.0
+  let imp = wingman_aero_impulse(AEROBATIC_FOLLOW, leader, wm, offset, 80.0, dt, cfg, pwr, brk)
+  assert(pwr == 0.0 && brk > 0.5 && imp.deltaVel.x < -0.5)
+  // Low-speed flight (95 m/s) stays in AEROBATIC_FOLLOW when leader slows further
+  wm.vel = float3(95.0, 0.0, 0.0)
+  wm.flight.ias = 95.0
+  assert(wingman_aero_step(AEROBATIC_FOLLOW, 2.0, 1500.0, 150.0, 150.0, 35.0, 125.0, 80.0, wm, false, 24.0, 80.0).stage == AEROBATIC_FOLLOW)
+  print("policy case passed\\n")
+""")
+
+    def test_follow_tracks_leader_attitude_and_terrain_exit_levels(self):
+        self.run_policy("""
+  var leader = WingmanMotion(vel = float3(230,0,0))
+  var wm = leader
+  let bank = 1.9
+  let pitch = 0.72
+  leader.frame.fwd = float3(cos(pitch),sin(pitch),0.0)
+  leader.frame.up = float3(-sin(pitch)*cos(bank),cos(pitch)*cos(bank),sin(bank))
+  leader.frame.left = cross(leader.frame.fwd,leader.frame.up)
+  var power = 0.0
+  var brake = 0.0
+  let cfg = WingmanSoftLockConfig()
+  let out = wingman_aero_impulse(AEROBATIC_FOLLOW,leader,wm,float3(-90,15,90),80.,0.02,cfg,power,brake)
+  assert(out.targetPitchDeg > 40.0 && out.targetBankDeg > 100.0)
+  assert(length(out.deltaOmega) <= 16.0*0.02001 && length(out.deltaVel) <= 1.301)
+  wm.vel = float3(190,-50,0)
+  wm.frame = leader.frame
+  let level = wingman_aero_level_out(wm,float3(1.),0.02)
+  assert(abs(level.targetBankDeg) < 1.0 && level.targetPitchDeg > 0.0 && level.targetPitchDeg < 15.0)
+  assert(length(level.deltaOmega) > 0.0 && length(level.deltaOmega) <= cfg.maxAngAccelRadS2*0.02001)
+  wm = WingmanMotion(vel=float3(230,0,0))
+  leader = wm
+  leader.flight.omega = float3(-1.3,0.0,-0.9)
+  let ff = wingman_aero_impulse(AEROBATIC_FOLLOW,leader,wm,float3(-90,15,90),80.,0.02,cfg,power,brake)
+  assert(ff.deltaOmega.x < -0.05 && ff.deltaOmega.z < -0.05)
+  wm.flight.ias = 210.0
+  wm.flight.aoa = 50.0
+  wm.flight.overload = 17.0
+  assert(wingman_aero_step(AEROBATIC_FOLLOW,1.,1800.,150.,90.,120.,125.,80.,wm,false,24.,80.,45.).stage==AEROBATIC_FOLLOW)
+  assert(wingman_aero_step(AEROBATIC_FOLLOW,1.,1800.,150.,44.,120.,125.,80.,wm,false,24.,80.,45.).reason=="spacing")
+  print("policy case passed\\n")
+""")
+
+    def test_cobra_pitch_plant_pulls_recovers_and_rejoins(self):
+        self.run_policy("""
+  let dt = 0.02
+  for target in fixed_array(65.0,80.0,85.0)
+    var wm = WingmanMotion(vel = float3(225,0,0))
+    wm.flight.ias = 225.0
+    wm.flight.hasAirbrake = true
+    var stage = COBRA_ENTRY
+    var age = 0.0
+    var pitch = 0.0
+    var peak = 0.0
+    var changes = 0
+    let transitions = fixed_array(COBRA_PULL_UP, COBRA_HOLD, COBRA_RECOVER, COBRA_LEVEL, COBRA_REJOIN, AERO_OFF)
+    var lowestAfterPull = 100.0
+    for tick in range(600)
+      wm.frame.fwd = float3(cos(pitch),sin(pitch),0.0)
+      wm.frame.up = float3(-sin(pitch),cos(pitch),0.0)
+      let step = wingman_aero_step(stage,age,1800.,155.,110.,35.,125.,target,wm,false,14.,38.)
+      if step.stage != stage
+        assert(changes < 6 && step.stage == transitions[changes])
+        changes++
+        age = 0.0
+      stage = step.stage
+      if stage == AERO_OFF
+        break
+      var power = 0.0
+      var brake = 0.0
+      let cmd = wingman_aero_impulse(stage,wm,wm,float3(),target,dt,WingmanSoftLockConfig(),power,brake)
+      if stage == COBRA_PULL_UP || stage == COBRA_HOLD
+        if tick == 0
+          assert(cmd.deltaOmega.z < 0.0)
+        assert(power < 0.5 && brake > 0.0 && abs(cmd.deltaOmega.z) <= 13.01 * dt)
+      else
+        assert(power >= 1.0 && brake == 0.0)
+      if stage == COBRA_LEVEL
+        assert(pitch < 0.14)
+      if stage == COBRA_RECOVER || stage == COBRA_LEVEL
+        lowestAfterPull = min(lowestAfterPull, pitch * 57.29578)
+      // A restoring moment opposes nose-up at positive AoA in the native sign convention.
+      wm.flight.omega.z += sin(pitch) * 1.0 * dt
+      wm.flight.omega += cmd.deltaOmega
+      pitch -= wm.flight.omega.z * dt  // Game telemetry: negative native Z raises the nose.
+      peak = max(peak,pitch * 57.29578)
+      age += dt
+    print("cobra target={target} peak={peak} finalPitch={pitch * 57.29578} transitions={changes}\\n")
+    assert(stage == AERO_OFF && changes == 6 && lowestAfterPull > -1.0 && peak >= target - 2.0 && peak < 89.0 && abs(pitch) < 0.33)
+  print("policy case passed\\n")
+""")
 
     def test_horizontal_slots_and_turn_differential(self):
         self.run_policy("""
@@ -1637,66 +1942,56 @@ def tracedown_normalized(origin : float3; var depth : float&; _mask : int) : boo
 """)
 
 
+def make_archive_copy(source, dest):
+    """Copy four plain files. The manager will only receive the isolated root for mutations."""
+    version = "2.61.0.11"
+    baseline = source / "work/script-mod-runtime/baseline" / version
+    base = Path("data/client-base") / version / "aces.vromfs.bin"
+    for target, name, fallback in (
+        (Path("client/game.vromfs.bin"), "game.vromfs.bin", Path("client/game.vromfs.bin")),
+        (Path("client/gui.vromfs.bin"), "gui.vromfs.bin", Path("client/gui.vromfs.bin")),
+        (base, "base-aces.vromfs.bin", base),
+        (Path("client/aces.vromfs.bin"), "base-aces.vromfs.bin", base),
+    ):
+        origin = baseline / name
+        if not origin.is_file():
+            origin = source / fallback
+        if not origin.is_file():
+            raise unittest.SkipTest(f"Missing baseline archive {origin}")
+        (dest / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origin, dest / target)
+    (dest / "tools").mkdir()
+    shutil.copyfile(source / "tools/free_notice_policy.py", dest / "tools/free_notice_policy.py")
+    archives = (dest / "client/game.vromfs.bin", dest / "client/gui.vromfs.bin", dest / base)
+    game, gui, aces = (scriptmod.sha256_file(path) for path in archives)
+    scriptmod.atomic_write_json(dest / "data/client-build.json", {
+        "clientVersion": version, "gameSHA256": game, "guiSHA256": gui, "acesSHA256": aces,
+        "modsFingerprint": "clean-air-wingman-test",
+        "resourceBuild": {"schemaVersion": 1, "clientVersion": version,
+                          "baseAcesArchive": base.as_posix(), "baseAcesSHA256": aces},
+    })
+    return archives
+
+
 class Real261ArchiveOverlayTests(unittest.TestCase):
     def setUp(self):
-        bdir = REAL_GAME_ROOT / "work/script-mod-runtime/baseline/2.61.0.11"
-        self.src_game = (bdir / "game.vromfs.bin") if (bdir / "game.vromfs.bin").is_file() else (REAL_GAME_ROOT / "client/game.vromfs.bin")
-        self.src_gui = (bdir / "gui.vromfs.bin") if (bdir / "gui.vromfs.bin").is_file() else (REAL_GAME_ROOT / "client/gui.vromfs.bin")
-        self.src_aces = (
-            (bdir / "base-aces.vromfs.bin")
-            if (bdir / "base-aces.vromfs.bin").is_file()
-            else (REAL_GAME_ROOT / "data/client-base/2.61.0.11/aces.vromfs.bin")
-        )
-        for p, lbl in (
-            (self.src_game, "game.vromfs.bin"),
-            (self.src_gui, "gui.vromfs.bin"),
-            (self.src_aces, "base-aces.vromfs.bin"),
-            (REAL_GAME_ROOT / "tools/free_notice_policy.py", "tools/free_notice_policy.py"),
-        ):
-            if not p.is_file():
-                self.skipTest(f"Missing read-only baseline file: {lbl} ({p})")
-
-        self.tmp = Path(tempfile.mkdtemp(prefix="wop_air_wingman_e2e_"))
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="wop_air_wingman_e2e_")))
         self.game_root = self.tmp / "game_root"
-        (self.game_root / "client").mkdir(parents=True)
-        (self.game_root / "data/client-base/2.61.0.11").mkdir(parents=True)
-        (self.game_root / "tools").mkdir(parents=True)
-
-        # Copy ONLY non-ACL readable clean 2.61.0.11 baseline archives into isolated temp dir
-        shutil.copyfile(self.src_game, self.game_root / "client/game.vromfs.bin")
-        shutil.copyfile(self.src_gui, self.game_root / "client/gui.vromfs.bin")
-        shutil.copyfile(self.src_aces, self.game_root / "data/client-base/2.61.0.11/aces.vromfs.bin")
-        shutil.copyfile(self.src_aces, self.game_root / "client/aces.vromfs.bin")
-        shutil.copyfile(REAL_GAME_ROOT / "tools/free_notice_policy.py", self.game_root / "tools/free_notice_policy.py")
-
-        self.orig_game_sha = scriptmod.sha256_file(self.game_root / "client/game.vromfs.bin")
-        self.orig_gui_sha = scriptmod.sha256_file(self.game_root / "client/gui.vromfs.bin")
-        self.orig_aces_sha = scriptmod.sha256_file(self.game_root / "data/client-base/2.61.0.11/aces.vromfs.bin")
-
-        cb = {
-            "clientVersion": "2.61.0.11",
-            "gameSHA256": self.orig_game_sha,
-            "guiSHA256": self.orig_gui_sha,
-            "acesSHA256": self.orig_aces_sha,
-            "modsFingerprint": "clean-air-wingman-test",
-            "resourceBuild": {
-                "schemaVersion": 1,
-                "clientVersion": "2.61.0.11",
-                "baseAcesArchive": "data/client-base/2.61.0.11/aces.vromfs.bin",
-                "baseAcesSHA256": self.orig_aces_sha,
-            },
-        }
-        scriptmod.atomic_write_json(self.game_root / "data/client-build.json", cb)
-
-    def tearDown(self):
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        archives = make_archive_copy(REAL_GAME_ROOT, self.game_root)
+        self.orig_game_sha, self.orig_gui_sha, self.orig_aces_sha = map(scriptmod.sha256_file, archives)
+        # Some checks also need an immutable archive after the sandbox has been enabled.
+        bdir = REAL_GAME_ROOT / "work/script-mod-runtime/baseline/2.61.0.11"
+        self.src_game, self.src_gui, self.src_aces = (
+            bdir / name if (bdir / name).is_file() else REAL_GAME_ROOT / path.relative_to(self.game_root)
+            for path, name in zip(archives, ("game.vromfs.bin", "gui.vromfs.bin", "base-aces.vromfs.bin"))
+        )
 
     def test_1_manifest_validation_and_exact_anchors_on_real_261(self):
         val = scriptmod.validate_command(PKG_DIR)
         self.assertTrue(val["valid"])
         self.assertEqual(val["id"], "air_wingman_ac8")
-        self.assertEqual(val["addFiles"], 3)
-        self.assertEqual(val["textPatches"], 31)
+        self.assertEqual(val["addFiles"], 7)
+        self.assertEqual(val["textPatches"], 33)
         self.assertEqual(val["blkAppendBlocks"], 1)
 
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8-sig"))
@@ -1770,6 +2065,8 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
             REAL_GAME_ROOT, self.game_root / "client/gui.vromfs.bin", "scripts/offline/mod_air_wingman_orders.nut"
         )
         self.assertIsNotNone(orders_nut)
+        for member in ("scripts/offline/mod_air_wingman_settings.nut", "gui/offline/mod_air_wingman_settings.tpl"):
+            self.assertIsNotNone(_unpack_vromfs_member(REAL_GAME_ROOT, self.game_root / "client/gui.vromfs.bin", member), member)
         for member, hook in (
             ("missionbuilder", ".prepareSquadRoster(active, player.data.tm, botWeapon)"),
             ("profile", ".syncSquadRoster(snapshot.profile.activeBattle)"),
@@ -1893,7 +2190,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         enabled_hashes = tuple(scriptmod.sha256_file(path) for path in archives)
         distributable = self.tmp / "air_wingman_ac8.zip"
         scriptmod.pack_mod(PKG_DIR, distributable)
-        self.assertEqual(scriptmod.install_mod(self.game_root, distributable)["version"], "0.4.17-mvp")
+        self.assertEqual(scriptmod.install_mod(self.game_root, distributable)["version"], "0.6.3-mvp")
         repeated = scriptmod.enable_mod(
             self.game_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
         )
@@ -2007,6 +2304,8 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
             self.assertIn("files/game/mod_air_wingman_policy_common.das", names)
             self.assertIn("files/game/mod_air_wingman.das", names)
             self.assertIn("files/gui/mod_air_wingman_orders.nut", names)
+            self.assertIn("files/gui/mod_air_wingman_settings.nut", names)
+            self.assertIn("files/gui/mod_air_wingman_settings.tpl", names)
             self.assertIn("files/aces/offline_air_wingman.blk", names)
         self.assertTrue(scriptmod.validate_command(out_zip)["valid"])
 
@@ -2030,84 +2329,126 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         self.assertEqual(cas_new["status"], "applied")
         self.assertEqual(cas_new["matchedAnchorIndex"], 0)
 
-        tmp095p = Path(tempfile.mkdtemp(prefix="wop_air_wingman_095p_"))
-        try:
-            g_root = tmp095p / "game_root"
-            (g_root / "client").mkdir(parents=True)
-            (g_root / "data/client-base/2.61.0.11").mkdir(parents=True)
-            (g_root / "tools").mkdir(parents=True)
-            baseline_dir = REAL_095P_ROOT / "work/script-mod-runtime/baseline/2.61.0.11"
-            src_game = baseline_dir / "game.vromfs.bin"
-            if not src_game.is_file():
-                src_game = REAL_095P_ROOT / "client/game.vromfs.bin"
-            src_gui = baseline_dir / "gui.vromfs.bin"
-            if not src_gui.is_file():
-                src_gui = REAL_095P_ROOT / "client/gui.vromfs.bin"
-            src_aces = baseline_dir / "base-aces.vromfs.bin"
-            if not src_aces.is_file():
-                src_aces = REAL_095P_ROOT / "data/client-base/2.61.0.11/aces.vromfs.bin"
-            shutil.copyfile(src_game, g_root / "client/game.vromfs.bin")
-            shutil.copyfile(src_gui, g_root / "client/gui.vromfs.bin")
-            shutil.copyfile(src_aces, g_root / "data/client-base/2.61.0.11/aces.vromfs.bin")
-            shutil.copyfile(src_aces, g_root / "client/aces.vromfs.bin")
-            shutil.copyfile(
-                REAL_095P_ROOT / "tools/free_notice_policy.py",
-                g_root / "tools/free_notice_policy.py",
-            )
-            orig_game = scriptmod.sha256_file(g_root / "client/game.vromfs.bin")
-            orig_gui = scriptmod.sha256_file(g_root / "client/gui.vromfs.bin")
-            orig_aces = scriptmod.sha256_file(g_root / "data/client-base/2.61.0.11/aces.vromfs.bin")
-            scriptmod.atomic_write_json(
-                g_root / "data/client-build.json",
-                {
-                    "clientVersion": "2.61.0.11",
-                    "gameSHA256": orig_game,
-                    "guiSHA256": orig_gui,
-                    "acesSHA256": orig_aces,
-                    "modsFingerprint": "clean-095p-test",
-                    "resourceBuild": {
-                        "schemaVersion": 1,
-                        "clientVersion": "2.61.0.11",
-                        "baseAcesArchive": "data/client-base/2.61.0.11/aces.vromfs.bin",
-                        "baseAcesSHA256": orig_aces,
-                    },
-                },
-            )
+        g_root = self.tmp / "plus"
+        archives = make_archive_copy(REAL_095P_ROOT, g_root)
+        orig_game, orig_gui, orig_aces = map(scriptmod.sha256_file, archives)
+        scriptmod.install_mod(g_root, PKG_DIR)
+        applied = scriptmod.enable_mod(
+            g_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
+        )
+        self.assertEqual(applied["enabled"], ["air_wingman_ac8"])
+        self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
 
-            scriptmod.install_mod(g_root, PKG_DIR)
-            applied = scriptmod.enable_mod(
-                g_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
-            )
-            self.assertEqual(applied["enabled"], ["air_wingman_ac8"])
-            self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
+        part_txt = _unpack_vromfs_member(
+            REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/offline_air_participants.das"
+        ).decode("utf-8-sig")
+        self.assertIn("// wtoffline_wingman_combat_cruise", part_txt)
+        self.assertIn("// wtoffline_ai_phase9_participant", part_txt)
+        self.assertIn("// wtoffline_ai_phase9_countermeasures", part_txt)
 
-            part_txt = _unpack_vromfs_member(
-                REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/offline_air_participants.das"
+        cas_txt = _unpack_vromfs_member(
+            REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/offline_ground_cas.das"
+        ).decode("utf-8-sig")
+        self.assertIn("// wtoffline_ai_phase9_cas", cas_txt)
+
+        route_txt = _unpack_vromfs_member(
+            REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/unit_spawn_and_route.das"
+        ).decode("utf-8-sig")
+        self.assertIn("// wtoffline_ai_phase9_terrain", route_txt)
+
+        scriptmod.restore_all(g_root, no_process_check=True, skip_v16_rebuild=True)
+        self.assertEqual(scriptmod.sha256_file(g_root / "client/game.vromfs.bin"), orig_game)
+        self.assertEqual(scriptmod.sha256_file(g_root / "client/gui.vromfs.bin"), orig_gui)
+        self.assertEqual(
+            scriptmod.sha256_file(g_root / "data/client-base/2.61.0.11/aces.vromfs.bin"),
+            orig_aces,
+        )
+        self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
+
+    def test_6_release_zip_two_clean_cycles_per_baseline(self):
+        # CI can pack a current test ZIP. Release verification points this at the actual dist ZIP.
+        source = os.environ.get("WOP_AIR_TEST_ZIP")
+        archive = Path(source) if source else self.tmp / "candidate.zip"
+        if not source:
+            scriptmod.pack_mod(PKG_DIR, archive)
+        manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8"))
+        with zipfile.ZipFile(archive) as z:
+            names = set(z.namelist())
+            self.assertEqual(names, {f.relative_to(PKG_DIR).as_posix() for f in PKG_DIR.rglob("*") if f.is_file()})
+            for name in names:
+                self.assertEqual(z.read(name), (PKG_DIR / name).read_bytes(), name)
+        for baseline, root in (("0.9.5", REAL_GAME_ROOT), ("0.9.5+", REAL_095P_ROOT)):
+            with self.subTest(baseline=baseline):
+                dest = self.tmp / baseline
+                paths = (*make_archive_copy(root, dest), dest / "client/aces.vromfs.bin")
+                def hashes():
+                    return tuple(map(scriptmod.sha256_file, paths))
+                clean = hashes()
+                enabled = None
+                for cycle in (1, 2):
+                    mod = manifest["id"]
+                    self.assertEqual(scriptmod.install_mod(dest, archive)["version"], manifest["version"])
+                    options = dict(no_process_check=True, skip_v16_rebuild=True)
+                    self.assertEqual(scriptmod.enable_mod(dest, mod, **options)["enabled"], [mod])
+                    self.assertTrue(scriptmod.verify_installation(dest)["verified"])
+                    current = hashes()
+                    self.assertTrue(all(a != b for a, b in zip(current[:3], clean[:3])))
+                    if enabled is not None:
+                        self.assertEqual(current, enabled)
+                    enabled = current
+                    for entry in manifest["addFiles"]:
+                        target = paths[{"game": 0, "gui": 1, "aces": 2}[entry["archive"]]]
+                        self.assertEqual(_unpack_vromfs_member(root, target, entry["target"]), (PKG_DIR / entry["source"]).read_bytes())
+                    if cycle == 1 and os.environ.get("QUIRREL_WASM_RUNNER"):
+                        radio = self.tmp / "patched_radio.nut"
+                        radio.write_bytes(_unpack_vromfs_member(root, paths[1], "scripts/wheelmenu/voicemessages.nut"))
+                        vm = subprocess.run([shutil.which("node"), str(PROJECT_DIR / "tests/wingman_formation_vm.cjs"),
+                                             os.environ["QUIRREL_WASM_RUNNER"], str(radio)], capture_output=True, encoding="utf-8", timeout=30)
+                        self.assertEqual(vm.returncode, 0, vm.stdout + vm.stderr)
+                        self.assertIn("WINGMAN_RADIO_OK", vm.stdout)
+                    self.assertEqual(scriptmod.disable_mod(dest, mod, **options)["enabled"], [])
+                    self.assertEqual(hashes(), clean)
+                    scriptmod.remove_mod(dest, mod, no_process_check=True)
+                    self.assertFalse((dest / "work/mod-runtime/script-mods" / f"{mod}.json").exists())
+                    self.assertTrue(scriptmod.verify_installation(dest)["verified"])
+                    self.assertEqual(hashes(), clean)
+                    print(f"cycle={cycle} baseline={baseline} enabled={','.join(enabled)} restored={','.join(clean)}")
+
+    def test_7_coinstall_with_naval_ai_overhaul_on_095plus(self):
+        naval_pkg = PROJECT_DIR.parent / "naval-ai-overhaul-mod/package/naval_ai_overhaul"
+        if not REAL_095P_ROOT.is_dir() or not naval_pkg.is_dir():
+            self.skipTest("Missing 0.9.5+ root or naval_ai_overhaul package")
+        g_root = self.tmp / "coinstall"
+        make_archive_copy(REAL_095P_ROOT, g_root)
+        scriptmod.install_mod(g_root, PKG_DIR)
+        scriptmod.install_mod(g_root, naval_pkg)
+        scriptmod.enable_mod(g_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True)
+        enabled = scriptmod.enable_mod(g_root, "naval_ai_overhaul", no_process_check=True, skip_v16_rebuild=True)
+        self.assertEqual(set(enabled["enabled"]), {"air_wingman_ac8", "naval_ai_overhaul"})
+        self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
+        settings_tpl = _unpack_vromfs_member(
+            REAL_095P_ROOT, g_root / "client/gui.vromfs.bin", "gui/offline/settings.tpl"
+        ).decode("utf-8-sig")
+        self.assertIn("offline_wingman_settings", settings_tpl)
+        self.assertIn("offline_naval_settings", settings_tpl)
+        options_nut = _unpack_vromfs_member(
+            REAL_095P_ROOT, g_root / "client/gui.vromfs.bin", "scripts/offline/optionswindow.nut"
+        ).decode("utf-8-sig")
+        for target, button, save in (
+            ("mod_air_wingman_settings_window", "onOfflineOpenWingmanSettings", "onOfflineSaveWingmanSettings"),
+            ("mod_naval_settings_window", "onOfflineOpenNavalDifficulty", "onOfflineSaveNavalDifficulty"),
+        ):
+            self.assertIn(f'{button} = @() require("%scripts/offline/{target}.nut").open()', options_nut)
+            dialog = _unpack_vromfs_member(
+                REAL_095P_ROOT, g_root / "client/gui.vromfs.bin", f"scripts/offline/{target}.nut"
             ).decode("utf-8-sig")
-            self.assertIn("// wtoffline_wingman_combat_cruise", part_txt)
-            self.assertIn("// wtoffline_ai_phase9_participant", part_txt)
-            self.assertIn("// wtoffline_ai_phase9_countermeasures", part_txt)
-
-            cas_txt = _unpack_vromfs_member(
-                REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/offline_ground_cas.das"
+            frame = _unpack_vromfs_member(
+                REAL_095P_ROOT, g_root / "client/gui.vromfs.bin", f"gui/offline/{target}.tpl"
             ).decode("utf-8-sig")
-            self.assertIn("// wtoffline_ai_phase9_cas", cas_txt)
-
-            route_txt = _unpack_vromfs_member(
-                REAL_095P_ROOT, g_root / "client/game.vromfs.bin", "game/es/unit_spawn_and_route.das"
-            ).decode("utf-8-sig")
-            self.assertIn("// wtoffline_ai_phase9_terrain", route_txt)
-
-            scriptmod.restore_all(g_root, no_process_check=True, skip_v16_rebuild=True)
-            self.assertEqual(scriptmod.sha256_file(g_root / "client/game.vromfs.bin"), orig_game)
-            self.assertEqual(scriptmod.sha256_file(g_root / "client/gui.vromfs.bin"), orig_gui)
-            self.assertEqual(
-                scriptmod.sha256_file(g_root / "data/client-base/2.61.0.11/aces.vromfs.bin"),
-                orig_aces,
-            )
-            self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
-        finally:
-            shutil.rmtree(tmp095p, ignore_errors=True)
+            self.assertIn("handlerType.MODAL", dialog)
+            self.assertIn(f"{save} = @() settings.save(this)", dialog)
+            self.assertIn("Button_close", frame)
+            self.assertNotIn(f"this.{button}()", options_nut)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@
     "slotStaggerSec": 1.0
   },
   "defaultCommand": "cover",
+  "formationSpacing": "standard",
   "defaultFormation": "finger_four",
   "formations": {
     "finger_four": {
@@ -53,6 +54,7 @@
       ]
     }
   },
+  "aerobatics": { "cobraTargetAoaDeg": 80.0 },
   "speedMatching": {
     "kpForward": 0.35,
     "minSafeSpeedMps": 95.0,

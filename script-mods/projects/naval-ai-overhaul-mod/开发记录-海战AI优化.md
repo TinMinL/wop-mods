@@ -1,18 +1,26 @@
 # 海战 AI 优化重构开发记录
 
-> 源码位置：[script-mods/projects/naval-ai-overhaul-mod/](package/naval_ai_overhaul/README.md)  
-> 模组 ID：`naval_ai_overhaul`  
-> 当前公开源码 **0.2.7-mvp**。开发复盘至 **0.4.1-mvp**（6.2a极高），热修版实机待验。
-> 目标游戏范围：`>=2.61.0.0 <3.0.0`（已在 WOP `0.9.5` / `0.9.5+` 双基线通过只读 `check-compat`，`2.61.0.11` 全套单测通过，实机对局待验）  
-> 兼容规范：[兼容性与跨版本适配规范.md](../../兼容性与跨版本适配规范.md)  
-> 装载底座：[scriptmod.py](../../scriptmod.py)  
-> 最后更新　2026-12-03
+> **0.5.0-rc2 · 2026-12-03。** 游戏离线设置页的「海战设置」现在打开独立弹窗。在工坊也可通过「编队 / 海战设置」编辑同一份配置。
+
+> **0.9.6 社区会话保存修复，2026-12-03。** 本机已备份并修正启动脚本。设置保存、退出、下次启动读回已用实际安装的脚本在临时目录验证。[修复与还原记录](#session-settings-096)
+
+> **0.5.0-rc1 私仓候选版（已补充 WOP 0.9.6 适配），2026-12-03。** 海战 21/21（跳过 5 项本地可选实盘/外部条件项）、加载器 17/17 通过，已同步完成 `0.9.6` `scripts/offline/missionbuilder.nut`（`bot.unit` -> `actorUnit`）第 3 候选锚点适配并更新 `dist/naval_ai_overhaul-0.5.0-rc1.zip`（`43,229 bytes`，SHA-256 `f7587598fe5bb09035599975d5c3d04f2ff3d856c71cefdca2aa0467caecfff8`，已同步至 `release/latest/`）。实机画面、对战手感和战后界面待作者验收。
+> 本机包在 `dist/naval_ai_overhaul-0.5.0-rc1.zip`。WOP 统一模组工坊同步重编至 `v1.1.0-beta`（适配 `0.9.6` `bots.py`/`service.py` 锚点）。[本轮收工结语与实机验收清单](#rc1-acceptance) · [0.9.6 升级与适配指南](../../../docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md) · [私仓发行附件](https://github.com/TinMinL/wop-mods/releases)
+
+### 0.4.1 历史状态
+
+> **0.4.1-mvp · 6.2a极高**（2026-12-03）。热修工坊旧版导致编制补丁缺失、AI 难度差距、舰种出生分层和玩家同命重复加速。
+> 本地发行包 `dist/naval_ai_overhaul_v0.4.1-mvp.zip`，38,544 字节，SHA-256 `4948304643cf0d37f1fbdbd535d143ebcb835b212c39cb3efd504874dc36e1b5`。
+> 海战 19 项和加载器 17 项均通过。双版本四路兼容检查与四轮沙盒装卸复原通过。
+> 工坊 EXE 的指纹与更新步骤见统一模组工坊开发记录（`mod-manager/开发记录-统一模组工坊.md`）。本版进局和新 `.clog` 待验。
 
 ---
 
 ## 0. 当前状态与基线
 
-- **0.2.7 候选包**已通过 15 项海战自测、16 项加载器测试和 2.61.0.11 的目录及 ZIP 基线检查。实机首生、重生和日志待验，见本页末尾的 2026-11-28 条目。
+- **0.3.0-mvp 历史基线** 支持敌友分开设难度、五项自定义和同队舰种保底。开局人数由游戏后端登记。验收步骤及档案哈希见文末。
+
+- **0.2.7 历史基线**已通过 15 项海战自测、16 项加载器测试和 2.61.0.11 的目录及 ZIP 基线检查。实机首生、重生和日志待验，见本页末尾的 2026-11-28 条目。
 - **0.2.6 历史阶段（Phase 2 #1 `ammoPolicy`）**：第三轮实机（`0.2.5-mvp`，`2026_11_27_18_53_50__28316.clog`）验证 **0 报错**、`mixedRoster`（BR 8.7：快艇 4 / 驱逐 6 / 巡洋 7 / 主力 6）、26 次 `unstuck` 全数仅发生在 `nearShallow=true` 近岸浅滩、深水零误触、270 次避浅与 151 次损管正常运行后；`0.2.6-mvp` 完成 `2.61.0.11` 海战 AI 弹药链路调研、局内切弹 API 边界核查与开局/重生 `ammoPolicy` 分舰种配弹落地（14 项海战单测/E2E、`16` 项加载器回归、`check-compat` 目录/ZIP 与打包均通过；未直写真实游戏目录）。
 - **0.2.4 / 0.2.5 历史阶段**：`0.2.4-mvp` 完成 Codex 审校“深水交战 vs 近岸受阻”五判据收口与对照验证；GPT 在 `0.2.5-mvp` 修复了 `wtoffline_naval_has_direct_gunnery_target` 的 `rayhit_normalized` 局部方向向量传参并在实机通过。
 - **只读基线档案指纹（2026-11-27 从 `baseline\2.61.0.11` 核对一致）**：
@@ -51,9 +59,9 @@
     - `tools/build_and_validate.py`：`validateDir.valid = true`、`validateZip.valid = true`（`version = "0.2.6-mvp"`, `textPatches = 14`, `addFiles = 3`, `blkAppendBlocks = 1`）。
     - `projects/naval-ai-overhaul-mod/tests`：**`Ran 14 tests in 31.319s -> OK`**。
     - `wop-script-mod-loader/tests`：**`Ran 16 tests in 6.462s -> OK`**。
-    - `scriptmod.py --root D:\WarThunderOffline\WarThunderOffline check-compat`（目录与 ZIP）：均为 **`"compatible": true`**、`"versionCompatible": true`、`14/14` `matchedAnchorIndex: 0`。
-    - `scriptmod.py --root D:\WarThunderOffline\WarThunderOffline verify`：**`"verified": true`、`baselineOk: true`**（本轮未改写任何游戏目录文件）。
-    - **唯一分发包**：`D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overhaul-mod\dist\naval_ai_overhaul_v0.2.6-mvp.zip`（`7` 文件，`27,079` 字节，SHA256：`cb88691635bf9e1a1b6fad3e3fb21062a73d94387fc5e83703cadd7d4b4be666`；旧 ZIP 已清理）。
+    - `scriptmod.py --root <GAME_ROOT> check-compat`（目录与 ZIP）：均为 **`"compatible": true`**、`"versionCompatible": true`、`14/14` `matchedAnchorIndex: 0`。
+    - `scriptmod.py --root <GAME_ROOT> verify`：**`"verified": true`、`baselineOk: true`**（本轮未改写任何游戏目录文件）。
+    - **唯一分发包**：`script-mods/projects\naval-ai-overhaul-mod\dist\naval_ai_overhaul_v0.2.6-mvp.zip`（`7` 文件，`27,079` 字节，SHA256：`cb88691635bf9e1a1b6fad3e3fb21062a73d94387fc5e83703cadd7d4b4be666`；旧 ZIP 已清理）。
 
 ---
 
@@ -161,13 +169,13 @@
 
 | 检查项 | 执行命令 | 实测结果 |
 |---|---|---|
-| 海战 13 项全量单测与 E2E 套件 | `& 'D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe' -u -B -X utf8 -m unittest discover -s 'D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overhaul-mod\tests' -v` | **`Ran 13 tests in 28.697s -> OK`**（新增深水交战持炮 vs 近岸浅滩/悬崖地形遮挡双对照时间线单测、深水到点/维修防误触单测、`unit-catalog.json` 7 国 4 舰种合规池与权重配额校验、`profile.nut` 防循环引用校验、模拟 `2.63.0.1` 6 处主锚点断裂回退、`skipIfPresent` 12/12 幂等、完整 `2.61.0.11` 重打包/还原与共存测试） |
-| 打包与目录/ZIP 双校验 | `& 'D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe' -B -X utf8 'D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overhaul-mod\tools\build_and_validate.py'` | **`validateDir.valid = true`**，`version = "0.2.4-mvp"`、`clientVersion = ">=2.61.0.0 <3.0.0"`、`addFiles = 3`、`textPatches = 12`、`blkAppendBlocks = 1`；**`validateZip.valid = true`** |
-| 跨版本只读体检（包目录 & ZIP） | `& 'D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe' -B -X utf8 'D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py' --root 'D:\WarThunderOffline\WarThunderOffline' check-compat <PKG_DIR / ZIP>` | 两者均返回 **`"compatible": true`**、`"versionCompatible": true`，12/12 补丁 `matchedAnchorIndex: 0`，`blkAppendBlocks` 无冲突 |
-| 模组加载器回归测试 | `& 'D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe' -u -B -X utf8 -m unittest discover -s 'D:\WarThunderOffline\wop-script-mod-loader\tests' -v` | **`Ran 13 tests in 7.405s -> OK`** |
-| 真实游戏目录只读完整性校验 | `& 'D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe' -B -X utf8 'D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py' --root 'D:\WarThunderOffline\WarThunderOffline' verify` | **`"verified": true`**，`"baselineOk": true`，维持用户当前启用的 `["air_wingman_ac8", "naval_ai_overhaul"]`，本轮未作任何直写 |
+| 海战 13 项全量单测与 E2E 套件 | `& '<GAME_ROOT>\runtime\python\python.exe' -u -B -X utf8 -m unittest discover -s 'script-mods/projects\naval-ai-overhaul-mod\tests' -v` | **`Ran 13 tests in 28.697s -> OK`**（新增深水交战持炮 vs 近岸浅滩/悬崖地形遮挡双对照时间线单测、深水到点/维修防误触单测、`unit-catalog.json` 7 国 4 舰种合规池与权重配额校验、`profile.nut` 防循环引用校验、模拟 `2.63.0.1` 6 处主锚点断裂回退、`skipIfPresent` 12/12 幂等、完整 `2.61.0.11` 重打包/还原与共存测试） |
+| 打包与目录/ZIP 双校验 | `& '<GAME_ROOT>\runtime\python\python.exe' -B -X utf8 'script-mods/projects\naval-ai-overhaul-mod\tools\build_and_validate.py'` | **`validateDir.valid = true`**，`version = "0.2.4-mvp"`、`clientVersion = ">=2.61.0.0 <3.0.0"`、`addFiles = 3`、`textPatches = 12`、`blkAppendBlocks = 1`；**`validateZip.valid = true`** |
+| 跨版本只读体检（包目录 & ZIP） | `& '<GAME_ROOT>\runtime\python\python.exe' -B -X utf8 'script-mods/scriptmod.py' --root '<GAME_ROOT>' check-compat <PKG_DIR / ZIP>` | 两者均返回 **`"compatible": true`**、`"versionCompatible": true`，12/12 补丁 `matchedAnchorIndex: 0`，`blkAppendBlocks` 无冲突 |
+| 模组加载器回归测试 | `& '<GAME_ROOT>\runtime\python\python.exe' -u -B -X utf8 -m unittest discover -s 'script-mods/tests' -v` | **`Ran 13 tests in 7.405s -> OK`** |
+| 真实游戏目录只读完整性校验 | `& '<GAME_ROOT>\runtime\python\python.exe' -B -X utf8 'script-mods/scriptmod.py' --root '<GAME_ROOT>' verify` | **`"verified": true`**，`"baselineOk": true`，维持用户当前启用的 `["air_wingman_ac8", "naval_ai_overhaul"]`，本轮未作任何直写 |
 
-- **分发 ZIP 产物**：`D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overhaul-mod\dist\naval_ai_overhaul_v0.2.4-mvp.zip`
+- **分发 ZIP 产物**：`script-mods/projects\naval-ai-overhaul-mod\dist\naval_ai_overhaul_v0.2.4-mvp.zip`
   - 包含文件数：`7`（`config/defaults.json`、`files/aces/offline_ship_bot.blk`、`files/game/mod_naval_ai.das`、`files/game/mod_naval_ai_policy_common.das`、`files/gui/mod_naval_ai.nut`、`README.md`、`script_mod.json`）
   - 体积：`23,894` 字节
   - **ZIP SHA256**：`9881676bd7202cfa66be18f721e8c23a9747aa6dd415896e156398de84a5e545`
@@ -183,8 +191,8 @@
 3. **验证局内诊断播报（可选）**：将 `work\mod-runtime\script-mods\naval_ai_overhaul.json` 内 `"inGameChatReport": true`（支持 2s 热生效），小队聊天应输出 `[海战AI诊断]` 开局混编摘要、损管优先切换、避浅/脱困与重生接管提示，且不会因为单个单位修船刷屏阻塞其它提示。
 4. **停用 / 回滚命令**（如排查问题需要）：
    ```powershell
-   $PY = "D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe"
-   $SM = "D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py"
+   $PY = "<GAME_ROOT>\runtime\python\python.exe"
+   $SM = "script-mods/scriptmod.py"
    & $PY -X utf8 $SM disable naval_ai_overhaul
    & $PY -X utf8 $SM restore-all
    ```
@@ -211,7 +219,7 @@
 - 为巡洋和战列舰预建各舰种的侧翼航点，服务端按同一名称读取。与 0.2.6 ZIP 逐字节对照，损管与避浅的代码及原行为树一致，服务端唯一改动为侧翼航点名称，配弹接入保留。后端继续决定每个 AI 能否进入下一条命，客户端混编覆盖已获准重生的舰船与泊位。
 - Quirrel 执行测试使用真实舰船目录和原版泊位数据，确认相同随机种子在 BR 1.0 和 8.7 产生同一份 24 艘名单，开局快艇 / 驱逐 / 巡洋 / 战列分别为 4 / 6 / 8 / 6。测试覆盖快艇与三种大船互换、重生泊位与侧翼目标、玩家预留位、仅艇位和仅舰位地图、旧配置升级和同一场快照同步。首次运行发现测试用的 DataBlock 模拟对象调用了运行器不提供的方法，改为模拟实际用到的属性与方法后通过。
 - 海战自测 15/15、加载器自测 16/16。真实 `2.61.0.11` 的包目录和 ZIP 兼容检查均通过，15/15 处主锚点、3 个附加文件和 1 个行为树追加检查通过。目录与 ZIP 校验通过，ZIP 内 7 个文件与源码一致。只读 `verify` 返回 `verified: true` 和 `baselineOk: true`，当前权限不能读取最终 `client/aces.vromfs.bin`。
-- 分发包 `naval_ai_overhaul_v0.2.7-mvp.zip`，29,380 字节，SHA256 `de414a0149f36959cf9e5e0fae35a9d4ec19e2800ff28f37cf9f5961e0433a92`。
+- 分发包 `dist/naval_ai_overhaul_v0.2.7-mvp.zip`，29,380 字节，SHA256 `de414a0149f36959cf9e5e0fae35a9d4ec19e2800ff28f37cf9f5961e0433a92`。
 - 收工结语：候选包已产出，真实游戏目录全程只读。下一轮在获准的测试客户端开一场低 BR、两类泊位齐全的海战，检查首生位置、快艇重生换大船后的水深和航点，并在 `.clog` 核对实际脚本报错、配弹、损管和避浅。Quirrel 测试与基线检查尚未覆盖游戏内的水深、舰体碰撞或 daScript 实机加载。
 
 ## 2026-11-28 · **Codex 整合复核** · 海战 0.2.7-mvp
@@ -281,51 +289,172 @@
 
 海战随空战 0.4.15-mvp 与管理器一同打包。沿用 0.2.7-mvp 的海战脚本与默认配置，15 项测试和 2.61.0.11 的 15 个首选锚点通过。最终解压件在干净档案副本中与空战同启、读回和复原均通过，基础与进阶教程一同入包。
 
-**收工结语**。分发文件验证完成，完整海战实机对局仍待内测。对应合集包：`WOP-AI-Mod-Pack-2026-11-29-OpenBeta.zip`。
+**收工结语**。分发文件验证完成，完整海战实机对局仍待内测。 `最终 ZIP`
 
-<a id="naval-review"></a>
 
-## 2026-12-03 · 6.2a极高 · 海战 0.3.0 到 0.4.1 的开发与排错
+## 2026-12-02 · Codex（6.2a极高）· 0.3.0-mvp 敌友难度与舰队混编
 
-作者为 TinMinL，本轮工程成果与记录署名 **6.2a极高**。本文记录开发版在 WOP 0.9.5 和 0.9.5+ 上的验证。当前公开仓清单仍为 0.2.7-mvp。读者可以用下面的诊断顺序区分设置、游戏后端和工坊入口各自的问题。
+本轮验收为双版本面板、下局难度快照、全图泊位、双基线装卸和可复验 ZIP。
 
-### 设置改了，下一局会用哪套值？
+### 实现与边界
 
-0.3.0 给敌友各设五档预设和一档自定义，五项滑条分别控制炮术、射速、损管、进攻倾向和选弹。原版后端的设置接口有字段白名单，向它提交新增海战字段会报错。原版设置脚本也受加载器保护。做法是在原生设置页填充完毕后挂载控件，让模组用两版游戏附带的 `saveJson` 写自己的配置。保存前先合并旧配置，写完回读，错误留在面板上。新对局开局按阵营取一次快照，后端刷新队伍和舰艇重生都读同一份。
+- 新增 `mod_naval_settings.nut/.tpl`，在离线设置页提供敌军和友军两组控件。读取两版实际 `client/gui.vromfs.bin` 和管理器基线。A、B 的 `std/json.nut` 均为 SHA256 `0e245e1c12a1d28aa1cb690b7b954cd2ddfea7f075316ccf997143b180d1a043`，第 13～18 行使用 `io.file(path,"wt+")` 写入，第 73 行导出 `saveJson`。官方同名实现亦可核对。[Dagor JSON 源码](https://github.com/GaijinEntertainment/DagorEngine/blob/main/prog/scripts/sq/std/json.nut)
+- 管理器在 `scriptmod.py:42` 保护原版 `settings.nut`。首次打包检查在此处拒绝直接注入。最终方案在 `settings.tpl` 加容器，原生 `optionswindow.nut` 完成设置页填充后加载海战控件。重置存档导致原版重画页面后，保留「展开海战 AI 难度」入口。没有改管理器或后端设置白名单。
+- 以启动参数 `offlineProjectDir` 定位 `work/mod-runtime/script-mods/naval_ai_overhaul.json`。保存前读完整配置，保留其他字段，备份上份有效 JSON，保存后回读两侧的全部数值。Quirrel VM 实际执行随游戏分发的 `saveJson` 和文件读写；测试替代界面、原生 JSON 编解码，并使用 VM 文件系统。两版均完成存取、重新打开和失败提示测试。游戏进程对实际 Windows 目录写入、重启后回显仍待实测。
+- `syncActiveBattle` 在新对局按 `army` 生成难度快照。首生属性、首生命令、重生属性和选弹使用阵营参数。实体组件把炮术、射击率、巡航速度、避浅脱困窗口、抢点分工和损管参数交给 `mod_naval_ai.das`。服务端初始化使用同步后的值。目标区域使用原始任务 actor 名，兼容实体名带 `_0` 后缀。冲突快照在通知订阅者前同步，失败会打印具体错误。六档与五项取值见[包内说明](package/naval_ai_overhaul/README.md)。
+- 原版人数下重新配额。默认每侧 16 个 AI 时快艇/驱逐/巡洋/战列及战巡为 **5/2/3/6**，旧默认 **2/4/5/5**。每侧单独保底，稀缺大船位优先给主力舰。海战库中有 124 张双组别、24 张纯艇和 4 张纯舰图，两版海战/空战共用布局文件哈希一致。
+- **人数阻断**。A 的 `service.py:1084–1097`、B 的 `service.py:1378–1399` 在创建任务时确定参战人数和名单。只在客户端添加 actor 或 ID 时，A 的 `bots.py:265–267`、B 的 `bots.py:310–312` 查无其人并结束重生。A 的 `battle_awards.py:370`、B 的 `battle_awards.py:436` 在结算人数不同时跳过整队比较奖项。不推出会丢失生命及奖项的扩编按钮。两版原生后端测试证实未知 ID 未推进生命、未知设置键触发异常。计分板、击杀、结算及最小后端设计逐项列在[工坊提案](design/WOPModWorkshop-海战编制后端补丁.md)。
 
-复测时故意给两侧设相反的极值，保存后关闭并重开面板，再开一局，对照首生和重生。这样能分别发现界面只改内存、两军读了同一侧、重生回到默认值三类问题。脚本虚拟机能验证设置读写和失败分支，游戏进程在实际安装路径上的读写还要用客户端复查。
+### 三栏验收
 
-### 地图容得下，为什么计分板还是 32 人？
+| 静态与单测结果 | 双版本 check-compat 与沙盒装卸结果 | 实机试玩与 .clog 待验清单 |
+| --- | --- | --- |
+| `tests/test_naval_ai_overhaul.py` 18/18，加载器 `script-mods/tests` 17/17，无跳过。B 另跑 Quirrel 混编与阵营消费、全图、保存/重开 3/3。验证极端自定义的交叉组合、同一舰型两侧实际选择 AP/HE、首生/重生一致、ECS 数值、当前局冻结与下局切换。 | A、B 各对源码目录和最终 ZIP 调用管理器 CLI，4/4 通过。每份检查含 18 处文本补丁、5 个新增文件、1 个行为树追加。A 的 18 处均命中主锚点，B 重生配弹用第 2 个锚点，其他 17 处用主锚点。 | 在两个获准安装的测试客户端各打开一次设置页，敌军选硬核、友军选简单；再测试交叉自定义、关闭重开和重启客户端。改后首场读回 JSON 及 `naval settings saved=true`、每侧一行 `naval difficulty`。 |
+| 152 张真实海战图 × 双侧 × 16/20/24/28 四档，共 1,216 份泊位方案。包含 24 个受小图容量限制的“地图×请求”组合，另有 304 个超容量请求返回空计划。检查原始坐标、玩家预留、首生/备用泊位互斥、纯艇限制与主力舰位。20/24/28 仅用于压力测试。 | 每版各用目录、ZIP 做安装→启用→真实 v1.6 重建→读回→停用→卸载。开启时 5 个新增文件与源码逐字节一致，客户端 ACES 与重建后的基础 ACES 一致。卸载时四份档案逐字节哈希复原，配置和安装项清除。两轮启用结果也一致。隔离副本无其他载具包。 | 选混合泊位图查 `naval roster`、`start props`、`naval ammo`、`naval AI initialized`、`naval DC` 和 `respawn payload`。各观察一次首生、沉没、换舰重生、抢点或走侧翼、受损启动损管；查看实地水深与碰撞、计分板击杀和最终结算。 |
 
-0.3.0 核查发现，客户端临时增补的舰艇 ID 查不到后端的生命记录。参战人数与开局登记不符时，结算还可能跳过整队比较奖项。因此 0.4.0 让工坊在普通海战创建原生队伍之前确定人数。先给玩家留一个泊位，再按坐标去重，检查两侧原生舰池能用的泊位数。默认每队请求 24 人，最多 28 人。若实际每队可容纳 N 人，后端登记 2N 名参战者并生成 2N−1 个 AI，含玩家的一侧少一个 AI。
+### 沙盒 SHA256
 
-两版后端副本的大图均开出 48 人，小图样例缩至 32 人。回归还跟踪了一名新增 AI 的换舰重生与战后结算。排查时先看实际启动的工坊、第五项海战补丁状态和原生名单人数，再看地图是否需要缩编。仅看面板显示的请求值，无法区分这两种情况。[工坊入口与补丁漏装排查](../../../docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md#naval-workshop)
+表内 ACES 行同时对应基础文件与 `client/aces.vromfs.bin`，两份都做了独立校验。首次验证时 Windows 将临时目录中的解压库映射进进程，装卸结束后的目录清理被占用。验证脚本改为先从只读安装位置加载解压库，再复制测试数据。首次残留已清理，最终两套脚本都确认临时目录消失。
 
-### 两边难度日志已经不同，为什么打起来仍相似？
+| 基线 | 档案 | 装前与两轮卸载后 | 两轮启用后 |
+| --- | --- | --- | --- |
+| 0.9.5 | GAME | `1efc0f2d39964ded0dc31305ee17420dddbb6ee35978137aa56a32a941cde38e` | `faf0d372300f92667d5eb70480ca23de578766716548392795eaa0978e444de8` |
+| 0.9.5 | GUI | `9167c9b2fd23d951c41051b8e259cbd1e94427341e2c59719ee4b23eafafb697` | `8515b11f88a1989aa58b76fbfd869d5a53f73bf41198c470609442510d1f8def` |
+| 0.9.5 | ACES | `991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9` | `fb2b9a6263e4f306b7de1d1e440644e63669051059a564e22e4f99a63a70128c` |
+| 0.9.5+ | GAME | `615c2f6511f8273a01b5b396e8ef38cb736ef18d087dc92b7ac2f55e1d2ef529` | `4db755c2e89785e262f04b12dff9a0da58db3f7150c70734a87e0640aca33526` |
+| 0.9.5+ | GUI | `f3355b4fe9848ab2367db5bc3110764961e8be88bc7898d75c14173f8160a331` | `df1f19dac4fbe4a8c58a96d16986bb7fb03cef93435779c239989fa053a2924a` |
+| 0.9.5+ | ACES | `638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097` | `1655980db020327764d583a4f2f7393065a1fe95c9e3b49f4ccc4b3f56024546` |
 
-旧版日志里，简单档炮术和射速已分别降到 0.3625 和 0.405，硬核两项都是 1.0。开局和换舰时，原生 AI 技能与乘员熟练度仍沿用其他默认值。0.4.1 在这两个生成入口都写回 `skill` 和 `crewSkillK`，随后由服务端记录收到的两项数值。
+### 复跑与交接
 
-| 原生参数 | 简单 | 标准 | 挑战 | 专家 | 硬核 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| AI 技能等级 `skill` | 1 | 2 | 3 | 4 | 4 |
-| 乘员熟练度 `crewSkillK` | 0.05 | 0.45 | 0.70 | 0.90 | 1.00 |
+在本项目目录执行。两次发布验证各自创建并清理全新副本，正式游戏目录用作只读输入。
 
-简单的炮术／射速现为 0.10／0.15，硬核为 1.0／1.0。自定义档按炮术与损管反应滑条的平均值插值乘员熟练度。实测时在同图用同舰型互换敌友档位，同时查 `naval start props`、重生请求和 `naval AI initialized`。装填秒数、射击命中与损管启动时间仍需要新对局观测。
+```powershell
+$py = '<GAME_ROOT>/runtime/python/python.exe'
+$env:QUIRREL_WASM_RUNNER = '<GAME_ROOT>/work/steam-26109-sync-8fbf77fe/gui-rebase-next/quirrel-source/doc/wasm/quirrel.js'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+& $py -B -X utf8 -m unittest discover -s tests -v
+& $py -B -X utf8 -m unittest discover -s ../../tests -v
+& $py -B -X utf8 tools/build_and_validate.py
+& $py -B -X utf8 tools/verify_release.py '<GAME_ROOT>' dist/naval_ai_overhaul_v0.3.0-mvp.zip
+& $py -B -X utf8 tools/verify_release.py '<GAME_ROOT_095+>' dist/naval_ai_overhaul_v0.3.0-mvp.zip
+```
 
-### 驱逐舰拿到了巡洋泊位，战列舰也离前排太近
+**收工结语**　候选 ZIP 已交付，独立脚本包已完成双版装卸。下一棒从上表第三栏开始，用测试客户端记录同一艘舰首生、沉没、重生对应的 actor 与 .clog 时间。20/24 人扩编的下一个开发入口是工坊后端创建对局的分支。本轮没有正式安装、Git 提交或推送。
 
-在 `africa_gulf`，原生重舰泊位和巡洋泊位只差几百米，两艘驱逐舰还分到了巡洋泊位。0.4.1 按距最近占点的距离划分后、中、前三段，无占点时使用战场中心，再在段内按舰种标签选位。战列舰优先远距侧翼，驱逐舰优先前推。火地岛有大船位比艇位还靠前，遇到这种布局且艇位有余量时，把超出舰种保底的部分席位换成快艇。玩家预留位、首生和备用位置一并去重。
+## 2026-12-03 · Codex（6.2a极高）· 0.4.0-mvp 海战编制、泊位分层与玩家出生
 
-152 张图分别跑双方和 16／20／24／28 四档，共 1,216 个单侧方案，均无重复坐标。24 对 24 请求下，304 个单侧方案中有 256 个齐备四类舰。逐侧比较各舰种的平均出生距离，这 256 个均为战列舰 > 巡洋舰 > 驱逐舰 > 快艇，相邻平均差约 1,184／861／2,006 米。余下 48 个缺至少一类。真实船体是否相碰、航道是否畅通，还需要跑图。
+- 新版工坊在普通海战开局读取已启用的海战脚本配置。默认请求每队 24 人，上限 28，友军含玩家。先用原生 SpawnLayout 为玩家留位，再对两侧合法舰种的泊位按坐标去重。双方共同按更紧的一侧缩编。服务端原生生成 ID、昵称、队列和参战总人数。
+- 艇优先用艇位。主力、巡洋、驱逐优先按泊位名中的 heavy、cruiser、destroyer 分层。缺少标签时用距最近占点区的距离，空白任务用双方中心。首生和各舰种备用位占用同一坐标表。换舰种需要独占的备用位，没有位置就保留可安全重生的舰种。
+- 在实际 GUI 设置中增加舰队规模、公用保存按钮和玩家出生开关。Quirrel 测试改动、关闭重开、读盘、写失败提示，以及玩家专用 ECS 开关传值。
+- 已查两版游戏档案。Unit 可以读取水平速度。ShipActor / DngShip 的原生样例主要读声音状态中的车钟与转速，不能据此写入 WarShipModel 的船速。已实现一次性的 unitSetProperties 起航命令，使用舰种基准的 60% 作目标，水平航速严格低于 1.5 m/s 时才触发。玩家就位后已移动也会消费该机会，后续减速或倒车不会再触发。命令发出约一秒后打印 `WTOFFLINE naval player spawn boost` 和实测值 `sampledMps`。客户端是否对人控船采纳这组参数、首帧物理初速和前进车钟均待实机；现阶段保留为前进辅助。
 
-### 为什么同一条命打了两次初速日志？
+### 自动验证
 
-旧版三局均在正式部署确认前后各出现一次初速记录，占位与接管阶段的原生单位 ID 都是 0。0.4.1 改在正式部署确认后，由服务端确认当前受控舰，以对局标识和后端生命序号记账。水平航速低于 1.5 米／秒时，该命仅发一次起航指令，目标速度取本舰基础极速的 60%。若就位时速度已足，直接消费本次机会，防止玩家随后停车或倒车又被推走。
+- 海战 19/19，加载器 17/17。152 图双侧测每队 16、20、24、28，共 1,216 份排位，另外 304 次超容量请求拒绝。24 对 24 档有 256 组同侧同时出战列和驱逐，战列平均离最近点更远的为 256 组，组均差 1,800.7 米。验证坐标去重和类属；水深、船体大小及实际行船表现待实机观察。
+- 0.9.5、0.9.5+ 对包目录和 ZIP 的 `check-compat` 合计 4/4。每版分别安装目录和 ZIP，在隔离副本启用、用原 v1.6 工具重建、停用和卸载，4 轮均回到装前哈希。0.9.5+ 重生配弹使用备用锚点，其余使用首选锚点。
+- 原生 ProfileStore 的两版开局测试通过。实际大图 48 参战者、47 个唯一 AI，小图缩至 32 人，高值截到 56 人。确认新增席位能重生，0.9.5 正常结算，0.9.5+ 延迟结算能冻结并恢复这 48 个参战席位。后端补丁卸载恢复 stock 字节。实机计分板条目、击杀归属和各种奖项仍待测。
 
-复测时记录 `battle`、`life`、`targetKmh` 和约一秒后的 `sampledMps`。同一对局／生命应最多有一条起航日志，换舰重生后可以出现下一条。目标值用千米／小时，采样值用米／秒，两者换算以后再比较，并观察实际车钟。
+### 档案 SHA256
 
-### 验收到哪一步
+| 基线 | 档案 | 两次回滚后 | 两次启用后 |
+| --- | --- | --- | --- |
+| 0.9.5 | `client/game.vromfs.bin` | `1efc0f2d39964ded0dc31305ee17420dddbb6ee35978137aa56a32a941cde38e` | `44e4897fc8692c85100c714d03e57da6504e2a6903bad855f7b940dc084b03d2` |
+| 0.9.5 | `client/gui.vromfs.bin` | `9167c9b2fd23d951c41051b8e259cbd1e94427341e2c59719ee4b23eafafb697` | `a981833bd98c134bf09817566967f491cd49257e9f0e34d1aad5e6f777fa4333` |
+| 0.9.5 | `data/client-base/2.61.0.11/aces.vromfs.bin` | `991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9` | `08fd4d434a2b166ad96a1ee50ad7547495c803a240bbaab92499bf2c44d74e13` |
+| 0.9.5 | `client/aces.vromfs.bin` | `991386fac0456acffce038b0e6132d80c6f64adf5f4ee0fb432ef4592fb870c9` | `08fd4d434a2b166ad96a1ee50ad7547495c803a240bbaab92499bf2c44d74e13` |
+| 0.9.5+ | `client/game.vromfs.bin` | `615c2f6511f8273a01b5b396e8ef38cb736ef18d087dc92b7ac2f55e1d2ef529` | `799c17abb420dea66a35eb4194d940090e96f84a7cf45d488e9a2fa0c24c5735` |
+| 0.9.5+ | `client/gui.vromfs.bin` | `f3355b4fe9848ab2367db5bc3110764961e8be88bc7898d75c14173f8160a331` | `f75eb09ce4d82dcd8a0fa76699c1e5ba1cabaeadae81c0dc4f39aa304190ceb9` |
+| 0.9.5+ | `data/client-base/2.61.0.11/aces.vromfs.bin` | `638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097` | `76413e2986ff845e9282030f8f8570352704be2c55bd2695ae897ab480905c8e` |
+| 0.9.5+ | `client/aces.vromfs.bin` | `638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097` | `76413e2986ff845e9282030f8f8570352704be2c55bd2695ae897ab480905c8e` |
 
-0.4.1 开发包的海战测试 19/19、共享加载器 17/17、工坊 8/8。源码与 ZIP 分别对两个版本做兼容检查，共四路通过。两版均在隔离副本分别装卸源码和 ZIP，四轮结束后均校验了游戏脚本、界面、基础资源和实际加载资源四份档案的原始哈希。两版的重生和部署确认用了不同文本锚点，源码能装仍需验证最终 ZIP。
+### 复跑命令
 
-本次复盘有旧版故障日志与热修版自动化结果。0.4.1 的实机验收还缺大图 48 人计分板、小图缩编、敌友强度互换、分层出生实景，以及同命起航次数和实际车钟。
+使用 `<GAME_ROOT_095+>/runtime/python/python.exe`，统一加 `-B -X utf8`。在本项目目录跑 `-m unittest discover -s tests -v`、`-m unittest discover -s ../../tests -v` 和 `tools/build_and_validate.py`。Quirrel VM 用前一版本记录中的 `QUIRREL_WASM_RUNNER`。分别用两套目录作为 `tools/verify_release.py` 的第一个参数，第二个参数为 `dist/naval_ai_overhaul_v0.4.0-mvp.zip`。
+
+### 收工结语
+
+候选 ZIP 已打包。实机先在大图选 24、再用小图验证自动缩编，并跟踪一艘额外 AI 的计分、沉没换船、奖励和提前退出。用快艇和主力舰各测首生、重生及倒车，核对实际航速与 `sampledMps`，关闭辅助作对照。之后可从[玩法与年代分房报告](design/海战趣味玩法与年代分房可行性.md)的无线电指令样机接力。
+
+---
+
+## 2026-12-03 · Codex（6.2a极高）· 0.4.1-mvp 实机反馈热修
+
+- 日志 `2026_12_03_00_24_14__23532.clog` 仍有 16 敌、15 友的原版阵容（解码行 15289、15291）。旧根目录工坊体积为 199,168 字节，新版为 202,240 字节。根目录工坊已同步。导入本版后，用新开的工坊窗口点一次「应用更改」，检查「海战舰队编制」状态。
+- 旧日志中友方简单为精度 0.3625、射速 0.405，敌方硬核为 1.0、1.0（25653、25655）。热修后简单为 0.10、0.15，硬核仍为 1.0、1.0。五档的原生 AI 技能依次为 1、2、3、4、4，乘员熟练度为 0.05、0.45、0.70、0.90、1.0。自定义使用炮术和损管反应平滑插值乘员熟练度；开局、重生请求和服务端诊断均带入这两个字段。
+- 旧日志的 `africa_gulf` 上，敌 3、6 号驱逐舰分到了巡洋泊位（15327、15351）。现在先按近占点距离切开深水、中段和前排，再在各段内按舰种标签择位。火地岛部分布局优先保留各舰种的最低配额，允许把超出保底且不利于分层的大船席位换作有空位的艇。主力舰开局偏远距侧翼，驱逐优先前推。
+- 三局旧日志都在正式部署确认前后各出现一次衣阿华初速，两个单位的原生 ID 均为 0（19209／19968／20152，29742／29941／30056，39347／39652／39838）。现在由正式部署确认下发对局号和生命序号，服务端校验当前受控舰，用同一份记录跨实体更替去重。水平航速低于 1.5 m/s 才下发一次舰艇配置极速的 60% 及前进车钟；速度足够时直接标记本命已处理。
+- 152 张图以四种人数设置测了 1,216 个单侧泊位方案。24 对 24 请求下，256 个齐备四舰种的单侧样本均为战列／巡洋／驱逐／快艇的平均距离递减，平均相邻间距约为 1,184／861／2,006 米。全部样本无坐标重叠，另外 48 个单侧样本缺至少一种舰艇。
+
+### 本轮验证与收工结语
+
+- 本项目 `build_and_validate.py` 源码与 ZIP 两次结构校验通过，包含 19 处文本补丁、5 个注入文件和 1 处数据块追加。海战测试 19/19（63.925 秒），共享加载器测试 17/17（19.955 秒）。
+- 对 0.9.5、0.9.5+ 分别用项目的 `tools/verify_release.py` 核验最终 ZIP 和源码。四路 `check-compat` 通过。0.9.5 使用 19 个首选锚点。0.9.5+ 的重生配弹、部署确认采用备用锚点，其余采用首选锚点。
+- 源码和 ZIP 在两套隔离副本各装卸一次，共四轮。同版启用后的两类输入哈希一致。每轮卸载后均还原 `game`、`gui`、基础 `aces`、当前 `aces` 四份档案的原始哈希。临时副本均已删除，两个正式游戏目录仍保持只读。
+- 当前 ZIP 已封包，根目录新版工坊已就位。自动测试能证明参数下发和装卸结果，实际舰艇行为需用新日志复查。
+
+### 实机待验
+
+在大图和小图各开一局，检查 48 人计分板及泊位不足时的缩编、选手重生和战后结算。在同一阵容互换敌友的简单／硬核档，查看开局和重生的 `skill`、`crewSkillK`，对照命中、装填、防空和损管。用 `africa_gulf` 检查实际出生与航向。用快艇、驱逐和战列测试首生、重生及倒车，核对每个 `battle/life` 最多一条 `WTOFFLINE naval player spawn boost`、`sampledMps` 与实际前进车钟。
+
+<a id="fleet-review-041"></a>
+
+## 2026-12-03 · 6.2a极高 · 海战维护与复测手记
+
+作者 TinMinL。本节归档 0.3.0～0.4.1 的开发成果、故障定位与复测条件。上文保留各版本的实测值与命令。工作区本次重新核对了 0.4.1 ZIP 和两份工坊 EXE 的 SHA-256。此处的测试计数取自对应版本那次执行。
+
+| 下次遇到的现象 | 最先核对的证据 | 修法与回归条件 |
+| --- | --- | --- |
+| 面板能改，保存报错或下局恢复默认 | 查模组自己的 JSON 和保存后回读结果。两版后端均会拒绝未知设置字段，原生设置脚本也受保护。 | 让设置页容器在原生窗口填充后挂载。用随游戏分发的 `saveJson` 合并写入模组配置，留存上一份有效数据。复测写失败、重开面板、局中改设置和下一局取值。 |
+| 已选 24，仍出现敌 16、友 15 个 AI | 先确认根目录启动的工坊指纹、诊断的 `navalFleet` 状态和启用配置，再查后端开局人数及去重容量。已知旧日志的名单在 15289、15291 行。 | 在创建原生对局时将玩家和双方 AI 一次登记。回归包含大图开出 47 个 AI、小图共 32 人、同一个新增 ID 重生和延迟结算；关模组和缺配置也要覆盖。 |
+| 敌友难度打印正确，换舰后强度仍像默认档 | 对照同一 actor 的预设、创建属性、重生载荷和服务端初始化。旧日志 25653、25655 行只证明精度、射速和损管系数已分开。 | 在原生默认值填完后给开局 actor 和重生请求写 `skill`、`crewSkillK`。用敌友相反极值、自定义交叉滑条和第二条命验证参数，用实际装填间隔和命中样本验证体感。 |
+| 分到 heavy 泊位仍与巡洋舰挤在一起 | 对照泊位名、实际坐标和距最近占点的距离。旧日志 15327、15351 行里的驱逐舰分别取得两个巡洋泊位。 | 先按几何距离切段，再在段内使用标签。同一坐标表预留玩家位、首生位和备用位。火地岛在有空艇位时换掉超出保底的部分大船。报告单侧样本数、缺类数量和相邻间距，水深与船体间距另用实景观察。 |
+| 同一艘玩家舰出现两条起航日志 | 以部署确认事件为界串起三行记录。旧样本三个对局均为起航、确认、再次起航，两次都报单位 ID 为 0。 | 正式接管后核对当前受控实体，按对局与后端生命序号消费一次。条件未达速度阈值时发令，已经起航则直接记账。首次部署、同命换实体、下一命、手动停车和倒车都要覆盖。 |
+
+### 复验时留下哪些数字
+
+先用同一工坊 EXE 分别指定 A、B 两套基线运行启动自检。装卸时同时测源码目录与最终 ZIP，记下 19 个锚点各自命中的候选序号。B 的重生配弹和玩家部署确认各用了备用锚点。停用并卸载后核对 `game`、`gui`、基础与实际加载的 `aces` 四份 SHA-256，确认临时副本已消失。Windows 会保持已载入的解包 DLL 映射，先从只读安装位置加载编解码库，再在临时目录复制数据。
+
+下一次实机请保留地图、舰型、敌友档位、参战人数、同一 actor 首生与重生的字段，以及每一对 `battle/life` 的起航次数。把目标千米／小时与采样米／秒换成同一单位，并记录实际车钟。0.4.1 的装填、命中、防空、损管差距和玩家初速仍等这份新日志。玩法扩展和年代房的数据抽样、引擎边界与工作量另存于[可行性报告](design/海战趣味玩法与年代分房可行性.md)。
+
+## 2026-12-03 · Codex · 0.5.0-rc1 开工
+
+沿用当前工作树的 0.4.1 热修。验收覆盖原版回退、开关往返、具体游戏角色选靶、击沉提示、账本与预览同价、私仓沙盒装卸与 EXE 启动自检。
+
+<a id="rc1-acceptance"></a>
+
+## 2026-12-03 · 0.5.0-rc1 本地收工结语与实机验收
+
+设置页可保存原版或优化模式。人数、编成、泊位、起航、目标、配弹、损管与导航可以分别控制，局中修改在下场生效。关闭动态调度会交回原版选敌。噩梦保留游戏原生火控，弱点锁瞄缺少海战精度、持续开火与性能实测。详见[击沉提示与收益报告](design/海战击杀显示与收益修复报告-供制作组合入.md)和[噩梦可行性评估](design/噩梦难度弱点锁瞄可行性评估.md)。
+
+| 本地验证 | 结果 |
+| --- | --- |
+| 海战、加载器、统一工坊 | 分别通过 21/21、17/17、13/13。工坊含合装还原、两版本后端、EXE 启动自检。 |
+| 两套只读基线 | 0.9.5 与 0.9.5+ 各检查源码目录及 ZIP。每次 22 个文本定位点匹配，4 轮临时副本装卸后，game、gui、基础 aces、实际加载的 aces 四份档案的 SHA-256 均与各自基线一致。 |
+| 本机成品 | ZIP 43,216 字节，SHA-256 为 `a8e7b32bd37d085986a3aa9c125c5661ac933da92597f077e820112e438f85fe`。私仓根目录与工坊 dist 的 EXE 均为 204,288 字节，SHA-256 为 `c64d9dd5338beed23e383314449859bb7e4e777d6835d2737bf09dc2299ec3ca`。 |
+| 工坊联动 | 覆盖更新的修复与回归已单独提交。EXE 内的 14 份 Python 文件已与 Git 源码逐个对照（详见 `mod-manager/开发记录-统一模组工坊.md`）。 |
+
+### 游戏内勾验
+
+每项记录客户端版本、地图、玩家舰、敌友设置，留一份本场日志。不同设置用新对局比较。
+
+| 项目 | 观察什么 |
+| --- | --- |
+| 原版回退 | 先开优化打一场，再保存「原版海战」重开同图。核对原版人数、名单、泊位、起航和单笔收益，确认重开面板仍选中原版。 |
+| 编成与出生 | 固定玩家舰和地图，各开一场原版编成、同权重混编、全舰种混战。另用同一编成开关分层泊位，记录两队实际人数、舰种与出生点。测试「跟随原版人数」和自定义人数，单列小图的泊位上限。 |
+| 动态选敌与反击 | 关闭后观察恢复原版选敌，再开标准或强同舰种偏好。记录舰种、当前目标、何时受击及换目标时间，另做关闭跨级反击的对照。 |
+| 四档玩家倾向 | 同地图、同舰与相近航线分别开低调、标准、积极、高压。记录观察时长、首次被盯上的时间及同时攻击玩家的敌舰数，多局比较。 |
+| 击沉弹窗、预览与结算 | 舰艇击沉应显示通用摧毁提示，空中目标保留空战提示。用历史模式 Tribal、无会员或额外加成，逐笔对照银狮/研发。完整击沉候选 2420/212，原版 161/35。候选重损与本人补沉各 1210/106，共享 0/0。胜利、占点与其他奖励单列。 |
+| 噩梦档 | 敌方噩梦、玩家倾向跟随难度时观察高压表现。再手选低调，复核手选优先。记录是否持续开火、首生和重生是否一致，以及有无停火或卡顿。 |
+
+<a id="session-settings-096"></a>
+
+## 2026-12-03 · Codex · 修复 0.9.6 启用社区模组后的海战设置保存
+
+19:15 的游戏日志中，两次保存均返回 `saved=false`，主配置与 `.prev` 均在临时会话中打开失败。主安装的配置存在且可解析。官方启动器为社区模组新建 `work` 目录，海战界面和后端因此读不到工坊已启用的设置。
+
+修复只在已启用海战模组时向会话提供独立的配置和海战启用标记，正常退出时对比内容再写回。如果工坊同时修改了主配置，会话改动单独保留。正式存档和现有偏好保留。0.9.6 的其他适配沿用原有工作。
+
+25 项海战测试通过。使用安装后的启动脚本、当前配置副本和 0.9.6 自带的 JSON 模块，在脚本测试环境点保存，下一次会话读回每队 28 人、敌军噩梦、友军简单。另验证停用、双方同时修改、读坏配置后的恢复和回退原启动脚本。新一局游戏窗口内的点击尚待玩家验证。
+
+修复工具为 [patch_096_session_settings.py](tools/patch_096_session_settings.py)，参数为游戏根目录，加 `--restore` 可还原。只识别已核对的官方脚本和此修复，遇到其他版本会保留现状。本机另留修前备份与原件（`<GAME_ROOT>/work/unified-manager/stock-backups/0.9.6-naval-settings/community_mod_session.py`）。安装前后主配置的 SHA-256 均为 `a4c727156c18eef90da29b15d1f973cff8f179eecc4740fe3698e8d7b6a3a379`。

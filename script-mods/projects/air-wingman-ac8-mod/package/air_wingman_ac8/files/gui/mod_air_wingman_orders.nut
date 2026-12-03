@@ -29,6 +29,7 @@ const CMD_ATTACK_TARGET = 2
 const CMD_COVER_ME = 3
 const CMD_HOLD_FIRE = 4
 const CMD_RTB = 5
+const CMD_CAS = 6
 
 const FORM_FINGER_FOUR = 0
 const FORM_WEDGE = 1
@@ -110,6 +111,8 @@ let AIR_COMBAT_ROLES = ["fighter", "interceptor", "bvr", "multipath"]
 // ECS queries must be instantiated during module initialization.
 let playerUnitQuery = ecs.SqQuery("wtoffline_wingman_player_unit", {
   comps_ro = [
+    ["wtoffline_wingman__leaderForward", ecs.TYPE_POINT3],
+    ["wtoffline_wingman__leaderSelectedTarget", ecs.TYPE_EID],
     ["wtoffline_wingman__leaderAirborne", ecs.TYPE_BOOL, false],
     ["unit__missionName", ecs.TYPE_STRING],
     ["wtoffline_air_ai__phase", ecs.TYPE_INT],
@@ -124,11 +127,29 @@ let worldTargetQuery = ecs.SqQuery("wtoffline_wingman_world_target", {
   comps_ro = [
     ["unit__missionName", ecs.TYPE_STRING],
     ["unit__className", ecs.TYPE_STRING],
+    ["wtoffline_life__pos", ecs.TYPE_POINT3],
     ["team", ecs.TYPE_INT],
     ["wtoffline_life__alive", ecs.TYPE_BOOL, true],
     ["wtoffline_life__delayed", ecs.TYPE_BOOL, true]
   ]
 })
+
+// The GUI writes a stage once per player request. The server owns every later transition.
+let aeroQuery = ecs.SqQuery("wtoffline_wingman_aerobatics", {
+  comps_ro = [["wtoffline_air_ai__phase", ecs.TYPE_INT], ["wtoffline_wingman__isPlayerWingman", ecs.TYPE_BOOL]],
+  comps_rw = [["wtoffline_wingman__aeroStage", ecs.TYPE_INT], ["wtoffline_wingman__aeroAge", ecs.TYPE_FLOAT],
+    ["wtoffline_wingman__aeroStatus", ecs.TYPE_STRING], ["wtoffline_wingman__cobraTargetDeg", ecs.TYPE_FLOAT]]
+})
+const AERO_FOLLOW = 1
+const COBRA_ENTRY = 2
+let performers = {}
+local aeroOrder = null
+let aeroReasons = {
+  terrain = "地形净空不足，交还避险", spacing = "与长机或友机间隔不足", stall = "表速不足或接近失速",
+  height = "离地高度不足或地面高度未知", speed = "未能在整备时间内调至 125–225 米/秒表速窗口，取消试演", attitude = "进入姿态不稳",
+  envelope = "姿态或过载超限", timeout = "改出超过限时", takeover = "当前任务已接管",
+  no_leader = "长机或飞控数据失去", complete = "已恢复安全姿态，正在归队", roster = "僚机已离队"
+}
 
 let wingmanSyncQuery = ecs.SqQuery("wtoffline_wingman_sync", {
   comps_ro = [
@@ -137,6 +158,12 @@ let wingmanSyncQuery = ecs.SqQuery("wtoffline_wingman_sync", {
     ["wtoffline_life__delayed", ecs.TYPE_BOOL, true],
     ["wtoffline_air_ai__cmHeld", ecs.TYPE_BOOL, false],
     ["wtoffline_air_ai__cmRollForced", ecs.TYPE_BOOL, false],
+    ["wtoffline_wingman__casStores", ecs.TYPE_INT, -1],
+    ["wtoffline_air_ai__gunRounds", ecs.TYPE_INT, -1],
+    ["wtoffline_air_ai__notchActive", ecs.TYPE_BOOL, false],
+    ["wtoffline_air_ai__airportAvoid", ecs.TYPE_BOOL, false],
+    ["wtoffline_air_ai__avoiding", ecs.TYPE_BOOL, false],
+    ["wtoffline_air_ai__altitudeRecovery", ecs.TYPE_BOOL, false],
     ["wtoffline_wingman__terrainYieldSec", ecs.TYPE_FLOAT, 0.0]
   ],
   comps_rw = [
@@ -315,6 +342,7 @@ local commandSeq = 0
 local forceRejoin = null
 local activeCommand = CMD_COVER_ME
 local activeFormation = "finger_four"
+local presetFormation = "finger_four"
 local holdFire = false
 local allowSpWeapon = true
 local targetActor = ""
@@ -336,6 +364,9 @@ local cachedWingmen = []
 local cachedPlayerActor = "player"
 local cachedPlayerReady = false
 local cachedPlayerPos = null
+local playerEid = null
+local casTarget = null
+let casModes = {}
 local lastPlayerContactEid = ecs.INVALID_ENTITY_ID
 local playerAirborneAt = null
 local cachedByEid = {}
@@ -460,21 +491,84 @@ let LEGACY_FORMATION_OFFSETS = {
   spread = [[-160.0, 70.0, 260.0], [-160.0, 95.0, -260.0], [-300.0, 130.0, 460.0]]
 }
 
-function slotOffsetPoint3(cfg, formKey, slotIdx) {
-  let fallbackList = DEFAULT_FORMATIONS?[formKey]?.offsets ?? DEFAULT_FORMATIONS.finger_four.offsets
-  let candList = cfg?.formations?[formKey]?.offsets
-  let fallback = fallbackList[clamp(slotIdx, 0, fallbackList.len() - 1)]
-  let candidate = type(candList) == "array" ? candList?[slotIdx] : null
-  let legacy = LEGACY_FORMATION_OFFSETS?[formKey]?[slotIdx]
-  let custom = type(candidate) == "array" && candidate.len() == 3
-    && (legacy == null || candidate[0] != legacy[0] || candidate[1] != legacy[1] || candidate[2] != legacy[2])
-  let raw = custom ? candidate : fallback
-  return Point3(raw[0].tofloat(), raw[1].tofloat(), raw[2].tofloat())
+let SPACING = { tight = 0.55, standard = 1.0, wide = 1.5 }
+let SPACING_LABEL = { tight = "紧密", standard = "标准", wide = "宽大" }
+local spacingOverride = null
+local lastSpacingConfig = null
+
+function spacingName(cfg) {
+  let preset = cfg?.formationSpacing ?? "standard"
+  if (lastSpacingConfig != preset) {
+    spacingOverride = null
+    lastSpacingConfig = preset
+  }
+  return spacingOverride ?? ((preset in SPACING) ? preset : "standard")
+}
+
+function distance3(a, b) {
+  let x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]
+  return sqrt(x*x + y*y + z*z)
+}
+
+function formationOffsets(cfg, formKey) {
+  let defaults = DEFAULT_FORMATIONS[formKey].offsets
+  let custom = cfg?.formations?[formKey]?.offsets
+  local offsets = []
+  for (local i = 0; i < 3; i++) {
+    let row = custom?[i]
+    let legacy = LEGACY_FORMATION_OFFSETS[formKey][i]
+    let valid = type(row) == "array" && row.len() == 3 && row.findindex(@(n) type(n) != "float" && type(n) != "integer") == null
+    offsets.append(valid && row != null && (row[0] != legacy[0] || row[1] != legacy[1] || row[2] != legacy[2]) ? row : defaults[i])
+  }
+  // Coincident slots cannot be repaired by multiplication. Use the known distinct layout.
+  for (local i = 0; i < 3; i++) {
+    if (distance3(offsets[i], [0,0,0]) < 1.0)
+      offsets = defaults
+    for (local j = 0; j < i; j++)
+      if (distance3(offsets[i], offsets[j]) < 1.0)
+        offsets = defaults
+  }
+  local scale = SPACING[spacingName(cfg)] * (aeroOrder == "aerobatic_follow" ? 0.80 : 1.0)
+  let leaderMin = max(40.0, cfg?.formationFlight?.leaderSafetyRadiusM ?? 18.0)
+  let friendMin = max(40.0, cfg?.formationFlight?.wingmanSeparationM ?? 20.0)
+  for (local i = 0; i < 3; i++) {
+    scale = max(scale, leaderMin / distance3(offsets[i], [0,0,0]))
+    for (local j = 0; j < i; j++)
+      scale = max(scale, friendMin / distance3(offsets[i], offsets[j]))
+  }
+  return offsets.map(@(v) Point3(v[0]*scale, v[1]*scale, v[2]*scale))
+}
+
+function stopPerformer(eid, reason) {
+  aeroQuery(eid, function(_eid, c) {
+    c.wtoffline_wingman__aeroStage = 0
+    c.wtoffline_wingman__aeroAge = 0.0
+    c.wtoffline_wingman__aeroStatus = reason
+  })
+  let w = performers[eid]
+  log($"WTOFFLINE wingman aerobatic actor={w.actor} slot={w.slot} stage=OFF reason={reason}")
+  performers.$rawdelete(eid)
+}
+
+function stopAerobatics(reason) {
+  foreach (eid in performers.keys())
+    stopPerformer(eid, reason)
+  aeroOrder = null
 }
 
 function reset(battleId = null) {
   if (battleId != null && battleId == currentBattleId)
     return
+  spacingOverride = null
+  stopAerobatics("reset")
+  // A GUI reload can lose its local selection while an ECS entity is still flying.
+  aeroQuery(function(_eid, c) {
+    if (c.wtoffline_wingman__aeroStage != 0) {
+      c.wtoffline_wingman__aeroStage = 0
+      c.wtoffline_wingman__aeroAge = 0.0
+      c.wtoffline_wingman__aeroStatus = "reset"
+    }
+  })
   currentBattleId = battleId
   let cfg = reloadConfig(true)
   commandSeq = 0
@@ -482,6 +576,7 @@ function reset(battleId = null) {
   activeCommand = COMMAND_CODES?[cfg?.defaultCommand ?? "cover"] ?? CMD_COVER_ME
   let defForm = cfg?.defaultFormation ?? "finger_four"
   activeFormation = (defForm in FORMATION_CODES) ? defForm : "finger_four"
+  presetFormation = activeFormation
   holdFire = false
   allowSpWeapon = true
   targetActor = ""
@@ -502,6 +597,9 @@ function reset(battleId = null) {
   cachedPlayerActor = "player"
   cachedPlayerReady = false
   cachedPlayerPos = null
+  playerEid = null
+  casTarget = null
+  casModes.clear()
   lastPlayerContactEid = ecs.INVALID_ENTITY_ID
   playerAirborneAt = null
   cachedByEid = {}
@@ -623,13 +721,13 @@ function syncDisabledToEcs() {
   })
 }
 
-function emitSquadChat(sender, text, quickVoice = "") {
+function emitSquadChat(sender, text, quickVoice = "", isMyself = false) {
   let chat = safeRequire("%scripts/offline/chat.nut")
   if (!(chat?.active?() ?? false))
     return
   let now = get_mission_time()
   safeRequire("%scripts/chat/mpChatModel.nut")?.onOfflineMessage?(
-    sender, text, CHAT_MODE_SQUAD, true, { team = 1, time = now }
+    sender, text, CHAT_MODE_SQUAD, true, { team = 1, time = now, isMyself, isSquadMember = true }
   )
   if (quickVoice != "")
     safeRequire("%scripts/offline/radioaudio.nut")?.enqueue?({ quick = quickVoice, time = now })
@@ -703,6 +801,54 @@ function resolvePlayerContact(foundEid) {
     worldInfo = { eidStr = key, actor = missionName, label = missionName, isGround, range = playerContactRange(row) }
   })
   return worldInfo
+}
+
+function casSurface(eid, c) {
+  let name = c?.unit__missionName ?? ""
+  if (name == "" || c?.team != 2 || !c.wtoffline_life__alive || c.wtoffline_life__delayed)
+    return null
+  let cls = c.unit__className
+  let slash = cls.indexof("/")
+  let group = profile?.getUnitGroup?(slash == null ? cls : cls.slice(slash + 1))
+  if (!["army","boats","ships"].contains(group) && !["tankModels/","wheeled_vehicles/","artillery/","structures/","ships/","boats/"].findvalue(@(prefix) cls.startswith(prefix)))
+    return null
+  return {eid, actor = name, pos = c.wtoffline_life__pos}
+}
+
+function surfaceById(eid) {
+  local found = null
+  if (eid != null && eid != ecs.INVALID_ENTITY_ID)
+    worldTargetQuery(eid, function(id,c) { found = casSurface(id,c) })
+  return found
+}
+
+function selectedCasSurface() {
+  if (playerEid == null) return null
+  local selected = ecs.INVALID_ENTITY_ID
+  playerUnitQuery(playerEid, function(_id, c) { selected = c.wtoffline_wingman__leaderSelectedTarget })
+  return surfaceById(selected)
+}
+
+function selectCasTarget() {
+  let locked = selectedCasSurface()
+  if (locked != null) return locked
+  if (playerEid == null || cachedPlayerPos == null) return null
+  local fwd = null
+  playerUnitQuery(playerEid, function(_id,c) { fwd = c?.wtoffline_wingman__leaderForward })
+  if (fwd == null) return null
+  local result = null, best = 6000.0 * 6000.0
+  worldTargetQuery(function(id,c) {
+    let candidate = casSurface(id,c)
+    if (candidate == null) return
+    let d = candidate.pos - cachedPlayerPos
+    let ahead = d.x*fwd.x + d.y*fwd.y + d.z*fwd.z
+    let sq = d.lengthSq()
+    if (ahead > 0 && ahead*ahead >= 0.25*sq && sq < best) {
+      result = candidate
+      best = sq
+    }
+  })
+  return result
 }
 
 function findNearestPursuer(playerRow, byEid, radius = COVER_RADIUS_M) {
@@ -800,7 +946,8 @@ function prepareSquadRoster(active, playerTm, botWeapon) {
   if (!(cfg?.enabled ?? true))
     return false
   let playerUnit = active?.unit ?? ""
-  let mode = cfg?.squadRoster?.matchPlayerAircraft ?? "same_unit"
+  let requestedMode = cfg?.squadRoster?.matchPlayerAircraft
+  let mode = ["same_unit","same_family","off"].contains(requestedMode) ? requestedMode : "same_unit"
   let match = (mode == "same_unit" || mode == "same_family")
     && (profile?.getUnitGroup?(playerUnit) ?? "") == "aviation"
   let linked = mode == "same_family" ? (profile?.getLinkedUnits?() ?? {}) : {}
@@ -826,14 +973,27 @@ function prepareSquadRoster(active, playerTm, botWeapon) {
   }
   candidates.sort(@(a, b) a.positionRank <=> b.positionRank || a.distance <=> b.distance
     || a.roleRank <=> b.roleRank || a.bot.actor <=> b.bot.actor)
-  let familyUnit = mode == "same_family" && match
-    ? candidates.findvalue(@(item) sameAircraftFamily(playerUnit, item.bot.unit, linked))?.bot.unit ?? playerUnit
-    : playerUnit
+  local familyUnit = playerUnit, familyReason = "same_unit"
+  if (mode == "same_family" && match) {
+    let family = candidates.findvalue(@(c) sameAircraftFamily(playerUnit,c.bot.unit,linked))
+    let cls = profile?.getUnitClass?(playerUnit)
+    let difficulty = active.modeRules?.difficulty ?? "realistic"
+    let rating = profile?.getUnitRating?(playerUnit,difficulty,"aviation")
+    let peer = family != null || cls == null || cls == "" || rating == null ? null :
+      candidates.findvalue(function(c) {
+        let br = profile?.getUnitRating?(c.bot.unit,difficulty,"aviation")
+        return profile?.getUnitClass?(c.bot.unit) == cls && br != null && br >= rating-0.34 && br <= rating+0.34
+      })
+    familyUnit = family?.bot.unit ?? peer?.bot.unit ?? playerUnit
+    familyReason = family != null ? "family" : peer != null ? "class_rating" : "player_fallback"
+  }
   let count = min(candidates.len(), clamp(cfg?.wingmanCount ?? 3, 0, 3))
   for (local slot = 0; slot < count; slot++) {
     let bot = candidates[slot].bot
     let unit = !match ? null : mode == "same_family" && sameAircraftFamily(playerUnit, bot.unit, linked) ? bot.unit : familyUnit
     rosterSlots[bot.actor] <- { slot, unit, weapon = unit == null ? null : botWeapon(unit) }
+    let reason = !match ? "original" : familyReason
+    log($"WTOFFLINE wingman roster slot={slot} actor={bot.actor} mode={mode} original={bot.unit} assigned={unit ?? bot.unit} reason={reason}")
   }
   if (match) {
     let dir = get_arg_value_by_name("offlineProjectDir")
@@ -930,12 +1090,87 @@ function selectWingmen(active, byEid, cfg) {
   return selected
 }
 
+function pollAerobatics() {
+  foreach (eid in performers.keys()) {
+    let w = performers[eid]
+    if (cachedWingmen.findvalue(@(item) item.row.eid == eid) == null) {
+      stopPerformer(eid, "roster")
+      continue
+    }
+    local reason = "roster"
+    aeroQuery(eid, function(_eid, c) {
+      reason = c.wtoffline_wingman__aeroStage != 0 ? "" : c.wtoffline_wingman__aeroStatus
+    })
+    if (reason != "") {
+      emitSquadChat(w.name, $"[编队特技] {aeroReasons?[reason] ?? reason}。")
+      performers.$rawdelete(eid)
+    }
+  }
+  if (performers.len() == 0)
+    aeroOrder = null
+}
+
+function issueAerobatics(id, cfg, playerName, silent) {
+  pollAerobatics()
+  if (id == "aerobatic_abort" || (aeroOrder == id && id != "cobra_demo")) {
+    stopAerobatics("manual")
+    if (!silent)
+      emitSquadChat(playerName, "[编队特技] 已关闭，恢复普通编队。", "", true)
+    return true
+  }
+  if (id == "cobra_demo" && aeroOrder == id) {
+    if (!silent) sendWingmanReply("正在试演，请先中止或等待归队。", "", 0)
+    return false
+  }
+  stopAerobatics("switch")
+  let candidates = cachedWingmen.map(function(w) {
+    let distance = playerContactRange(w.row)
+    return { w, rank = w.slot == 0 ? -1.0 : distance >= 0 ? distance : 1.0e12 }
+  })
+  candidates.sort(@(a,b) a.rank <=> b.rank || a.w.slot <=> b.w.slot)
+  foreach (candidate in candidates) {
+    let w = candidate.w
+    if (activeCommand == CMD_ATTACK_TARGET || activeCommand == CMD_CAS || activeCommand == CMD_RTB || activeCommand == CMD_DISPERSE)
+      break
+    local accepted = false
+    aeroQuery(w.row.eid, function(_eid, c) {
+      if (c.wtoffline_air_ai__phase != 9 || !c.wtoffline_wingman__isPlayerWingman)
+        return
+      let target = cfg?.aerobatics?.cobraTargetAoaDeg
+      c.wtoffline_wingman__cobraTargetDeg = (type(target) == "integer" || type(target) == "float")
+        ? clamp(target.tofloat(), 65.0, 85.0) : 80.0
+      c.wtoffline_wingman__aeroAge = 0.0
+      c.wtoffline_wingman__aeroStatus = ""
+      c.wtoffline_wingman__aeroStage = id == "cobra_demo" ? COBRA_ENTRY : AERO_FOLLOW
+      accepted = true
+    })
+    if (accepted) {
+      performers[w.row.eid] <- w
+      aeroOrder = id
+      forceRejoin = null
+      let action = id == "cobra_demo" ? "请求眼镜蛇试演，正在自动调速整备" : "开始超机动跟飞"
+      if (!silent)
+        emitSquadChat(playerName, $"[单机特技] {w.name}，{action}。", "", true)
+      let stage = id == "cobra_demo" ? "ENTRY" : "AEROBATIC_FOLLOW"
+      log($"WTOFFLINE wingman aerobatic actor={w.actor} slot={w.slot} request={id} stage={stage}")
+      if (id != "aerobatic_follow") break
+    }
+  }
+  if (performers.len() > 0) return true
+  if (!silent)
+    sendWingmanReply("当前没有可接管的在编僚机，请先普通集合。", "", 0)
+  log($"WTOFFLINE wingman aerobatic request={id} stage=OFF reason=no_formation")
+  return false
+}
+
 function issueOrder(orderId, silent = false) {
   let cfg = reloadConfig(true)
   if (!(cfg?.enabled ?? true) || !isAirBattleActive())
     return false
 
   let playerName = profile?.getProfile?()?.name ?? "长机"
+  if (["aerobatic_follow", "aerobatic_single", "cobra_demo", "aerobatic_abort"].contains(orderId))
+    return issueAerobatics(orderId, cfg, playerName, silent)
   if (orderId == "form_up" || orderId == "force_rejoin") {
     let force = orderId == "force_rejoin"
     if (force && (!(cfg?.rally?.enableSafeTeleport ?? true) || !(cfg?.formationFlight?.useFollowTarget ?? true))) {
@@ -958,7 +1193,9 @@ function issueOrder(orderId, silent = false) {
         return false
       }
     }
+    stopAerobatics("order")
     activeCommand = CMD_FORM_UP
+    activeFormation = presetFormation
     targetActor = ""
     targetEidStr = ""
     attackMissingSince = -1.0
@@ -967,29 +1204,48 @@ function issueOrder(orderId, silent = false) {
     forceRejoin = force ? { seq = commandSeq, until = get_mission_time() + 12.0, eids = requested } : null
     if (force) {
       if (!silent)
-        emitSquadChat(playerName, "[编队指令] 强制归队，在安全位置重建编队！")
+        emitSquadChat(playerName, "[编队指令] 强制归队，在安全位置重建编队！", "", true)
       log($"WTOFFLINE wingman order=FORCE_REJOIN formation={activeFormation} seq={commandSeq} count={requested.len()}")
       return true
     }
     if (!silent) {
-      emitSquadChat(playerName, $"[编队指令] 集合编队，保持{formationLabel(cfg, activeFormation)}！", "voice_message_follow_me")
+      emitSquadChat(playerName, $"[编队指令] 集合编队，保持{formationLabel(cfg, activeFormation)}！", "voice_message_follow_me", true)
       sendWingmanReply($"收到，向长机靠拢并保持{formationLabel(cfg, activeFormation)}！", "voice_message_yes")
     }
     log($"WTOFFLINE wingman order=FORM_UP formation={activeFormation} seq={commandSeq}")
     return true
   }
 
+  if (orderId == "cas") {
+    let target = selectCasTarget()
+    if (target == null || cachedWingmen.len() == 0) {
+      if (!silent) sendWingmanReply("没有可用僚机或敌方地面／水面目标，保持当前任务。", "", 0)
+      return false
+    }
+    stopAerobatics("order")
+    forceRejoin = null
+    clearRtbTracking()
+    casModes.clear()
+    casTarget = target
+    activeCommand = CMD_CAS
+    targetActor = target.actor
+    commandSeq++
+    if (!silent) emitSquadChat(playerName, $"[跟随 CAS] 向 {target.actor} 跟进，武器许可继续有效。", "", true)
+    log($"WTOFFLINE wingman cas target={target.actor} eid={target.eid} seq={commandSeq}")
+    return true
+  }
   if (orderId == "attack") {
     let acquiredEid = readPlayerContact()
     let contact = resolvePlayerContact(acquiredEid)
     if (contact == null) {
       if (!silent) {
-        emitSquadChat(playerName, "[编队指令] 攻击我锁定的目标！", "voice_message_request_target")
+        emitSquadChat(playerName, "[编队指令] 攻击我锁定的目标！", "voice_message_request_target", true)
         sendWingmanReply("未发现长机指定目标，维持当前任务。", "voice_message_no")
       }
       log($"WTOFFLINE wingman order=ATTACK_TARGET rejected: no valid player contact acquiredEid={acquiredEid} sensor=unknown")
       return false
     }
+    stopAerobatics("order")
     activeCommand = CMD_ATTACK_TARGET
     forceRejoin = null
     targetActor = contact.actor
@@ -1001,7 +1257,7 @@ function issueOrder(orderId, silent = false) {
     clearRtbTracking()
     commandSeq++
     if (!silent) {
-      emitSquadChat(playerName, $"[编队指令] 集火我锁定的目标（{targetLabel}）！", "voice_message_attack_target")
+      emitSquadChat(playerName, $"[编队指令] 集火我锁定的目标（{targetLabel}）！", "voice_message_attack_target", true)
       sendWingmanReply($"收到，正在接敌攻击目标 {targetLabel}！", "voice_message_attacking_target")
     }
     log($"WTOFFLINE wingman order=ATTACK_TARGET target={targetActor} eid={targetEidStr} seq={commandSeq} source=player_contact sensor=unknown rangeM={contact.range}")
@@ -1009,6 +1265,7 @@ function issueOrder(orderId, silent = false) {
   }
 
   if (orderId == "cover") {
+    stopAerobatics("order")
     activeCommand = CMD_COVER_ME
     forceRejoin = null
     targetActor = ""
@@ -1017,7 +1274,7 @@ function issueOrder(orderId, silent = false) {
     clearRtbTracking()
     commandSeq++
     if (!silent) {
-      emitSquadChat(playerName, "[编队指令] 护航掩护，清除追尾威胁！", "voice_message_cover_me")
+      emitSquadChat(playerName, "[编队指令] 护航掩护，清除追尾威胁！", "voice_message_cover_me", true)
       sendWingmanReply("收到，正在贴近掩护长机！", "voice_message_yes")
     }
     log($"WTOFFLINE wingman order=COVER_ME seq={commandSeq}")
@@ -1025,6 +1282,7 @@ function issueOrder(orderId, silent = false) {
   }
 
   if (orderId == "disperse") {
+    stopAerobatics("order")
     activeCommand = CMD_DISPERSE
     forceRejoin = null
     targetActor = ""
@@ -1033,7 +1291,7 @@ function issueOrder(orderId, silent = false) {
     clearRtbTracking()
     commandSeq++
     if (!silent) {
-      emitSquadChat(playerName, "[编队指令] 散开，自由猎杀目标！", "")
+      emitSquadChat(playerName, "[编队指令] 散开，自由猎杀目标！", "", true)
       sendWingmanReply("明白，编队散开自由狩猎！", "voice_message_yes")
     }
     log($"WTOFFLINE wingman order=DISPERSE seq={commandSeq}")
@@ -1045,7 +1303,7 @@ function issueOrder(orderId, silent = false) {
     commandSeq++
     if (!silent) {
       let stateText = holdFire ? "停火待命（武器保险已锁，保留防御规避）" : "解除停火，允许自由开火"
-      emitSquadChat(playerName, $"[编队指令] {stateText}！", "")
+      emitSquadChat(playerName, $"[编队指令] {stateText}！", "", true)
       sendWingmanReply(holdFire ? "收到，严格停火待命！" : "收到，武器解除保险，自由开火！", "voice_message_yes")
     }
     log($"WTOFFLINE wingman order=HOLD_FIRE holdFire={holdFire} seq={commandSeq}")
@@ -1056,31 +1314,58 @@ function issueOrder(orderId, silent = false) {
     allowSpWeapon = !allowSpWeapon
     commandSeq++
     if (!silent) {
-      emitSquadChat(playerName, allowSpWeapon ? "[编队指令] 允许使用导弹与特殊武器！" : "[编队指令] 禁用导弹，仅允许机炮交战！", "")
-      sendWingmanReply(allowSpWeapon ? "收到，特殊武器已解禁！" : "收到，切回仅机炮模式！", "voice_message_yes")
+      let permission = allowSpWeapon ? "允许导弹与特殊武器" : "禁用导弹，仅机炮"
+      let status = holdFire ? "，全队仍保持停火" : ""
+      emitSquadChat(playerName, $"[编队指令] {permission}{status}。", "", true)
+      sendWingmanReply($"收到，{permission}{status}。", "voice_message_yes")
     }
     log($"WTOFFLINE wingman order=SP_WEAPON allowSpWeapon={allowSpWeapon} seq={commandSeq}")
     return true
   }
 
-  if (orderId == "cycle_formation") {
-    let idx = FORMATION_ORDER.indexof(activeFormation) ?? 0
-    activeFormation = FORMATION_ORDER[(idx + 1) % FORMATION_ORDER.len()]
-    if (activeCommand == CMD_DISPERSE || activeCommand == CMD_RTB) {
-      activeCommand = CMD_FORM_UP
-      clearRtbTracking()
-    }
+  if (orderId.startswith("spacing_")) {
+    let key = orderId.slice(8)
+    if (!(key in SPACING)) return false
+    spacingName(cfg)
+    spacingOverride = key
+    if (!silent) emitSquadChat(playerName, $"[编队间距] {SPACING_LABEL[key]} {SPACING[key]}x。", "", true)
+    log($"WTOFFLINE wingman spacing preset={key} multiplier={SPACING[key]}")
+    return true
+  }
+  if (orderId == "weapons_default") {
+    holdFire = false
+    allowSpWeapon = true
     commandSeq++
-    let lbl = formationLabel(cfg, activeFormation)
     if (!silent) {
-      emitSquadChat(playerName, $"[编队指令] 切换队形：{lbl}！", "voice_message_follow_me")
-      sendWingmanReply($"收到，切换为{lbl}！", "voice_message_yes")
+      emitSquadChat(playerName, "[编队指令] 恢复默认武器许可。", "", true)
+      sendWingmanReply("收到，解除停火，允许导弹。", "voice_message_yes")
     }
-    log($"WTOFFLINE wingman order=CYCLE_FORMATION formation={activeFormation} seq={commandSeq}")
+    log($"WTOFFLINE wingman order=WEAPONS_DEFAULT holdFire={holdFire} allowSpWeapon={allowSpWeapon} seq={commandSeq}")
+    return true
+  }
+
+  if (orderId == "cycle_formation" || orderId in FORMATION_CODES) {
+    let idx = FORMATION_ORDER.indexof(presetFormation) ?? 0
+    presetFormation = orderId == "cycle_formation" ? FORMATION_ORDER[(idx + 1) % FORMATION_ORDER.len()] : orderId
+    let deferred = activeCommand == CMD_ATTACK_TARGET || activeCommand == CMD_CAS || activeCommand == CMD_RTB
+    if (!deferred) {
+      activeFormation = presetFormation
+      if (activeCommand == CMD_DISPERSE)
+        activeCommand = CMD_FORM_UP
+      commandSeq++
+    }
+    let lbl = formationLabel(cfg, presetFormation)
+    let action = deferred ? "已预选，当前任务完成后采用" : "切换队形"
+    if (!silent) {
+      emitSquadChat(playerName, $"[编队指令] {action}：{lbl}。", "", true)
+      sendWingmanReply($"收到，{action}：{lbl}。", "voice_message_yes")
+    }
+    log($"WTOFFLINE wingman order=FORMATION preset={presetFormation} form={activeFormation} deferred={deferred} cmd={activeCommand} seq={commandSeq}")
     return true
   }
 
   if (orderId == "rtb") {
+    stopAerobatics("order")
     activeCommand = CMD_RTB
     forceRejoin = null
     targetActor = ""
@@ -1091,7 +1376,7 @@ function issueOrder(orderId, silent = false) {
       rtbRequestedActors[w.actor] <- true
     commandSeq++
     if (!silent) {
-      emitSquadChat(playerName, "[编队指令] 全队脱离返航补给！", "voice_message_return_to_base")
+      emitSquadChat(playerName, "[编队指令] 全队脱离返航补给！", "voice_message_return_to_base", true)
       sendWingmanReply("收到，正在返航降落补给！", "voice_message_return_to_base")
     }
     log($"WTOFFLINE wingman order=RTB count={cachedWingmen.len()} seq={commandSeq}")
@@ -1108,18 +1393,46 @@ function getWheelMenuItems(_squad = false, category = "wingman") {
       { id = "force_rejoin", label = "2. 强制归队 (Force Rejoin)" }
     ]
 
+  if (category == "wingman_attack")
+    return [
+      { id = "attack", label = "1. 攻击锁定目标 (Attack Target)" },
+      { id = "cas", label = "2. 跟随 CAS（对地／海支援）" }
+    ]
+
   let cfg = reloadConfig()
-  let formLbl = formationLabel(cfg, activeFormation)
-  let fireLbl = holdFire ? "解除停火 (Weapons Free)" : "停火待命 (Hold Fire)"
-  let spLbl = allowSpWeapon ? "禁用导弹 (Guns Only)" : "允许导弹 (Allow SP)"
+  if (category == "wingman_weapons")
+    return [
+      { id = "hold_fire", label = holdFire ? "1. 解除停火" : "1. 停火待命" },
+      { id = "toggle_sp_weapon", label = allowSpWeapon ? "2. 禁用导弹（仅机炮）" : "2. 允许导弹" },
+      { id = "weapons_default", label = "3. 恢复默认武器许可" }
+    ]
+  if (category == "wingman_formation") {
+    let items = []
+    foreach (i, key in FORMATION_ORDER) {
+      let mark = key == activeFormation ? " [当前]" : key == presetFormation ? " [预选]" : ""
+      items.append({ id = key, label = $"{i + 1}. {formationLabel(cfg, key)}{mark}" })
+    }
+    foreach (key in ["tight", "standard", "wide"]) {
+      let mark = key == spacingName(cfg) ? " [当前间距]" : ""
+      items.append({ id = $"spacing_{key}", label = $"{items.len()+1}. {SPACING_LABEL[key]} {SPACING[key]}x{mark}" })
+    }
+    return items
+  }
+  if (category == "wingman_aerobatics")
+    return [
+      { id = "aerobatic_follow", label = aeroOrder == "aerobatic_follow" ? "1. 关闭全队超机动跟随" : "1. 全队超机动跟随" },
+      { id = "cobra_demo", label = "2. 单机眼镜蛇机动试演" },
+      { id = "aerobatic_abort", label = "3. 全队中止特技并回编队" },
+      { id = "aerobatic_single", label = aeroOrder == "aerobatic_single" ? "4. 关闭单机跟飞" : "4. 单机特技跟飞" }
+    ]
   return [
     { category = "wingman_rejoin", label = "1. 集合与归队" },
-    { id = "attack", label = "2. 攻击目标 (Attack Target)" },
+    { category = "wingman_attack", label = "2. 进攻与对地 CAS" },
     { id = "cover", label = "3. 掩护我 (Cover Me)" },
     { id = "disperse", label = "4. 散开猎杀 (Disperse)" },
-    { id = "hold_fire", label = $"5. {fireLbl}" },
-    { id = "cycle_formation", label = $"6. 队形：{formLbl}" },
-    { id = "toggle_sp_weapon", label = $"7. {spLbl}" },
+    { category = "wingman_weapons", label = "5. 武器许可" },
+    { category = "wingman_formation", label = "6. 选择队形与间距" },
+    { category = "wingman_aerobatics", label = "7. 实验特技 / 超机动" },
     { id = "rtb", label = "8. 返航补给 (RTB)" }
   ]
 }
@@ -1176,19 +1489,24 @@ function tryHandleChatCommand(rawText) {
     issueOrder("rtb")
     return true
   }
-  if (text.startswith("/formation")) {
-    let parts = text.split(" ")
-    if (parts.len() >= 2 && (parts[1] in FORMATION_CODES)) {
-      activeFormation = parts[1]
-      if (activeCommand == CMD_DISPERSE || activeCommand == CMD_RTB) {
-        activeCommand = CMD_FORM_UP
-        clearRtbTracking()
-      }
-      commandSeq++
-      sendWingmanReply($"收到，切换为{formationLabel(cfg, activeFormation)}！", "voice_message_yes", 0.3)
-    }
+  if (text == "/spacing" || text.startswith("/spacing ")) {
+    let key = text.slice(8).strip()
+    if (key in SPACING) issueOrder($"spacing_{key}")
+    else sendWingmanReply($"当前间距 {spacingName(cfg)}。可选 /spacing tight、standard 或 wide。", "", 0)
+    return true
+  }
+  let extra = { ["/cas"] = "cas", ["/aerosingle"] = "aerobatic_single", ["/weaponsdefault"] = "weapons_default", ["/aerofollow"] = "aerobatic_follow",
+    ["/cobra"] = "cobra_demo", ["/aeroabort"] = "aerobatic_abort" }
+  if (text in extra) {
+    issueOrder(extra[text])
+    return true
+  }
+  if (text == "/formation" || text.startswith("/formation ")) {
+    let key = text.slice(10).strip()
+    if (key == "" || key in FORMATION_CODES)
+      issueOrder(key == "" ? "cycle_formation" : key)
     else
-      issueOrder("cycle_formation")
+      sendWingmanReply("未知队形，请用轮盘第 6 项选择。", "", 0)
     return true
   }
   return false
@@ -1199,6 +1517,7 @@ function preAirUpdate(active, nativeRows, byEid, states, now) {
   cachedPlayerReady = false
   let cfg = reloadConfig()
   if (!(cfg?.enabled ?? true) || (active?.modeRules?.group ?? "") != "aviation") {
+    stopAerobatics("disabled")
     cachedWingmen = []
     return
   }
@@ -1210,6 +1529,7 @@ function preAirUpdate(active, nativeRows, byEid, states, now) {
   cachedPlayerActor = playerRow?.actorName ?? "player"
   cachedPlayerReady = playerRow != null
   cachedPlayerPos = playerRow?.nativePos
+  playerEid = playerRow?.eid
   if (cfg?.diagnostics?.enabled ?? true) {
     let acquiredEid = cachedPlayerReady ? readPlayerContact() : ecs.INVALID_ENTITY_ID
     if (acquiredEid != lastPlayerContactEid) {
@@ -1226,6 +1546,7 @@ function preAirUpdate(active, nativeRows, byEid, states, now) {
         playerAirborneAt = now
     })
   cachedWingmen = selectWingmen(active, cachedByEid, cfg)
+  pollAerobatics()
   let rosterSig = ", ".join(cachedWingmen.map(@(w) $"{w.slot}:{w.actor}:{w.name}"), true)
   if (rosterSig != lastWingmanRosterSig) {
     lastWingmanRosterSig = rosterSig
@@ -1280,6 +1601,25 @@ function preAirUpdate(active, nativeRows, byEid, states, now) {
       sendWingmanReply("全部僚机返航补给完成，已重新起飞归队护航！", "voice_message_follow_me", 0.2)
       log("WTOFFLINE wingman RTB all finished -> COVER_ME")
     }
+  }
+
+  if (activeCommand == CMD_CAS) {
+    let locked = selectedCasSurface()
+    let current = locked ?? surfaceById(casTarget?.eid)
+    if (current == null) {
+      activeCommand = CMD_COVER_ME
+      targetActor = ""
+      casModes.clear()
+      commandSeq++
+      sendWingmanReply("支援目标已清空，回编队掩护。", "", 0)
+      log("WTOFFLINE wingman cas state=rejoin reason=target_clear")
+    }
+    else if (current.eid != casTarget?.eid) {
+      casModes.clear()
+      targetActor = current.actor
+      commandSeq++
+    }
+    casTarget = current
   }
 
   // ATTACK_TARGET lifecycle: target killed or lost > 10s -> auto-fallback to COVER_ME
@@ -1407,6 +1747,9 @@ function postAirUpdate(active, nativeRows, byEid, states, now, boundaryTracks, p
     : Point3(1.0, 1.0, 1.0)
   let ff = cfg?.formationFlight ?? DEFAULT_FORMATION_FLIGHT
   let diag = cfg?.diagnostics ?? DEFAULT_DIAGNOSTICS
+  if (activeCommand != CMD_ATTACK_TARGET && activeCommand != CMD_CAS && activeCommand != CMD_RTB)
+    activeFormation = presetFormation
+  let offsets = formationOffsets(cfg, activeFormation)
   let formCode = FORMATION_CODES?[activeFormation] ?? FORM_FINGER_FOUR
   let startup = cfg?.formationStartup ?? DEFAULT_FORMATION_STARTUP
   let joinDelay = max(0.0, startup?.joinDelaySec ?? 3.0)
@@ -1450,7 +1793,7 @@ function postAirUpdate(active, nativeRows, byEid, states, now, boundaryTracks, p
     comp.wtoffline_wingman__holdFire = holdFire
     comp.wtoffline_wingman__allowSpWeapon = allowSpWeapon
     comp.wtoffline_wingman__commandSeq = commandSeq
-    comp.wtoffline_wingman__slotOffset = slotOffsetPoint3(cfg, activeFormation, w.slot)
+    comp.wtoffline_wingman__slotOffset = offsets[w.slot]
     comp.wtoffline_wingman__rejoinEnterDistM = (sm?.rejoinEnterDistM ?? 300.0).tofloat()
     comp.wtoffline_wingman__rejoinExitDistM = (sm?.rejoinExitDistM ?? 200.0).tofloat()
     comp.wtoffline_wingman__rejoinEnterFwdM = (sm?.rejoinEnterFwdM ?? 180.0).tofloat()
@@ -1540,9 +1883,33 @@ function postAirUpdate(active, nativeRows, byEid, states, now, boundaryTracks, p
       return
     }
 
+    local casStrike = false
+    if (activeCommand == CMD_CAS && casTarget != null) {
+      let safety = (comp?.wtoffline_air_ai__notchActive ?? false) || (comp?.wtoffline_air_ai__airportAvoid ?? false)
+        || (comp?.wtoffline_air_ai__avoiding ?? false) || (comp?.wtoffline_air_ai__altitudeRecovery ?? false)
+        || comp.wtoffline_air_ai__cmHeld || comp.wtoffline_air_ai__cmRollForced || (comp?.wtoffline_wingman__terrainYieldSec ?? 0) > 0
+      if (safety) {
+        skippedActors.append($"{missionName}:native_safety")
+        return
+      }
+      let ownPos = w.row?.nativePos
+      let within = cachedPlayerPos != null && ownPos != null && (casTarget.pos - cachedPlayerPos).lengthSq() <= 6000.0*6000.0
+        && (casTarget.pos - ownPos).lengthSq() <= 6000.0*6000.0
+      let stores = comp.wtoffline_wingman__casStores
+      let guns = comp.wtoffline_air_ai__gunRounds
+      let mode = holdFire ? "hold" : !within ? "approach" : allowSpWeapon && stores > 0 ? "stores"
+        : guns > 0 ? "guns" : stores < 0 || guns < 0 ? "waiting" : "rejoin"
+      casStrike = mode == "stores" || mode == "guns"
+      if (casModes?[eid] != mode) {
+        casModes[eid] <- mode
+        log($"WTOFFLINE wingman cas actor={missionName} mode={mode} target={casTarget.actor} stores={stores} guns={guns}")
+        if (mode == "guns" || mode == "rejoin")
+          emitSquadChat(w.name, mode == "guns" ? "可用对地挂载不足或受限，改用机炮。" : "没有获准使用的对地弹药，回编队。")
+      }
+    }
     let pursuerActor = pursuer?.actorName ?? ""
-    if (activeCommand == CMD_ATTACK_TARGET && targetActor != "") {
-      comp.wtoffline_air_ai__phase = targetIsGround ? 3 : 2
+    if (casStrike || (activeCommand == CMD_ATTACK_TARGET && targetActor != "")) {
+      comp.wtoffline_air_ai__phase = casStrike || targetIsGround ? 3 : 2
       comp.wtoffline_air_ai__target = targetActor
       comp.wtoffline_air_ai__keepCruise = false
       commandWrittenCount++
@@ -1557,7 +1924,7 @@ function postAirUpdate(active, nativeRows, byEid, states, now, boundaryTracks, p
     }
     else if (activeCommand == CMD_RTB && ((w.actor in rtbRequestedActors) || (w.actor in rtbInProgressActors)))
       skippedActors.append($"{missionName}:rtb_wait")
-    else if (activeCommand == CMD_FORM_UP || activeCommand == CMD_ATTACK_TARGET
+    else if (activeCommand == CMD_FORM_UP || activeCommand == CMD_CAS || activeCommand == CMD_ATTACK_TARGET
         || activeCommand == CMD_COVER_ME || activeCommand == CMD_RTB) {
       // Let native countermeasures release forced input before taking phase 9.
       let delay = joinDelay + stagger * w.slot

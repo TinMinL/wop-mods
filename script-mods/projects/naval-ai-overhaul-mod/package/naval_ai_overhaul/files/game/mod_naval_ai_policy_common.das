@@ -384,3 +384,41 @@ def naval_choose_evade_direction(fwd : float3;
   let s = sin(angle)
   out.dir = float3(baseFwd.x * c - baseFwd.z * s, 0.0, baseFwd.z * c + baseFwd.x * s)
   return out
+
+// Consume the first ready sample even if the player already moved. A later
+// stop or reversal in the same life must never arm the action again.
+def naval_player_spawn_should_boost(speedMps : float) : bool
+  return speedMps >= 0.0 && speedMps < 1.5
+
+// Weights are gameplay preferences. The mission score, damage and rewards are untouched.
+def naval_decayed_threat(points : float; elapsed : float) : float
+  return max(0.0, points) * clamp(1.0 - max(0.0, elapsed) / 28.0, 0.0, 1.0)
+
+def naval_hit_threat(previous : float; damage : float) : float
+  return min(180.0, previous + 24.0 + min(36.0, max(0.0, damage)))
+
+def naval_target_score(tierDiff : int; bias : int; crossAggro : bool; focus : int;
+                       player : bool; rangeRatio : float; visible : bool;
+                       impaired : bool; locked : bool; threat : float) : float
+  var score = 32.0 * (1.0 - min(rangeRatio, 2.0))
+  if !visible
+    score -= 130.0
+  if rangeRatio > 1.0
+    score -= 55.0
+  if bias > 0
+    score += float(bias) * (tierDiff == 0 ? 24.0 : tierDiff == 1 ? 10.0 : 0.0)
+  if crossAggro && tierDiff >= 2
+    score -= player && focus == 3 ? 8.0 : 54.0
+  if player
+    score += focus == 3 ? 88.0 : tierDiff > 1 ? 0.0 : focus == 2 ? 42.0 : focus == 1 ? 9.0 : 0.0
+  if impaired
+    score += 9.0
+  if locked
+    score += 12.0
+  return score + (crossAggro ? threat : 0.0)
+
+def naval_keep_lock(currentLegal : bool; sinceSwitch : float; newThreat : float) : bool
+  return currentLegal && sinceSwitch < 5.0 && newThreat < 76.0
+
+def naval_attract_player(isPlayer : bool; visible : bool; focus : int; tierDiff : int) : bool
+  return isPlayer && visible && (focus == 3 || (focus == 2 && tierDiff <= 1))

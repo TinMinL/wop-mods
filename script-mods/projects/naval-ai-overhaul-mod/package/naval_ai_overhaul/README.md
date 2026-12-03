@@ -1,33 +1,48 @@
-# 海战 AI 优化重构 (`naval_ai_overhaul`)
+# 海战 AI 优化重构 · 0.5.0-rc2
 
-> 版本：`0.2.7-mvp`（海战 AI 全权重混编，开局与重生按舰种分配泊位）  
-> 目标客户端：`>=2.61.0.0 <3.0.0`（已在 WOP 0.9.5 / `2.61.0.11` 全套基线验证）  
-> 装载器：`D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py`
+在游戏离线设置里点「海战设置」打开小窗口。也可以在工坊点「编队 / 海战设置」。两处共用同一份配置。选择「原版海战」并保存，下一场沿用游戏的人数、编成、AI、出生与收益。选择「重置优化海战」可单独设置各项功能。点「保存海战设置」并看到「已保存，下场海战生效」后，下一场海战会使用这组设置。自定义滑条在切换预设后仍保留原值。两侧初始均为标准。
 
-## 已实现能力
+| 调整项 | 对舰艇的影响 |
+| --- | --- |
+| 炮术精度 | 自定义 0～100 映射到游戏的 `accuracy` 0.05～1.00。简单档为 0.10。 |
+| 射击效率 | 自定义映射到 `effShootingRate` 0.05～1.00。简单档为 0.15。防空巡洋舰可额外得到少量效率。 |
+| 损管反应 | 默认检查间隔从低档 4 秒缩短至高档 0.25 秒。35 及以上按堵漏、灭火、维修的配置优先级错开工序。损管总开关及自定义基础间隔仍有效。 |
+| 进攻与抢点 | 巡航速度为各舰种基础速度的 75%～125%。驱逐舰先向近点推进，战列舰与战巡按角色设置走远距侧翼，巡洋舰在中档进攻倾向时可走较近的侧翼。值越高，发现停滞的时间越短。避浅、维修和交战保护仍有效。 |
+| 弹种智能度 | 低档允许基础高爆类选择，逐渐增加按舰种配弹的比例，80 起全部按舰种选择。按各舰可用弹组给主炮、副炮与防空炮配弹。主力舰优先穿甲弹（AP），巡洋舰可用半穿甲弹（SAP），防空炮位可用近炸高爆（HE-VT）或弹链。首生和重生时选择。 |
 
-- **止血重构**：移除 `missionbuilder.nut` 对海战硬写的 `speed = 30.0` 与统一 `battle_center`，接入 `aidirector.nut` 运行期调度并补齐海战 AI 重生 `flightPayload`、`unitAttackTarget` 与 `request.props.uniqueName`（保持重生后战场称呼仍为玩家名）。
-- **行为树与占点分流**：在 `ailist.blk` 追加去除了全队强制跟长机锁的 `offlineShipBot`（亦可通过 `naval_ai_overhaul.json` 热切换回原版 `shipBot`），按近海艇/驱逐/防空巡洋/巡洋/战列舰分层分配 `ndom_capture_area_*`（`bot_goal_*`）与宽距深水侧翼航点（`naval_flank_*`），并在开局、重生与服务端均明确赋予 `fire_at_will` 与敌方全员目标集 `unitAttackTarget`。
-- **合法自动损管仲裁**：利用原生服务端事件（`EventShipRequestRepairBreaches`、`EventExtinguishSystemActivateExtinguisher`/`TurnOffExtinguisher`、`EventRepairSystemRequestRepair`）补齐 AI 舰艇堵漏抽水、灭火与模块维修闭环；按优先级单任务专注执行以规避 `shipboardDamageControlWeight` 与 `crew_survive_effort` 多项并发惩罚，全程沿用原版乘员时间参数。
-- **水深防搁浅与卡死脱困**：`tracedown_normalized` 对比 `get_water_level()` 前方 250 m 扇区水深避浅 + 20 s 净位移 < 25 m 判卡死自动转向脱困。
-- **热开关与局内诊断播报**：支持通过 `work/mod-runtime/script-mods/naval_ai_overhaul.json` 实时调参，并将 `diagnostics.inGameChatReport` 设为 `true` 时在局内小队聊天低频提示损管/避浅/卡死/重生触发。
-- **Phase 2 `ammoPolicy` 按舰种/炮位智能配弹**：在开局与每次重生为 AI 舰艇的主炮/副炮/高炮显式配置 `bullets{i}` + `bulletsWeapon{i}` + `bulletsCount{i}`（默认战列主炮优先 AP/APC、巡洋优先 AP/SAP、防空巡与副炮优先 SAP/近炸高爆、驱逐与快艇保留高爆/SAP/APHE，高炮弹链优选 HE/通用，彻底解决原版 2.61 舰炮默认全打股票 HE 的问题；并保留热配置随时开关与调整）。
+简单、标准、挑战、专家、硬核的五项基础值分别是 15、50、65、82、100。对应 AI 技能等级为 1/2/3/4/4，乘员训练倍率为 0.05/0.45/0.70/0.90/1.00。自定义按炮术精度与损管反应的平均值插值乘员倍率。每场对局按阵营保存一份难度快照，后端刷新名单和本局重生都会沿用。玩家自己的舰艇、泊位和编队由游戏管理。
 
-## 开关与复原
+## 交战与击沉收益
 
-`mixedRoster.ignoreBattleRatingLimit` 默认为 `true`。每队按 `ratios` 分配舰种，在该国对应舰种中等概率抽取，缺该国舰池时用全局舰池。开启时，即使旧热配置里仍留着 `matchBattleRatingBand: true`，也使用全权重。关掉 `ignoreBattleRatingLimit` 可恢复按房间权重选船，再开启 `matchBattleRatingBand` 可恢复按房间权重开放舰种。
+动态目标调度每艘舰约 4～5 秒重评一次，按舰种、距离、游戏地形遮挡、受损状态和最近攻击者选择一个具体角色。有持续命中时可以提前转火。关闭动态调度后向敌方全队下发原有随机攻击指令。关闭跨级反击同时取消大跨度舰种的惩罚和受击加分。日志关键字为 \`WTOFFLINE naval target\`。
 
-`respectBoatOnlySpawn` 默认为 `false`。原先拿到浅水艇泊位的 AI 可换到同队大船泊位，有空位才换。设为 `true` 会让这些 AI 继续开快艇。没有可用大船泊位时使用快艇，快艇也可使用空闲的大船泊位。玩家可选泊位保留。重生根据舰种选已分配的泊位，原版仍决定何时允许 AI 进入下一条命。混编配置在下一场生成 AI 名单时生效。
+敌方攻击玩家倾向可选低调、标准、积极或高压集火。「跟随敌军难度」在硬核档选积极、噩梦档选高压，其余选标准。手选优先。噩梦沿用原生火控和硬核的最高乘员参数。
+
+使用配套工坊时，优化模式下击沉参战舰仍记 30 分，普通完整击沉按一份基础银狮和 180 基础研发点乘本舰系数。重损及本人补沉各计一半，队友补沉时共享的零分击杀不会再次产生收益。旧对局沿用开局报价。
+
+## 舰队编制与分层泊位
+
+关闭旧工坊窗口，打开随本版构建的新版工坊，导入本包并点「应用更改」。若诊断显示海战编制补丁待补齐，即使模组开关没变也能应用。然后重启游戏进程。离线设置可选跟随原版、16、20、24 人或自定义，默认每队 24 人（友军含玩家），上限 28。普通海战会按两侧真实可用泊位、玩家预留位和原生舰池自动缩编。仅用旧加载器时仍按游戏原版人数开局。如果热配置缺少舰队人数，补丁会沿用原版编制。
+
+编成可选原版、当前权重范围混编或全舰种混战。保留原版编成时仍可按舰种重新分配队内已有的同组泊位。关闭泊位分层时沿用原泊位，混编仍受安全出生组限制。
+
+先按距最近占领点或战场中心的距离切分大船泊位，战列舰与战巡在后、巡洋舰在中、驱逐舰在前。原版泊位的名称只在各自层内提供优先级。个别近点大船位比快艇还靠前时，有剩余艇位就将部分超出保底的舰位换成快艇。备用泊位也按舰种预留。没有空闲的异舰种泊位时，重生继续用已预留的舰种。纯艇图沿用艇位。
+
+「玩家出生前进辅助」默认开启。正式部署确认后，当前受控的玩家舰若低于 1.5 m/s，每条命会收到一次原生起航指令，目标为该舰在当前模式下原生基础极速的 60%。通过对局与出战序号去重。查看 `WTOFFLINE naval player spawn boost` 的 `targetKmh` 和 `sampledMps`，分别对应请求目标与约一秒后的水平航速。新版本的出生速度、车钟和手动加减速仍待实机复测。
+
+## 本地配置与验收
+
+文件为游戏根目录下的 `work/mod-runtime/script-mods/naval_ai_overhaul.json`。保存时通过两版自带的 `%sqstd/json.nut` 读写并回读，保留其他配置键；同目录的 `.json.prev` 留存上次有效配置。写入失败时设置页会提示，主文件读坏时可读回备份。原版设置页脚本由管理器保护，海战面板从窗口回调加载。原版重置存档后可在同页点「展开海战设置」。
+
+在测试客户端用「敌军硬核、友军简单」打一局。日志中查 `WTOFFLINE naval settings`、`naval difficulty`、`naval roster`、`naval start props`、`naval ammo`、`naval AI initialized`、`naval DC` 和 `naval respawn payload`。核对两侧射击参数、主力舰配弹、首次损管与下一条命的泊位。配置 `diagnostics.inGameChatReport` 可打开局内简报。实际命中、船体碰撞和损管事件须在游戏中观察。
+
+使用配套脚本管理器安装 ZIP。只读兼容检查示例（替换目标游戏目录即可切换基线）：
 
 ```powershell
-$PY = "D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe"
-$SM = "D:\WarThunderOffline\wop-script-mod-loader\scriptmod.py"
-$PKG = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overhaul-mod\package\naval_ai_overhaul"
-
-# 游戏版本更新后先做只读兼容性体检
-& $PY -X utf8 $SM check-compat $PKG
-
-& $PY -X utf8 $SM install $PKG --enable
-& $PY -X utf8 $SM disable naval_ai_overhaul
-& $PY -X utf8 $SM restore-all
+$py = '<GAME_ROOT_095+>\runtime\python\python.exe'
+$loader = 'script-mods/scriptmod.py'
+$zip = 'script-mods/projects\naval-ai-overhaul-mod\dist\naval_ai_overhaul-0.5.0-rc2.zip'
+& $py -B -X utf8 $loader --root '<GAME_ROOT_095+>' check-compat $zip
 ```
+
+© TinMinL。沿用仓库 TinMinL NC-Copyleft v1.0 许可。

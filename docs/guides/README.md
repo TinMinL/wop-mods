@@ -7,11 +7,12 @@
 
 ---
 
-## 一、`0.9.5 → 0.9.5+` 升级排雷与模组管理器架构互鉴
+## 一、`0.9.5 → 0.9.5+ → 0.9.6` 升级排雷与模组管理器架构互鉴
 
 | 文档 | 一句话适用场景 |
 | --- | --- |
-| [WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) | **【置顶必看】** `WtSynth` 并存四步法、Bug 1–7 精确排雷（登录失败、预演缺 31.11 KB、`EPERM`、v1.6 边界、`air_wingman_ac8` 漂移、飞机 BLK 路径错配）、NTFS 硬链接真相 + 6 条工具链工程避坑 |
+| [WOP-0.9.6-升级与模组安装差异及适配指南.md](WOP-0.9.6-升级与模组安装差异及适配指南.md) | **【0.9.6 最新必看】** `WTO-Launcher` 模组页与 `data/builtin-vehicles/` 迁移、`overlay/manifest.json` + `nmExtras` + `verify_client --allow-overlay`、`builtIn: true`、`WtSynth` 并存升级与旧 `Save/` 防爆 |
+| [WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) | **【0.9.5+ 置顶】** `WtSynth` 并存四步法、Bug 1–7 精确排雷（登录失败、预演缺 31.11 KB、`EPERM`、v1.6 边界、`air_wingman_ac8` 漂移、飞机 BLK 路径错配）、NTFS 硬链接真相 + 6 条工具链工程避坑 |
 | [WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) | 面向模组管理器作者的工程硬核手册：解决 `aces` 启动洗白、`resource-build.lock` 误判、ACL 回滚、~40x 纯内存重打包、`wpcost.blk` 按单位块合并、`ModCompat` 平台文件防火墙与 `SLIM_ZST` `nm` 重映射 |
 
 ## 二、3D 模型与零 3ds Max Blender 动画合集

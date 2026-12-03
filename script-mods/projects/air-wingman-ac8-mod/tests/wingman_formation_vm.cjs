@@ -17,7 +17,7 @@ const radioSource = process.argv[3] ? fs.readFileSync(process.argv[3], "utf8") :
 let radioExercise = "";
 if (radioSource != null) {
   const limit = radioSource.match(/^const LIMIT_SHOW_VOICE_MESSAGE_PETALS = .*$/mu)?.[0];
-  const categories = radioSource.match(/let isWingmanCategory = [\s\S]+?(?=\n\n)/u)?.[0];
+  const categories = radioSource.match(/let wingmanCategoryNames = [\s\S]+?(?=\n\n)/u)?.[0];
   const route = radioSource.match(/local showVoiceMessageList = null[\s\S]+?(?=registerRespondent\("showVoiceMessageListNative")/u)?.[0];
   if (limit == null || categories == null || route == null) throw new Error("Missing patched radio route");
   const radioScript = [
@@ -75,6 +75,26 @@ postFormation()
 assert(radioState.closed == 2 && radioState.nativeCancels == 1 && comp.wtoffline_wingman__forceRejoinSeq > 0)
 assert(logs.filter(@(s) s.contains("wingman order=")).len() == 1)
 assert(logs.findvalue(@(s) s.contains("wingman order=FORCE_REJOIN")) != null)
+assert(radio.showVoiceMessageList(true, "wingman", true, ""))
+let atkItem = radioState.menu[1]
+assert(atkItem.type == "group" && atkItem.offlineCategory == "wingman_attack" && atkItem?.wingmanOrderId == null)
+radioState.callback(1)
+assert(radioState.category == "wingman_attack" && radio.getCategoryLoc("wingman_attack") == "进攻与对地 CAS")
+assert(radioState.menu.len() == 2 && radioState.menu[0].wingmanOrderId == "attack" && radioState.menu[1].wingmanOrderId == "cas")
+foreach (index, group in ["wingman_weapons", "wingman_formation", "wingman_aerobatics"]) {
+  assert(radio.showVoiceMessageList(true, "wingman", true, ""))
+  let item = radioState.menu[4 + index]
+  assert(item.type == "group" && item.offlineCategory == group && item?.wingmanOrderId == null)
+  radioState.callback(4 + index)
+  assert(radioState.category == group && radio.getCategoryLoc(group) != group)
+  assert(radioState.menu.len() == (index == 0 ? 3 : index == 1 ? 8 : 4))
+  foreach (leaf in radioState.menu)
+    assert(leaf.type == "shortcut" && leaf.wingmanOrderId != null)
+  let chosen = [2, 4, 2][index]
+  let before = radioState.closed
+  radioState.callback(chosen)
+  assert(radioState.closed == before + 1)
+}
 print("WINGMAN_RADIO_OK")
 `;
 }
@@ -92,6 +112,10 @@ let comp = {
   unit__missionName = "ally_0_0", wtoffline_life__alive = true, wtoffline_life__delayed = false,
   wtoffline_air_ai__cmHeld = false, wtoffline_air_ai__cmRollForced = false
 }
+let squadChat = []
+let extraPlanes = {}
+let surfaces = {}
+let aircraftTypes = {}
 let math = require("math")
 let ecs = {
   TYPE_BOOL = 0, TYPE_INT = 0, TYPE_STRING = 0, TYPE_FLOAT = 0, TYPE_POINT3 = 0, TYPE_EID = 0, INVALID_ENTITY_ID = 0,
@@ -104,16 +128,44 @@ let ecs = {
         else
           eid(1, contact)
       }
+    if (name == "wtoffline_wingman_world_target")
+      return function(id, fn = null) {
+        if (fn == null) {
+          foreach (eid, obj in surfaces) id(eid, obj)
+        }
+        else if (id in surfaces) fn(id, surfaces[id])
+      }
+    if (name == "wtoffline_wingman_aerobatics") {
+      foreach (term in terms.comps_rw)
+        comp[term[0]] <- term[0] == "wtoffline_wingman__aeroStatus" ? "" : 0
+      return function(eid, callback = null) {
+        if (callback == null) {
+          eid(71, comp)
+          foreach (id, plane in extraPlanes) eid(id, plane)
+          return
+        }
+        if (eid == 71) callback(eid, comp)
+        else if (eid in extraPlanes) callback(eid, extraPlanes[eid])
+      }
+    }
     if (name != "wtoffline_wingman_sync")
       return @(_callback) null
     foreach (term in terms.comps_rw)
       if (!(term[0] in comp))
         comp[term[0]] <- null
-    return @(callback) callback(71, comp)
+    return function(callback) {
+      callback(71, comp)
+      foreach (eid, plane in extraPlanes) callback(eid, plane)
+    }
   }
 }
 let mod = compilestring(${JSON.stringify(source)}, "mod_air_wingman_orders.nut", {
-  ecs, require = @(_path) { getUnitGroup = @(_name) "aviation", getLinkedUnits = @() {},
+  ecs, require = @(_path) { active = @() true,
+    onOfflineMessage = function(sender, text, _mode, _radio, meta) {
+      assert(meta.isSquadMember && type(meta.isMyself) == "bool")
+      squadChat.append({ sender, text, self = meta.isMyself })
+    }, getUnitGroup = @(_name) "aviation", getUnitClass = @(name) aircraftTypes?[name]?.kind,
+    getUnitRating = @(name,_mode,_group) aircraftTypes?[name]?.rating, getLinkedUnits = @() {},
     getProfile = @() { activeBattle = { modeRules = { group = "aviation" } } } }, Point3 = @(x, y, z) { x, y, z },
   get_arg_value_by_name = @(_name) "/fixture", get_time_msec = @() clock.msec, get_mission_time = @() clock.mission,
   file_exists = @(_path) true, loadJson = @(_path, _opts) settings,
@@ -128,7 +180,7 @@ let battle = {
   botPlan = { teams = [{ army = 1, players = [{ actor = "ally_0", id = 3, unit = "wingman_unit", airAi = { role = "fighter" } }] }] }
 }
 let byEid = { ["71"] = wingman }
-let state = { airborne = true, returning = false }
+let state = { airborne = true, returning = false, returnReason = "" }
 let states = { ["71"] = state }
 let tableRows = { ["0"] = leader, ["1"] = wingman }
 
@@ -217,6 +269,163 @@ assert(applyOrder("hold_fire").contains("holdFire=false"))
 assert(applyOrder("toggle_sp_weapon").contains("allowSpWeapon=false"))
 assert(!comp.wtoffline_wingman__allowSpWeapon)
 assert(applyOrder("toggle_sp_weapon").contains("allowSpWeapon=true"))
+
+let weapons = mod.getWheelMenuItems(false, "wingman_weapons")
+assert(",".join(weapons.map(@(w) w.id)) == "hold_fire,toggle_sp_weapon,weapons_default")
+let attacks = mod.getWheelMenuItems(false, "wingman_attack")
+assert(",".join(attacks.map(@(w) w.id)) == "attack,cas")
+applyOrder("hold_fire")
+applyOrder("toggle_sp_weapon")
+assert(comp.wtoffline_wingman__holdFire && !comp.wtoffline_wingman__allowSpWeapon)
+assert(mod.tryHandleChatCommand("/spweapon"))
+mod.postAirUpdate(battle, tableRows, byEid, states, 1.5, {})
+assert(comp.wtoffline_wingman__holdFire && comp.wtoffline_wingman__allowSpWeapon)
+assert(squadChat.top().text.contains("仍保持停火"))
+assert(mod.tryHandleChatCommand("/weaponsdefault"))
+applyOrder("cover")
+assert(!comp.wtoffline_wingman__holdFire && comp.wtoffline_wingman__allowSpWeapon)
+assert(squadChat.findvalue(@(r) r.self && r.text.contains("默认武器")) != null)
+foreach (idx, key in ["finger_four", "wedge", "echelon_right", "trail", "spread"]) {
+  if (idx == 0) applyOrder("disperse")
+  applyOrder(key)
+  assert(comp.wtoffline_wingman__formation == idx && comp.wtoffline_air_ai__phase == 9)
+  let items = mod.getWheelMenuItems(false, "wingman_formation")
+  assert(items[idx].id == key && items[idx].label.contains("[当前]"))
+}
+applyOrder("attack")
+assert(mod.tryHandleChatCommand("/formation trail"))
+mod.postAirUpdate(battle, tableRows, byEid, states, 2, {})
+assert(comp.wtoffline_wingman__formation == 4 && comp.wtoffline_air_ai__phase == 2 && comp.wtoffline_air_ai__target == "enemy_0")
+assert(mod.getWheelMenuItems(false, "wingman_formation")[3].label.contains("[预选]"))
+applyOrder("rtb")
+applyOrder("wedge")
+mod.preAirUpdate(battle, tableRows, byEid, states, 2.1)
+assert(state.returning && state.returnReason == "wingman_rtb")
+applyOrder("cycle_formation")
+assert(comp.wtoffline_wingman__command == 5 && comp.wtoffline_wingman__formation == 4)
+state.returning = false
+mod.preAirUpdate(battle, tableRows, byEid, states, 2.2)
+mod.postAirUpdate(battle, tableRows, byEid, states, 2.2, {}, @(_a,_b,_c) false)
+assert(comp.wtoffline_wingman__formation == 2 && comp.wtoffline_wingman__command == 3)
+
+foreach (eid in [72, 73]) {
+  let actor = $"ally_{eid}"
+  extraPlanes[eid] <- clone comp
+  extraPlanes[eid].unit__missionName = actor
+  byEid[eid.tostring()] <- wingman.__merge({ eid, actorName = actor })
+  states[eid.tostring()] <- clone state
+  battle.botPlan.teams[0].players.append({ id = eid, actor, unit = "wingman_unit", airAi = {role = "fighter"} })
+}
+mod.preAirUpdate(battle, tableRows, byEid, states, 2.3)
+applyOrder("form_up")
+assert(mod.tryHandleChatCommand("/aerofollow"))
+assert(comp.wtoffline_wingman__aeroStage == 1 && comp.wtoffline_wingman__slot == 0)
+foreach (_eid, plane in extraPlanes)
+  assert(plane.wtoffline_wingman__aeroStage == 1)
+assert(mod.tryHandleChatCommand("/cobra"))
+assert(comp.wtoffline_wingman__aeroStage == 2 && !mod.issueOrder("cobra_demo", true))
+foreach (_eid, plane in extraPlanes)
+  assert(plane.wtoffline_wingman__aeroStage == 0 && plane.wtoffline_air_ai__phase == 9)
+foreach (stage in [1, 2, 3, 4, 5, 6, 7]) {
+  comp.wtoffline_wingman__aeroStage = stage
+  assert(mod.tryHandleChatCommand("/aeroabort") && comp.wtoffline_wingman__aeroStage == 0)
+  assert(mod.issueOrder("cobra_demo", true))
+}
+comp.wtoffline_wingman__aeroStatus = "height"
+comp.wtoffline_wingman__aeroStage = 0
+mod.preAirUpdate(battle, tableRows, byEid, states, 2.4)
+assert(squadChat.top().text.contains("离地高度不足") && !squadChat.top().self)
+// Exercise game-coordinate selection and per-aircraft stores with three distinct entities.
+class WorldPos {
+  x = 0.0; y = 0.0; z = 0.0
+  constructor(a,b,c) { this.x=a; this.y=b; this.z=c }
+  function _sub(p) { let v = clone this; v.x-=p.x; v.y-=p.y; v.z-=p.z; return v }
+  function lengthSq() { return this.x*this.x + this.y*this.y + this.z*this.z }
+}
+let savedPos = leader.nativePos
+leader.nativePos = WorldPos(0,1200,0)
+wingman.nativePos <- leader.nativePos
+foreach (id,_plane in extraPlanes) byEid[id.tostring()].nativePos <- leader.nativePos
+contact.wtoffline_wingman__leaderSelectedTarget <- 0
+contact.wtoffline_wingman__leaderForward <- WorldPos(1,0,0)
+function surface(id, name, kind, x, team=2) {
+  surfaces[id] <- {unit__missionName=name, unit__className=kind, team,
+    wtoffline_life__alive=true, wtoffline_life__delayed=false, wtoffline_life__pos=WorldPos(x,0,0)}
+}
+surface(91,"ship_a","ships/test",3000)
+surface(92,"tank_b","tankModels/test",-1300)
+surface(93,"neutral","tankModels/test",1500,0)
+comp.wtoffline_wingman__casStores <- 2
+comp.wtoffline_air_ai__gunRounds <- 90
+extraPlanes[72].wtoffline_wingman__casStores <- 0
+extraPlanes[72].wtoffline_air_ai__gunRounds <- 60
+extraPlanes[73].wtoffline_wingman__casStores <- 0
+extraPlanes[73].wtoffline_air_ai__gunRounds <- 0
+function casTick() {
+  mod.preAirUpdate(battle,tableRows,byEid,states,3.0)
+  mod.postAirUpdate(battle,tableRows,byEid,states,3.0,{},@(_a,_b,_c) false)
+}
+contact.wtoffline_air_ai__contact = 0
+casTick()
+assert(mod.tryHandleChatCommand("/cas"))
+casTick()
+assert(comp.wtoffline_air_ai__phase==3 && comp.wtoffline_air_ai__target=="ship_a")
+assert(extraPlanes[72].wtoffline_air_ai__phase==3 && extraPlanes[73].wtoffline_air_ai__phase==9)
+assert(logs.findvalue(@(s) s.contains("mode=guns")) != null)
+// Native air contact stays invalid for tanks. Only the human selection supplies this target.
+contact.wtoffline_wingman__leaderSelectedTarget = 92
+casTick()
+assert(comp.wtoffline_air_ai__target=="tank_b")
+applyOrder("hold_fire")
+assert(comp.wtoffline_air_ai__phase==9 && comp.wtoffline_wingman__holdFire)
+applyOrder("toggle_sp_weapon")
+applyOrder("hold_fire")
+assert(comp.wtoffline_air_ai__phase==3 && !comp.wtoffline_wingman__allowSpWeapon)
+comp.wtoffline_air_ai__avoiding <- true
+comp.wtoffline_air_ai__phase = 1
+casTick()
+assert(comp.wtoffline_air_ai__phase==1)
+comp.wtoffline_air_ai__avoiding = false
+surfaces[92].wtoffline_life__alive=false
+casTick()
+assert(comp.wtoffline_wingman__command==3 && comp.wtoffline_air_ai__phase==9)
+surfaces.clear()
+contact.wtoffline_air_ai__contact = 88
+applyOrder("weapons_default")
+
+foreach (key in ["finger_four","wedge","echelon_right","trail","spread"]) {
+  applyOrder(key)
+  applyOrder("spacing_standard")
+  let baseOffset = comp.wtoffline_wingman__slotOffset
+  foreach (preset,ratio in {tight=0.55,standard=1.0,wide=1.5}) {
+    assert(mod.tryHandleChatCommand($"/spacing {preset}"))
+    casTick()
+    let pos = comp.wtoffline_wingman__slotOffset
+    assert(math.fabs(pos.x-baseOffset.x*ratio)<0.02 && math.fabs(pos.y-baseOffset.y*ratio)<0.02 && math.fabs(pos.z-baseOffset.z*ratio)<0.02)
+  }
+}
+settings.formationFlight.leaderSafetyRadiusM <- 210.0
+settings.formationFlight.wingmanSeparationM <- 195.0
+applyOrder("trail")
+applyOrder("spacing_tight")
+assert(mod.issueOrder("aerobatic_follow",true))
+casTick()
+let points = [comp.wtoffline_wingman__slotOffset, extraPlanes[72].wtoffline_wingman__slotOffset, extraPlanes[73].wtoffline_wingman__slotOffset]
+foreach (i,p in points) {
+  assert(p.x*p.x+p.y*p.y+p.z*p.z >= 209.99*209.99)
+  for (local j=0;j<i;j++) {
+    let q=points[j]
+    assert((p.x-q.x)*(p.x-q.x)+(p.y-q.y)*(p.y-q.y)+(p.z-q.z)*(p.z-q.z) >= 194.99*194.99)
+  }
+}
+assert(mod.issueOrder("aerobatic_abort",true))
+foreach (_id,p in extraPlanes) assert(p.wtoffline_wingman__aeroStage==0)
+settings.formationFlight.$rawdelete("leaderSafetyRadiusM")
+settings.formationFlight.$rawdelete("wingmanSeparationM")
+extraPlanes.clear()
+leader.nativePos = savedPos
+wingman.$rawdelete("nativePos")
+battle.botPlan.teams[0].players.resize(1)
 
 settings.defaultCommand = "form_up"
 settings.rally <- { enableSafeTeleport = false, teleportThresholdM = 4500.0, teleportBackOffsetM = 600.0,
@@ -310,6 +519,15 @@ assert(mod.prepareSquadRoster(roster, playerTm, botWeapon))
 assert(related.unit == "su47orig_cube" && unrelated.unit == "su47orig_cube")
 assert(related.weapon == "old" && unrelated.weapon == "native_su47orig_cube_air_to_air")
 
+aircraftTypes["su47_s37"] <- {kind="fighter",rating=10.0}
+aircraftTypes["peer_x"] <- {kind="fighter",rating=10.3}
+let peer = bot(7,-20,0,"peer_x"), other = bot(8,-30,0,"different")
+roster.id = "class_fallback"
+roster.botPlan.teams[0].players = [peer,other]
+assert(mod.prepareSquadRoster(roster,playerTm,botWeapon) && other.unit=="peer_x")
+roster.id = "no_peer"
+roster.botPlan.teams[0].players = [bot(7,-20,0,"different")]
+assert(mod.prepareSquadRoster(roster,playerTm,botWeapon) && roster.botPlan.teams[0].players[0].unit=="su47_s37")
 let untouched = bot(6, -10, 0, "su_34")
 roster.id = "off"
 roster.botPlan.teams[0].players = [untouched]
@@ -345,8 +563,8 @@ foreach (frame in [
 
 let mainMenu = mod.getWheelMenuItems()
 assert(mainMenu.len() == 8 && mainMenu[0].category == "wingman_rejoin")
-foreach (index, id in ["attack", "cover", "disperse", "hold_fire", "cycle_formation", "toggle_sp_weapon", "rtb"])
-  assert(mainMenu[index + 1].id == id)
+foreach (index, id in ["wingman_attack", "cover", "disperse", "wingman_weapons", "wingman_formation", "wingman_aerobatics", "rtb"])
+  assert((mainMenu[index + 1]?.id ?? mainMenu[index + 1]?.category) == id)
 let postFormation = @() mod.postAirUpdate(battle, tableRows, byEid, states, 15.5, {}, @(_r, _rows, _distance) false)
 clock.mission = 15.5
 settings.rally.enableSafeTeleport = true

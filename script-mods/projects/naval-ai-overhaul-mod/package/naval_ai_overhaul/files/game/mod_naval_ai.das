@@ -9,6 +9,7 @@ require DagorMath
 require DagorDataBlock
 require Mission
 require Unit
+require MPlayer
 require IGroundModel
 require WarShipModel
 require WTDamageModel
@@ -62,6 +63,59 @@ def private wtoffline_naval_horiz_speed(unit : Unit const?) : float
     return sqrt(v.x * v.x + v.z * v.z)
   else
     return 0.0
+
+// The GUI arms only the profile's confirmed deployment. Keep the consumed
+// life in the server module, because changeUnit can replace the player entity.
+var g_naval_spawn_battle = 0
+var g_naval_spawn_life = -1
+
+[es(tag=server, no_order)]
+def wtoffline_naval_player_spawn_es(act : UpdateStageInfoAct;
+                                     eid : EntityId;
+                                     unit__ref : UnitRef;
+                                     unit__missionName : string;
+                                     unit__className : string;
+                                     wtoffline_naval_player__battleKey : int;
+                                     wtoffline_naval_player__spawnIndex : int;
+                                     wtoffline_naval_player__targetKmh : float;
+                                     var wtoffline_naval_player__probe : float&)
+  if wtoffline_naval_player__spawnIndex < 0 || wtoffline_naval_player__targetKmh <= 0.0
+    wtoffline_naval_player__probe = 0.0
+    return
+  let unit = unit__ref.unit
+  if unit == null || !unit.isAlive || !wtoffline_naval_is_ship_unit(unit) || !wtoffline_naval_is_human_unit(unit) || wtoffline_naval_is_delayed_unit(unit)
+    return
+  let localPlayer = player_get_local()
+  if localPlayer == null
+    return
+  let controlled = getControlledUnit(*localPlayer)
+  if controlled == null || controlled.eid != eid
+    return
+  static_if typeinfo has_field<isLoading>(*unit) || typeinfo safe_has_property<isLoading>(*unit)
+    if unit.isLoading
+      return
+  static_if typeinfo has_field<vel>(*unit) || typeinfo safe_has_property<vel>(*unit)
+    let battle = wtoffline_naval_player__battleKey
+    let life = wtoffline_naval_player__spawnIndex
+    let speedMps = wtoffline_naval_horiz_speed(unit)
+    if g_naval_spawn_battle == battle && life <= g_naval_spawn_life
+      if life == g_naval_spawn_life && wtoffline_naval_player__probe > 0.0
+        wtoffline_naval_player__probe -= act.dt
+        if wtoffline_naval_player__probe <= 0.0
+          print("WTOFFLINE naval player spawn boost actor={unit__missionName} hull={unit__className} battle={battle} life={life} targetKmh={wtoffline_naval_player__targetKmh} sampledMps={speedMps} command=unitSetProperties\n")
+      return
+    g_naval_spawn_battle = battle
+    g_naval_spawn_life = life
+    wtoffline_naval_player__probe = 0.0
+    if !naval_player_spawn_should_boost(speedMps)
+      return
+    using() <| $(var properties : DataBlock)
+      add(properties, "object", unit__missionName)
+      add(properties, "startFullSpeed", true)
+      add(properties, "speed", wtoffline_naval_player__targetKmh)
+      add(properties, "throttle", 60.0)
+      call_mission_action("unitSetProperties", properties)
+    wtoffline_naval_player__probe = 1.0
 
 def private wtoffline_naval_ship_incapacitated(ship : WarShipModel const?) : bool
   if ship == null
@@ -144,6 +198,13 @@ def private wtoffline_naval_has_direct_gunnery_target(selfEid : EntityId;
 [es(tag=server)]
 def wtoffline_naval_combat_es(evt : EventUnitDamage;
                               eid : EntityId;
+                              team : int;
+                              wtoffline_naval_ai__crossAggro : bool;
+                              wtoffline_naval_ai__targetBias : int;
+                              var wtoffline_naval_ai__attacker : int&;
+                              var wtoffline_naval_ai__threat : float&;
+                              var wtoffline_naval_ai__hitAt : float&;
+                              var wtoffline_naval_ai__targetThink : float&;
                               wtoffline_naval_ai__enabled : bool;
                               var wtoffline_naval_ai__lastCombatAt : float&)
   if !wtoffline_naval_ai__enabled || evt.damage <= 0.0
@@ -151,8 +212,17 @@ def wtoffline_naval_combat_es(evt : EventUnitDamage;
   let now = wtoffline_naval_app_time()
   wtoffline_naval_ai__lastCombatAt = now
   if !!evt.offender.eid && evt.offender.eid != eid
-    query(evt.offender.eid) <| $ [es] (wtoffline_naval_ai__enabled aka offEnabled : bool;
+    query(evt.offender.eid) <| $ [es] (team aka offenderTeam : int;
+                                       wtoffline_naval_ai__enabled aka offEnabled : bool;
                                        var wtoffline_naval_ai__lastCombatAt aka offLastCombatAt : float&)
+      if offenderTeam != team && (offenderTeam == 1 || offenderTeam == 2) && wtoffline_naval_ai__crossAggro && wtoffline_naval_ai__targetBias >= 0
+        let attacker = int(uint(evt.offender.eid))
+        let previous = attacker == wtoffline_naval_ai__attacker ? naval_decayed_threat(wtoffline_naval_ai__threat, now - wtoffline_naval_ai__hitAt) : 0.0
+        wtoffline_naval_ai__threat = naval_hit_threat(previous, float(evt.damage))
+        wtoffline_naval_ai__attacker = attacker
+        wtoffline_naval_ai__hitAt = now
+        if previous < 76.0 && wtoffline_naval_ai__threat >= 76.0
+          wtoffline_naval_ai__targetThink = 0.0
       if offEnabled
         offLastCombatAt = now
 
@@ -164,9 +234,8 @@ def private wtoffline_naval_send_move(actor : string; targetArea : string)
     call_mission_action("unitMoveTo", move)
 
 def private wtoffline_naval_apply_properties(actor : string;
-                                             persona : int;
-                                             classTier : int;
-                                             aaKeepDefense : bool;
+                                             accuracy : float;
+                                             rate : float;
                                              speedKmh : float)
   using() <| $(var blk : DataBlock)
     add(blk, "object", actor)
@@ -184,20 +253,107 @@ def private wtoffline_naval_apply_properties(actor : string;
     add(blk, "targetGnd", true)
     add(blk, "useAuxWeapon", true)
     add(blk, "attack_type", "fire_at_will")
-    let accuracy = persona == 3 ? 0.90 : persona == 1 ? 0.55 : 0.78
-    let rate = (classTier == NAVAL_TIER_CRUISER_AA && aaKeepDefense) ? max(accuracy, 0.90) : persona == 3 ? 0.92 : persona == 1 ? 0.65 : 0.82
     add(blk, "accuracy", accuracy)
     add(blk, "effShootingRate", rate)
     call_mission_action("unitSetProperties", blk)
 
-def private wtoffline_naval_issue_attack(actor : string; team : int)
-  let targetSquad = team == 1 ? "bot_air_targets_enemy" : "bot_air_targets_ally"
+def private wtoffline_naval_issue_attack(actor : string; target : string; attract : bool; randomFire : bool)
   using() <| $(var attack : DataBlock)
     add(attack, "object", actor)
-    add(attack, "target", targetSquad)
-    add(attack, "playerAttracted", false)
-    add(attack, "fireRandom", true)
+    add(attack, "target", target)
+    add(attack, "playerAttracted", attract)
+    add(attack, "fireRandom", randomFire)
     call_mission_action("unitAttackTarget", attack)
+
+// Kept in its own ECS system to stay below the engine's per-query component limit.
+[es(tag=server, no_order)]
+def wtoffline_naval_target_es(act : UpdateStageInfoAct; eid : EntityId; team : int;
+                              unit__ref : UnitRef; wtoffline_naval_ai__actor : string; wtoffline_naval_ai__treeLoaded : bool;
+                              wtoffline_naval_ai__enabled : bool; wtoffline_naval_ai__classTier : int;
+                              wtoffline_naval_ai__targetBias : int; wtoffline_naval_ai__crossAggro : bool;
+                              wtoffline_naval_ai__playerFocus : int;
+                              var wtoffline_naval_ai__attacker : int&; var wtoffline_naval_ai__threat : float&;
+                              wtoffline_naval_ai__hitAt : float; var wtoffline_naval_ai__targetThink : float&;
+                              var wtoffline_naval_ai__locked : int&; var wtoffline_naval_ai__switchAt : float&;
+                              var wtoffline_naval_ai__targetLife : int&)
+  let unit = unit__ref.unit
+  if !wtoffline_naval_ai__enabled || unit == null || !unit.isAlive || wtoffline_naval_is_delayed_unit(unit)
+    wtoffline_naval_ai__targetLife = -1
+    wtoffline_naval_ai__locked = -2
+    wtoffline_naval_ai__attacker = -1
+    wtoffline_naval_ai__threat = 0.0
+    return
+  let actor = wtoffline_naval_ai__actor
+  if !wtoffline_naval_ai__treeLoaded || actor.empty() || wtoffline_naval_is_human_unit(unit)
+    return
+  let life = wtoffline_naval_unit_uid(unit, eid)
+  if life != wtoffline_naval_ai__targetLife
+    wtoffline_naval_ai__locked = -2
+    wtoffline_naval_ai__targetThink = 0.0
+    wtoffline_naval_ai__targetLife = life
+    wtoffline_naval_ai__attacker = -1
+    wtoffline_naval_ai__threat = 0.0
+  let squad = team == 1 ? "bot_air_targets_enemy" : "bot_air_targets_ally"
+  if wtoffline_naval_ai__targetBias < 0
+    if wtoffline_naval_ai__locked != -1 && wtoffline_naval_ai__locked != -2
+      wtoffline_naval_issue_attack(actor, squad, false, true)
+    wtoffline_naval_ai__locked = -1
+    return
+  wtoffline_naval_ai__targetThink -= act.dt
+  if wtoffline_naval_ai__targetThink > 0.0
+    return
+  wtoffline_naval_ai__targetThink = 4.0 + float(uint(eid) % 11u) * 0.1
+  let now = wtoffline_naval_app_time()
+  let last = wtoffline_naval_ai__locked
+  let focus = wtoffline_naval_ai__playerFocus
+  let holdRange = naval_gunnery_hold_range(wtoffline_naval_ai__classTier)
+  let eye = unit.pos + float3(0.0, 18.0, 0.0)
+  var best = -1
+  var bestActor = ""
+  var bestScore = -1.0e9
+  var bestThreat = 0.0
+  var bestTier = 0
+  var bestPlayer = false
+  var attract = false
+  var currentLegal = false
+  query() <| $ [es] (eid aka candidate : EntityId; team aka side : int; unit__ref aka refUnit : UnitRef;
+                     unit__missionName aka missionName : string; wtoffline_naval_ai__actor aka configuredActor : string;
+                     wtoffline_naval_ai__classTier aka tier : int)
+    if side == team || (side != 1 && side != 2) || candidate == eid || missionName.empty() || tier <= 0
+      return
+    let other = refUnit.unit
+    if other == null || !other.isAlive || wtoffline_naval_is_delayed_unit(other) || !wtoffline_naval_is_ship_unit(other)
+      return
+    let player = wtoffline_naval_is_human_unit(other)
+    let target = player && (missionName == "player" || missionName == "player_0") ? "player" : configuredActor.empty() ? missionName : configuredActor
+    let delta = other.pos + float3(0.0, 12.0, 0.0) - eye
+    let distance = length(delta)
+    if distance <= 1.0
+      return
+    let dir = delta / distance
+    let visible = !rayhit_normalized(eye, dir, max(1.0, distance - 25.0), ETF_LMESH | ETF_HEIGHTMAP, -1)
+    let id = int(uint(candidate))
+    let locked = id == last
+    currentLegal = currentLegal || locked
+    let diff = abs(tier - wtoffline_naval_ai__classTier)
+    let threat = id == wtoffline_naval_ai__attacker ? naval_decayed_threat(wtoffline_naval_ai__threat, now - wtoffline_naval_ai__hitAt) : 0.0
+    let impaired = wtoffline_naval_ship_incapacitated(as_ship(other))
+    let score = naval_target_score(diff, wtoffline_naval_ai__targetBias, wtoffline_naval_ai__crossAggro, focus, player, distance / holdRange, visible, impaired, locked, threat)
+    if score > bestScore || (score == bestScore && id < best)
+      best = id
+      bestActor = target
+      bestScore = score
+      bestThreat = threat
+      bestTier = tier
+      bestPlayer = player
+      attract = naval_attract_player(player, visible, focus, diff)
+  if best == last || (best != -1 && naval_keep_lock(currentLegal, now - wtoffline_naval_ai__switchAt, bestThreat))
+    return
+  wtoffline_naval_ai__locked = best
+  wtoffline_naval_ai__switchAt = now
+  let chosen = best == -1 ? squad : bestActor
+  wtoffline_naval_issue_attack(actor, chosen, attract, best == -1)
+  print("WTOFFLINE naval target {actor} -> {chosen} (tier={bestTier}, score={bestScore}, aggro={bestThreat}, isPlayer={bestPlayer})\n")
 
 def private wtoffline_naval_issue_evade(unit : Unit?; dir : float3; distance : float; speedMps : float)
   var targetTm = unit.unitTm
@@ -218,11 +374,15 @@ def wtoffline_naval_ai_es(act : UpdateStageInfoAct;
                           team : int;
                           wtoffline_naval_ai__enabled : bool;
                           wtoffline_naval_ai__classTier : int;
-                          wtoffline_naval_ai__persona : int;
+                          wtoffline_naval_ai__actor : string;
+                          wtoffline_naval_ai__accuracy : float;
+                          wtoffline_naval_ai__skill : int;
+                          wtoffline_naval_ai__crewSkillK : float;
                           wtoffline_naval_ai__formationSlot : int;
-                          wtoffline_naval_ai__aaKeepDefense : bool;
+                          wtoffline_naval_ai__rate : float;
                           wtoffline_naval_ai__useShipBot : bool;
                           wtoffline_naval_ai__treeName : string;
+                          wtoffline_naval_ai__navigate : bool;
                           wtoffline_naval_ai__stuckWindow : float;
                           wtoffline_naval_ai__deepStuckWindow : float;
                           wtoffline_naval_ai__combatHoldSec : float;
@@ -268,6 +428,7 @@ def wtoffline_naval_ai_es(act : UpdateStageInfoAct;
   if curUnitId != wtoffline_naval_ai__lastUnitId
     wtoffline_naval_ai__lastUnitId = curUnitId
     wtoffline_naval_ai__treeLoaded = false
+    wtoffline_naval_ai__diagnosed = false
     wtoffline_naval_ai__lastGoal := ""
     wtoffline_naval_ai__goalIndex = -1
     wtoffline_naval_ai__progressOrigin = unit.pos
@@ -285,17 +446,17 @@ def wtoffline_naval_ai_es(act : UpdateStageInfoAct;
         add(behavior, "objects", unit__missionName)
         add(behavior, "name", tree)
         call_mission_action("unitLoadBehTree", behavior)
-    wtoffline_naval_apply_properties(unit__missionName, wtoffline_naval_ai__persona, wtoffline_naval_ai__classTier, wtoffline_naval_ai__aaKeepDefense, speedKmh)
+    wtoffline_naval_apply_properties(unit__missionName, wtoffline_naval_ai__accuracy, wtoffline_naval_ai__rate, speedKmh)
     set_unit_attack_type(unit, "fire_at_will")
-    wtoffline_naval_issue_attack(unit__missionName, team)
     wtoffline_naval_ai__treeLoaded = true
     wtoffline_naval_ai__progressOrigin = unit.pos
     wtoffline_naval_ai__progressTime = 0.0
     if !wtoffline_naval_ai__diagnosed
       wtoffline_naval_ai__diagnosed = true
-      let targetSquad = team == 1 ? "bot_air_targets_enemy" : "bot_air_targets_ally"
-      print("WTOFFLINE naval AI initialized actor={unit__missionName} unit={unit__className} tier={wtoffline_naval_ai__classTier} tree={tree} speedKmh={speedKmh} attack={targetSquad}\n")
+      print("WTOFFLINE naval AI initialized actor={unit__missionName} unit={unit__className} tier={wtoffline_naval_ai__classTier} army={team} accuracy={wtoffline_naval_ai__accuracy} rate={wtoffline_naval_ai__rate} skill={wtoffline_naval_ai__skill} crewSkillK={wtoffline_naval_ai__crewSkillK} flank={wtoffline_naval_ai__capitalsFlank} tree={tree} speedKmh={speedKmh}\n")
 
+  if !wtoffline_naval_ai__navigate
+    return
   wtoffline_naval_ai__navThink -= act.dt
   if wtoffline_naval_ai__navThink > 0.0
     return
@@ -461,11 +622,11 @@ def wtoffline_naval_ai_es(act : UpdateStageInfoAct;
     wtoffline_naval_ai__goalIndex = goalIdx
     let rawCap = goalIdx == 0 ? wtoffline_map__capture0 : goalIdx == 1 ? wtoffline_map__capture1 : wtoffline_map__capture2
     var desiredArea = rawCap
-    let spreadArea = "bot_goal_{unit__missionName}_{goalIdx}"
+    let spreadArea = "bot_goal_{wtoffline_naval_ai__actor}_{goalIdx}"
     if get_area_center_by_name(spreadArea) != float3(0.0)
       desiredArea = spreadArea
     if wtoffline_naval_ai__classTier >= NAVAL_TIER_CRUISER_AA && wtoffline_naval_ai__capitalsFlank
-      let flankArea = "naval_flank_{unit__missionName}_{wtoffline_naval_ai__classTier}_{goalIdx}"
+      let flankArea = "naval_flank_{wtoffline_naval_ai__actor}_{wtoffline_naval_ai__classTier}_{goalIdx}"
       let flankPos = get_area_center_by_name(flankArea)
       if flankPos != float3(0.0)
         let flankDepth = wtoffline_naval_water_depth(flankPos, waterY)
@@ -588,4 +749,4 @@ def wtoffline_naval_damage_control_es(act : UpdateStageInfoAct;
   if decision.chosenProcess != wtoffline_naval_ai__lastDcAction
     wtoffline_naval_ai__lastDcAction = decision.chosenProcess
     if decision.chosenProcess != NAVAL_DC_NONE
-      print("WTOFFLINE naval DC actor={unit__missionName} eid={eid} proc={decision.chosenProcess} breach={hasBreach} water={hasWater} burn={fire_damage__isBurn} repair={needRepair}\n")
+      print("WTOFFLINE naval DC actor={unit__missionName} eid={eid} proc={decision.chosenProcess} interval={wtoffline_naval_ai__dcInterval} avoidTriple={wtoffline_naval_ai__avoidTriplePenalty} breach={hasBreach} water={hasWater} burn={fire_damage__isBurn} repair={needRepair}\n")

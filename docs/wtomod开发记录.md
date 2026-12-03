@@ -19,13 +19,13 @@
 
 ---
 
-## 一、全模组作战版图（截至 2026-12-02）
+## 一、全模组作战版图（2026-12-02 总览，海战条目更新于 2026-12-03）
 
 | 模组线 | 仓库源码目录 | 主开发记录（看现状点这里） | 最新参考成品名 | 当前一句话现状 |
 | --- | --- | --- | --- | --- |
 | **脚本叠加器 & AI 模组底座** | [../script-mods/](../script-mods/) | [开发记录-脚本模组叠加器.md](../script-mods/开发记录-脚本模组叠加器.md) | `wop-script-mod-loader.zip`、`WOP-AI-Mod-Pack-2026-11-29-OpenBeta.zip` | 内存全流式打包 + 跨版本 `check-compat`（含 `optional` 基线缺失安全跳过）已稳，WinForms GUI 就绪 |
 | **空战编队 & AC8 僚机指令** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) | `air_wingman_ac8_v0.4.17-mvp.zip` | **主力活跃**。已升级至 `v0.4.17-mvp`，同时通过 WOP `0.9.5` 与 `0.9.5+` 双基线只读 `check-compat`（31/31 全绿 + 沙箱还原通过），`0.9.5+` 实机 `.clog` 待测 |
-| **海战 AI 优化重构** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) | `naval_ai_overhaul_v0.2.7-mvp.zip` | **主力活跃**。全权重混编 + 按舰种分配原版泊位，已通过 `0.9.5` & `0.9.5+` `check-compat` |
+| **海战 AI 优化重构** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) | `naval_ai_overhaul_v0.4.1-mvp.zip`（开发版） | 公开源码 0.2.7。6.2a极高记录了敌友难度、24 对 24 与热修，双版本装卸通过，热修实机待验。[复盘](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md#naval-review) |
 | **ADM-141 TALD/ITALD 诱饵弹** | 武器模型：[../mods/adm141-tald/](../mods/adm141-tald/)<br>脚本大脑：[../script-mods/projects/adm141-tald-mod/](../script-mods/projects/adm141-tald-mod/) | [mods/adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) | `adm141_tald_wop95_v0.2.2.zip`<br>`adm141_tald_decoy_v0.3.2-mvp.zip` | 已实飞击落诱饵验证 SEAD，本轮升级 2.61 PBR 材质消方格 + 完整 62 节点 `a_4b` DM 根除 4 秒跳伞，双包过沙盒与单测待复飞验收 |
 | **PL-15 / Kh-38 / J-16 挂载** | [../mods/pl15-j16/](../mods/pl15-j16/) | [mods/pl15-j16/开发记录.md](../mods/pl15-j16/开发记录.md) | `pl15_flankers_wop95_v2.1.0.zip`<br>`J16_20发pl15和kh38_v2.3.1.zip`<br>`J16_PL15可见翼下双联架_实验版_v2.4.0.zip` | `v2.1.0` / `v2.3.1` 稳定交付；`v2.4.0` 为翼下可见双联实验版 |
 | **AIM-9X Block III 移植** | [../mods/aim9x-block3/](../mods/aim9x-block3/) | [mods/aim9x-block3/开发记录.md](../mods/aim9x-block3/开发记录.md) | `aim9x_block3_wop95_v1.1.0.zip` | `0.9.0 -> 0.9.5` 单 ZIP 已过沙盒生命周期与回读校验 |

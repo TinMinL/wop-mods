@@ -105,6 +105,9 @@ let COMMAND_CODES = {
   rtb = CMD_RTB
 }
 let DEFAULT_SQUAD_ROSTER = { matchPlayerAircraft = "same_unit" }
+let DEFAULT_ENEMY_AGGRO = { mode = "off", maxChasers = 3 }
+let AGGRO_MODES = ["off", "standard", "aggressive", "hunter"]
+let AGGRO_LABELS = { off = "原版（关闭）", standard = "积极（局部优先）", aggressive = "猎杀（大范围追击）", hunter = "王牌围剿（全图锁猎）" }
 let DEFAULT_FORMATION_STARTUP = { preferBehind = true, joinDelaySec = 3.0, slotStaggerSec = 1.0 }
 let AIR_COMBAT_ROLES = ["fighter", "interceptor", "bvr", "multipath"]
 
@@ -265,6 +268,22 @@ let wingmanSyncQuery = ecs.SqQuery("wtoffline_wingman_sync", {
   ]
 })
 
+let enemyAggroQuery = ecs.SqQuery("wtoffline_wingman_enemy_aggro", {
+  comps_ro = [
+    ["unit__missionName", ecs.TYPE_STRING],
+    ["team", ecs.TYPE_INT],
+    ["wtoffline_life__alive", ecs.TYPE_BOOL, true],
+    ["wtoffline_life__delayed", ecs.TYPE_BOOL, true],
+    ["wtoffline_life__pos", ecs.TYPE_POINT3]
+  ],
+  comps_rw = [
+    ["wtoffline_air_ai__phase", ecs.TYPE_INT],
+    ["wtoffline_air_ai__target", ecs.TYPE_STRING],
+    ["wtoffline_air_ai__keepCruise", ecs.TYPE_BOOL],
+    ["wtoffline_wingman__focusPlayer", ecs.TYPE_BOOL]
+  ]
+})
+
 let DEFAULT_SOFT_LOCK = {
   enabled = true,
   enterDistM = 65.0,
@@ -367,6 +386,10 @@ local cachedPlayerPos = null
 local playerEid = null
 local casTarget = null
 let casModes = {}
+let activeHunters = {}
+local aggroModeOverride = null
+local aggroMaxOverride = null
+local lastEnemyAggroSig = ""
 local lastPlayerContactEid = ecs.INVALID_ENTITY_ID
 local playerAirborneAt = null
 local cachedByEid = {}
@@ -381,6 +404,7 @@ function defaultConfig() {
     enabled = true,
     wingmanCount = 3,
     squadRoster = clone DEFAULT_SQUAD_ROSTER,
+    enemyPlayerAggro = clone DEFAULT_ENEMY_AGGRO,
     formationStartup = clone DEFAULT_FORMATION_STARTUP,
     defaultCommand = "cover",
     defaultFormation = "finger_four",
@@ -399,6 +423,7 @@ function defaultConfig() {
 
 let SUBTABLE_MERGE_KEYS = {
   squadRoster = true,
+  enemyPlayerAggro = true,
   formationStartup = true,
   formations = true,
   speedMatching = true,
@@ -600,6 +625,10 @@ function reset(battleId = null) {
   playerEid = null
   casTarget = null
   casModes.clear()
+  activeHunters.clear()
+  aggroModeOverride = null
+  aggroMaxOverride = null
+  lastEnemyAggroSig = ""
   lastPlayerContactEid = ecs.INVALID_ENTITY_ID
   playerAirborneAt = null
   cachedByEid = {}
@@ -710,6 +739,8 @@ function syncSquadGreenMarkers(active, wantGreen) {
 
 function syncDisabledToEcs() {
   lastEcsSyncSig = ""
+  lastEnemyAggroSig = ""
+  activeHunters.clear()
   syncSquadGreenMarkers(profile?.getProfile?()?.activeBattle, false)
   wingmanSyncQuery(function(_eid, comp) {
     if (comp.wtoffline_wingman__isPlayerWingman || comp.wtoffline_wingman__modEnabled) {
@@ -718,6 +749,10 @@ function syncDisabledToEcs() {
       comp.wtoffline_wingman__slot = -1
       comp.wtoffline_wingman__forceRejoinSeq = 0
     }
+  })
+  enemyAggroQuery(function(_eid, comp) {
+    if (comp.wtoffline_wingman__focusPlayer)
+      comp.wtoffline_wingman__focusPlayer = false
   })
 }
 
@@ -1450,6 +1485,36 @@ function onNativeQuickMessage(quickId, _squad = false) {
     issueOrder("rtb", true)
 }
 
+function effectiveAggroMode(cfg) {
+  if (aggroModeOverride != null && AGGRO_MODES.contains(aggroModeOverride))
+    return aggroModeOverride
+  let raw = cfg?.enemyPlayerAggro?.mode
+  return AGGRO_MODES.contains(raw) ? raw : "off"
+}
+
+function effectiveAggroMax(cfg) {
+  if (typeof aggroMaxOverride == "integer" && aggroMaxOverride >= 0)
+    return aggroMaxOverride
+  let raw = cfg?.enemyPlayerAggro?.maxChasers
+  return typeof raw == "integer" && raw >= 0 ? raw : 3
+}
+
+function isPlayerInAlliedAirfieldDefense(pos, active, playerTeam) {
+  if (pos == null)
+    return false
+  let fields = active?.modeRules?.map?.airfields?[playerTeam == 1 ? "t1" : "t2"] ?? []
+  foreach (field in fields) {
+    let tm = field?.tm
+    if (tm == null)
+      continue
+    let dx = pos.x - tm[3][0]
+    let dz = pos.z - tm[3][2]
+    if (dx * dx + dz * dz < 8000.0 * 8000.0)
+      return true
+  }
+  return false
+}
+
 function tryHandleChatCommand(rawText) {
   if (type(rawText) != "string")
     return false
@@ -1507,6 +1572,38 @@ function tryHandleChatCommand(rawText) {
       issueOrder(key == "" ? "cycle_formation" : key)
     else
       sendWingmanReply("未知队形，请用轮盘第 6 项选择。", "", 0)
+    return true
+  }
+  if (text == "/aggro" || text.startswith("/aggro ")) {
+    let key = text.len() > 6 ? text.slice(7).strip() : ""
+    if (key == "") {
+      let cur = effectiveAggroMode(cfg)
+      let cap = effectiveAggroMax(cfg)
+      sendWingmanReply($"敌机进攻欲望：{AGGRO_LABELS?[cur] ?? cur}，上限 {cap == 0 ? "不限" : cap.tostring()}。可选 /aggro off|standard|aggressive|hunter、/aggromax 0..8。", "", 0)
+      return true
+    }
+    if (AGGRO_MODES.contains(key)) {
+      aggroModeOverride = key
+      lastEnemyAggroSig = ""
+      sendWingmanReply($"敌机进攻玩家欲望已切至：{AGGRO_LABELS?[key] ?? key}。", "", 0)
+      log($"WTOFFLINE wingman enemy aggro override mode={key}")
+    }
+    else
+      sendWingmanReply("未知模式，请用 /aggro off|standard|aggressive|hunter。", "", 0)
+    return true
+  }
+  if (text == "/aggromax" || text.startswith("/aggromax ")) {
+    let arg = text.len() > 9 ? text.slice(10).strip() : ""
+    local parsed = -1
+    try { parsed = arg.tointeger() } catch (_err) { parsed = -1 }
+    if (arg != "" && parsed >= 0 && parsed <= 8) {
+      aggroMaxOverride = parsed
+      lastEnemyAggroSig = ""
+      sendWingmanReply($"敌机同时追击上限已设为：{(parsed == 0 ? "不限" : $"{parsed} 架")}。", "", 0)
+      log($"WTOFFLINE wingman enemy aggro override max={parsed}")
+    }
+    else
+      sendWingmanReply("请传入 0～8 整数（0 为不限），例如 /aggromax 4。", "", 0)
     return true
   }
   return false
@@ -1688,6 +1785,119 @@ function preAirUpdate(active, nativeRows, byEid, states, now) {
         }
       }
     }
+  }
+}
+
+function applyEnemyPlayerAggro(active, playerRow, eidMap, states, boundaryTracks, cfg) {
+  let mode = effectiveAggroMode(cfg)
+  let maxChasers = effectiveAggroMax(cfg)
+  let playerTeam = playerRow?.team ?? 1
+  if (mode == "off" || playerRow == null || !cachedPlayerReady || cachedPlayerPos == null
+      || isPlayerInAlliedAirfieldDefense(cachedPlayerPos, active, playerTeam)) {
+    activeHunters.clear()
+    enemyAggroQuery(function(_eid, comp) {
+      if (comp.wtoffline_wingman__focusPlayer)
+        comp.wtoffline_wingman__focusPlayer = false
+    })
+    let offSig = $"{mode}:{maxChasers}:0:off"
+    if (offSig != lastEnemyAggroSig) {
+      lastEnemyAggroSig = offSig
+      log($"WTOFFLINE wingman enemy aggro mode={mode} max={maxChasers} active=0 hunters=[]")
+    }
+    return
+  }
+
+  let enemyRoles = {}
+  foreach (t in (active?.botPlan?.teams ?? [])) {
+    if ((t?.army ?? -1) == playerTeam)
+      continue
+    foreach (b in (t?.players ?? [])) {
+      let actor = b?.actor ?? ""
+      if (actor == "")
+        continue
+      let role = b?.airAi?.role ?? "fighter"
+      enemyRoles[actor] <- role
+      enemyRoles[$"{actor}_0"] <- role
+    }
+  }
+
+  let rangeLimit = mode == "standard" ? 18000.0 : mode == "aggressive" ? 38000.0 : 1.0e9
+  let hysteresis = mode == "standard" ? 3500.0 : mode == "aggressive" ? 6000.0 : 12000.0
+  let playerEidStr = playerRow?.eid != null ? playerRow.eid.tostring() : ""
+  let candidates = []
+
+  enemyAggroQuery(function(eid, comp) {
+    if (comp.team == playerTeam || !comp.wtoffline_life__alive || comp.wtoffline_life__delayed)
+      return
+    let key = eid.tostring()
+    let st = states?[key]
+    let boundaryReturning = boundaryTracks?[key]?.returning ?? false
+    if (st == null || !(st?.airborne ?? false) || (st?.returning ?? false) || boundaryReturning)
+      return
+    let phase = comp.wtoffline_air_ai__phase
+    if (phase != 1 && phase != 2)
+      return
+    let actor = comp.unit__missionName
+    let role = enemyRoles?[actor] ?? "fighter"
+    if (mode != "hunter" && !AIR_COMBAT_ROLES.contains(role))
+      return
+    if (mode == "hunter" && ["bomber", "zone"].contains(role))
+      return
+    let rolePriority = AIR_COMBAT_ROLES.contains(role) ? 0 : 1
+    let row = eidMap?[key]
+    let pos = row?.nativePos ?? comp.wtoffline_life__pos
+    if (pos == null)
+      return
+    let delta = pos - cachedPlayerPos
+    let dist = sqrt(delta.lengthSq())
+    if (dist > rangeLimit)
+      return
+    if (mode == "standard" && phase == 2 && comp.wtoffline_air_ai__target != cachedPlayerActor
+        && !(key in activeHunters) && dist > 10000.0)
+      return
+    let acquiredMe = (playerEidStr != "" && (row?.acquiredContact ?? "") == playerEidStr)
+      || (lastPlayerContactEid != ecs.INVALID_ENTITY_ID && lastPlayerContactEid == eid)
+    let retaliationBonus = acquiredMe ? 6000.0 : 0.0
+    let keepBonus = (key in activeHunters) ? hysteresis : 0.0
+    let score = dist - keepBonus - retaliationBonus + (rolePriority * 25000.0)
+    candidates.append({ key, actor, score })
+  })
+
+  candidates.sort(@(a, b) a.score <=> b.score || a.actor <=> b.actor)
+  let limit = maxChasers == 0 ? candidates.len() : min(candidates.len(), maxChasers)
+  let chosenKeys = {}
+  let hunterActors = []
+  for (local i = 0; i < limit; i++) {
+    let item = candidates[i]
+    chosenKeys[item.key] <- true
+    hunterActors.append(item.actor)
+  }
+
+  activeHunters.clear()
+  foreach (k, v in chosenKeys)
+    activeHunters[k] <- v
+
+  enemyAggroQuery(function(eid, comp) {
+    let key = eid.tostring()
+    if (key in chosenKeys) {
+      comp.wtoffline_air_ai__phase = 2
+      comp.wtoffline_air_ai__target = cachedPlayerActor
+      comp.wtoffline_air_ai__keepCruise = false
+      comp.wtoffline_wingman__focusPlayer = true
+      if (key in states) {
+        states[key].phase = 2
+        states[key].target = cachedPlayerActor
+      }
+    }
+    else if (comp.wtoffline_wingman__focusPlayer)
+      comp.wtoffline_wingman__focusPlayer = false
+  })
+
+  let huntersSig = ", ".join(hunterActors, true)
+  let aggroSig = $"{mode}:{maxChasers}:{limit}:{huntersSig}:{cachedPlayerActor}"
+  if (aggroSig != lastEnemyAggroSig) {
+    lastEnemyAggroSig = aggroSig
+    log($"WTOFFLINE wingman enemy aggro mode={mode} max={maxChasers} active={limit} hunters=[{huntersSig}] player={cachedPlayerActor}")
   }
 }
 
@@ -1967,6 +2177,7 @@ function postAirUpdate(active, nativeRows, byEid, states, now, boundaryTracks, p
     lastEcsSyncSig = syncSig
     log($"WTOFFLINE wingman ecs sync synced={syncedCount} commandWritten={commandWrittenCount} appliedPhase9={appliedPhase9Count} cmd={activeCommand} form={activeFormation} syncedActors=[{syncedSig}] phase9Actors=[{phase9Sig}] skipped=[{skippedSig}] seq={commandSeq} cover={coverMode} holdFire={holdFire} allowSpWeapon={allowSpWeapon} tasks=[{taskedSig}]")
   }
+  applyEnemyPlayerAggro(active, playerRow, eidMap, states, boundaryTracks, cfg)
 }
 
 function tickRadio() {

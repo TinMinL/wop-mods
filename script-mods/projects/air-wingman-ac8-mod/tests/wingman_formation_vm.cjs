@@ -114,6 +114,7 @@ let comp = {
 }
 let squadChat = []
 let extraPlanes = {}
+let enemyPlanes = {}
 let surfaces = {}
 let aircraftTypes = {}
 let math = require("math")
@@ -148,6 +149,10 @@ let ecs = {
         else if (eid in extraPlanes) callback(eid, extraPlanes[eid])
       }
     }
+    if (name == "wtoffline_wingman_enemy_aggro")
+      return function(callback) {
+        foreach (eid, plane in enemyPlanes) callback(eid, plane)
+      }
     if (name != "wtoffline_wingman_sync")
       return @(_callback) null
     foreach (term in terms.comps_rw)
@@ -620,6 +625,64 @@ assert(threatLogs.len() == 3)
 threatClock.spectator = false
 probe.updateMlwsTarget(0, 0.1, 0.2, 0.0, 0.0, true, false, false, 0, 0, 0.4)
 assert(threatLogs.len() == 4 && threatLogs[3].contains("signal=missile_warning") && threatLogs[3].contains("unit=fixture_plane"))
+
+// Enemy player aggression tests (off / standard / aggressive / hunter / maxChasers / airfield defense / chat)
+leader.nativePos = WorldPos(0.0, 1500.0, 0.0)
+function mkEnemy(eid, actor, x, role = "fighter", phase = 1, returning = false) {
+  let pos = WorldPos(x, 1500.0, 0.0)
+  enemyPlanes[eid] <- {
+    unit__missionName = actor, team = 2,
+    wtoffline_life__alive = true, wtoffline_life__delayed = false,
+    wtoffline_life__pos = pos,
+    wtoffline_air_ai__phase = phase, wtoffline_air_ai__target = phase == 2 ? "ally_9" : "battle_center",
+    wtoffline_air_ai__keepCruise = true, wtoffline_wingman__focusPlayer = false
+  }
+  byEid[eid.tostring()] <- { eid, actorName = actor, aircraftName = "enemy_jet", isDead = false, team = 2, nativePos = pos }
+  states[eid.tostring()] <- { airborne = true, returning = returning, phase = phase, target = enemyPlanes[eid].wtoffline_air_ai__target }
+  return { id = eid, actor = actor, unit = "enemy_jet", airAi = { role = role } }
+}
+let enemyTeamPlayers = [
+  mkEnemy(201, "enemy_1", 8000.0, "fighter", 1, false),
+  mkEnemy(202, "enemy_2", 14000.0, "interceptor", 2, false),
+  mkEnemy(203, "enemy_3", 26000.0, "fighter", 1, false),
+  mkEnemy(204, "enemy_4", 45000.0, "bvr", 1, false),
+  mkEnemy(205, "enemy_5", 5000.0, "bomber", 1, false),
+  mkEnemy(206, "enemy_6", 6000.0, "fighter", 1, true)
+]
+battle.botPlan.teams = [
+  battle.botPlan.teams[0],
+  { army = 2, players = enemyTeamPlayers }
+]
+battle.modeRules.map <- { airfields = { t1 = [{ tm = [[1,0,0],[0,1,0],[0,0,1],[-50000.0,0.0,0.0]] }] } }
+function tickAggro(t = 20.0) {
+  clock.msec += 2100
+  mod.preAirUpdate(battle, tableRows, byEid, states, t)
+  mod.postAirUpdate(battle, tableRows, byEid, states, t, {}, @(_r, _rows, _d) false)
+}
+settings.enemyPlayerAggro <- { mode = "off", maxChasers = 2 }
+tickAggro(20.0)
+assert(!enemyPlanes[201].wtoffline_wingman__focusPlayer && enemyPlanes[201].wtoffline_air_ai__phase == 1)
+
+settings.enemyPlayerAggro <- { mode = "standard", maxChasers = 2 }
+tickAggro(21.0)
+assert(enemyPlanes[201].wtoffline_wingman__focusPlayer && enemyPlanes[201].wtoffline_air_ai__target == "player_0")
+assert(!enemyPlanes[202].wtoffline_wingman__focusPlayer && !enemyPlanes[203].wtoffline_wingman__focusPlayer)
+assert(!enemyPlanes[205].wtoffline_wingman__focusPlayer && !enemyPlanes[206].wtoffline_wingman__focusPlayer)
+
+settings.enemyPlayerAggro <- { mode = "aggressive", maxChasers = 3 }
+tickAggro(22.0)
+assert(enemyPlanes[201].wtoffline_wingman__focusPlayer && enemyPlanes[202].wtoffline_wingman__focusPlayer && enemyPlanes[203].wtoffline_wingman__focusPlayer)
+assert(!enemyPlanes[204].wtoffline_wingman__focusPlayer && !enemyPlanes[205].wtoffline_wingman__focusPlayer && !enemyPlanes[206].wtoffline_wingman__focusPlayer)
+
+assert(mod.tryHandleChatCommand("/aggro hunter") && mod.tryHandleChatCommand("/aggromax 4"))
+tickAggro(23.0)
+assert(enemyPlanes[204].wtoffline_wingman__focusPlayer && !enemyPlanes[205].wtoffline_wingman__focusPlayer && !enemyPlanes[206].wtoffline_wingman__focusPlayer)
+
+leader.nativePos = WorldPos(-51000.0, 1500.0, 0.0)
+tickAggro(24.0)
+foreach (_id, ep in enemyPlanes)
+  assert(!ep.wtoffline_wingman__focusPlayer)
+
 print("WINGMAN_FORMATION_OK")
 `;
 

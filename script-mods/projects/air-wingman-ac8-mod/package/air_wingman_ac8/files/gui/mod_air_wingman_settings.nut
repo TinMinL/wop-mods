@@ -7,6 +7,8 @@ let path = root == null ? null : $"{root}/work/mod-runtime/script-mods/air_wingm
 let ROSTER_MODES = ["same_unit", "same_family", "off"]
 let FORMATIONS = ["finger_four", "wedge", "echelon_right", "trail", "spread"]
 let SPACINGS = ["tight", "standard", "wide"]
+let AGGRO_MODES = ["off", "standard", "aggressive", "hunter"]
+let MAX_CHASERS = [1, 2, 3, 4, 6, 0]
 let quiet = { logger = @(_msg) null }
 let loadFile = @(file) loadJson(file, quiet)
 
@@ -29,13 +31,17 @@ function fill(handler) {
   let matchMode = config?.squadRoster?.matchPlayerAircraft ?? "same_unit"
   let formation = config?.defaultFormation ?? "finger_four"
   let spacing = config?.formationSpacing ?? "standard"
+  let aggroMode = config?.enemyPlayerAggro?.mode ?? "off"
+  let maxChasers = config?.enemyPlayerAggro?.maxChasers ?? 3
   handler.scene.findObject("offline_wingman_enabled").setValue(enabled ? 1 : 0)
   handler.scene.findObject("offline_wingman_roster_match").setValue(ROSTER_MODES.indexof(matchMode) ?? 0)
   handler.scene.findObject("offline_wingman_default_formation").setValue(FORMATIONS.indexof(formation) ?? 0)
   handler.scene.findObject("offline_wingman_spacing").setValue(SPACINGS.indexof(spacing) ?? 1)
+  handler.scene.findObject("offline_wingman_enemy_aggro").setValue(AGGRO_MODES.indexof(aggroMode) ?? 0)
+  handler.scene.findObject("offline_wingman_enemy_max_chasers").setValue(MAX_CHASERS.indexof(maxChasers) ?? 2)
 }
 
-function writeSettings(enabled, matchMode, formation, spacing) {
+function writeSettings(enabled, matchMode, formation, spacing, aggroMode, maxChasers) {
   if (path == null)
     return false
   let config = readConfig()
@@ -48,6 +54,7 @@ function writeSettings(enabled, matchMode, formation, spacing) {
     squadRoster = (existing?.squadRoster ?? {}).__merge({ matchPlayerAircraft = matchMode })
     defaultFormation = formation
     formationSpacing = spacing
+    enemyPlayerAggro = (existing?.enemyPlayerAggro ?? {}).__merge({ mode = aggroMode, maxChasers = maxChasers })
   })
   if (!saveJson(path, next, quiet))
     return false
@@ -57,6 +64,8 @@ function writeSettings(enabled, matchMode, formation, spacing) {
     && (check?.squadRoster?.matchPlayerAircraft ?? "") == matchMode
     && (check?.defaultFormation ?? "") == formation
     && (check?.formationSpacing ?? "") == spacing
+    && (check?.enemyPlayerAggro?.mode ?? "") == aggroMode
+    && (check?.enemyPlayerAggro?.maxChasers ?? -1) == maxChasers
 }
 
 function save(handler) {
@@ -64,14 +73,18 @@ function save(handler) {
   let matchIdx = handler.scene.findObject("offline_wingman_roster_match").getValue()
   let formIdx = handler.scene.findObject("offline_wingman_default_formation").getValue()
   let spIdx = handler.scene.findObject("offline_wingman_spacing").getValue()
+  let aggroIdx = handler.scene.findObject("offline_wingman_enemy_aggro").getValue()
+  let maxIdx = handler.scene.findObject("offline_wingman_enemy_max_chasers").getValue()
   let matchMode = ROSTER_MODES?[matchIdx] ?? "same_unit"
   let formation = FORMATIONS?[formIdx] ?? "finger_four"
   let spacing = SPACINGS?[spIdx] ?? "standard"
-  let ok = writeSettings(enabled, matchMode, formation, spacing)
+  let aggroMode = AGGRO_MODES?[aggroIdx] ?? "off"
+  let maxChasers = MAX_CHASERS?[maxIdx] ?? 3
+  let ok = writeSettings(enabled, matchMode, formation, spacing, aggroMode, maxChasers)
   let statusObj = handler.scene.findObject("offline_wingman_status")
   if (statusObj?.isValid() ?? false)
     statusObj.setValue(ok ? "已保存，下场空战生效" : "保存失败，请检查模组配置文件及写入权限")
-  log($"WTOFFLINE wingman settings saved={ok} enabled={enabled} matchPlayerAircraft={matchMode} defaultFormation={formation} formationSpacing={spacing} file={path}")
+  log($"WTOFFLINE wingman settings saved={ok} enabled={enabled} matchPlayerAircraft={matchMode} defaultFormation={formation} formationSpacing={spacing} enemyAggro={aggroMode} maxChasers={maxChasers} file={path}")
 }
 
 return { readConfig, fill, save }

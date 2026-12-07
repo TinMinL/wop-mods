@@ -17,6 +17,8 @@ PKG_DIR = PROJECT_DIR / "package/air_wingman_ac8"
 POLICY_DAS = PKG_DIR / "files/game/mod_air_wingman_policy_common.das"
 REAL_GAME_ROOT = Path(r"D:\WarThunderOffline\WarThunderOffline")
 REAL_095P_ROOT = Path(r"D:\WarThunderOffline\WarThunderOffline_095+")
+REAL_096_ROOT = Path(r"D:\WarThunderOffline\WarThunderOffline_096")
+REAL_096B_ROOT = Path(r"E:\WOP0.9.6")
 
 sys.path.insert(0, str(LOADER_DIR))
 import scriptmod  # noqa: E402
@@ -218,7 +220,7 @@ class AirWingmanPolicyTests(unittest.TestCase):
         policy = POLICY_DAS.read_text(encoding="utf-8")
         orders = (PKG_DIR / "files/gui/mod_air_wingman_orders.nut").read_text(encoding="utf-8")
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.6.3-mvp")
+        self.assertEqual(manifest["version"], "0.6.4-mvp")
         self.assertIn("isMyself, isSquadMember = true", orders)
         for forbidden in ("require ecs", "require Unit", "require Mission", "require Plane", "[es("):
             self.assertNotIn(forbidden, policy)
@@ -1991,7 +1993,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         self.assertTrue(val["valid"])
         self.assertEqual(val["id"], "air_wingman_ac8")
         self.assertEqual(val["addFiles"], 7)
-        self.assertEqual(val["textPatches"], 33)
+        self.assertEqual(val["textPatches"], 34)
         self.assertEqual(val["blkAppendBlocks"], 1)
 
         manifest = json.loads((PKG_DIR / "script_mod.json").read_text(encoding="utf-8-sig"))
@@ -2121,6 +2123,9 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
                 self.assertIn("let cruise = (phase == 1 && !wtoffline_wingman__isPlayerWingman) || phase == 4 || (phase != 2 && wtoffline_air_ai__keepCruise)", game_text)
                 self.assertIn("if (searching && cruise) || (phase == 2 && wtoffline_air_ai__keepCruise)", game_text)
                 self.assertIn("if !airportAvoid && !defending && !avoiding && !altitudeRecovery && (searching", game_text)
+                self.assertIn("// wtoffline_wingman_player_attracted", game_text)
+                self.assertIn('add(attack, "playerAttracted", wtoffline_wingman__focusPlayer)', game_text)
+                self.assertIn("wtoffline_wingman__focusPlayer : bool = false", game_text)
             for name in guards:
                 expected = (
                     f"// wtoffline_ai_phase9_{name}\\s+"
@@ -2164,6 +2169,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
             "wtoffline_wingman__ctrlAccumSec:r=0.0",
             "wtoffline_wingman__diagAccumSec:r=0.0",
             "wtoffline_wingman__abLatch:b=no",
+            "wtoffline_wingman__focusPlayer:b=no",
         ):
             self.assertIn(comp, units_txt)
 
@@ -2190,7 +2196,7 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
         enabled_hashes = tuple(scriptmod.sha256_file(path) for path in archives)
         distributable = self.tmp / "air_wingman_ac8.zip"
         scriptmod.pack_mod(PKG_DIR, distributable)
-        self.assertEqual(scriptmod.install_mod(self.game_root, distributable)["version"], "0.6.3-mvp")
+        self.assertEqual(scriptmod.install_mod(self.game_root, distributable)["version"], "0.6.4-mvp")
         repeated = scriptmod.enable_mod(
             self.game_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
         )
@@ -2449,6 +2455,32 @@ class Real261ArchiveOverlayTests(unittest.TestCase):
             self.assertIn(f"{save} = @() settings.save(this)", dialog)
             self.assertIn("Button_close", frame)
             self.assertNotIn(f"this.{button}()", options_nut)
+
+    def test_8_real_096_and_096b_compat_and_isolated_overlay(self):
+        for label, root in (("0.9.6", REAL_096_ROOT), ("0.9.6b", REAL_096B_ROOT)):
+            if not root.is_dir():
+                continue
+            with self.subTest(version=label):
+                compat = scriptmod.check_compat(root, PKG_DIR)
+                self.assertTrue(compat["compatible"], compat)
+                self.assertTrue(compat["versionCompatible"], compat)
+                g_root = self.tmp / f"isolated_{label}"
+                archives = make_archive_copy(root, g_root)
+                orig_game, orig_gui, orig_aces = map(scriptmod.sha256_file, archives)
+                scriptmod.install_mod(g_root, PKG_DIR)
+                applied = scriptmod.enable_mod(
+                    g_root, "air_wingman_ac8", no_process_check=True, skip_v16_rebuild=True
+                )
+                self.assertEqual(applied["enabled"], ["air_wingman_ac8"])
+                self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
+                scriptmod.restore_all(g_root, no_process_check=True, skip_v16_rebuild=True)
+                self.assertEqual(scriptmod.sha256_file(g_root / "client/game.vromfs.bin"), orig_game)
+                self.assertEqual(scriptmod.sha256_file(g_root / "client/gui.vromfs.bin"), orig_gui)
+                self.assertEqual(
+                    scriptmod.sha256_file(g_root / "data/client-base/2.61.0.11/aces.vromfs.bin"),
+                    orig_aces,
+                )
+                self.assertTrue(scriptmod.verify_installation(g_root)["verified"])
 
 
 if __name__ == "__main__":

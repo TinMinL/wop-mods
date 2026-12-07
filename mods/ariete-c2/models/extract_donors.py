@@ -176,6 +176,10 @@ def main():
     amv_pack = GameResourcePack(str(TANKS_DIR / "it_ariete_amv_pt1.grp"))
     c1_pack = GameResourcePack(str(TANKS_DIR / "it_c1_ariete.grp"))
     cen2_pack = GameResourcePack(str(TANKS_DIR / "it_centauro_2.grp"))
+    ch2bn_pack = GameResourcePack(str(TANKS_DIR / "uk_challenger_2_bn.grp"))
+    leo2k_pack = GameResourcePack(str(TANKS_DIR / "germ_leopard_2k.grp"))
+    frec_pack = GameResourcePack(str(TANKS_DIR / "it_freccia.grp"))
+    t10_pack = GameResourcePack(str(TANKS_DIR / "jp_type_10.grp"))
 
     war_ext_names = {f"ex_armor_turret_{i:02d}" for i in range(4, 9)} | {"ex_armor_body_l_07", "ex_armor_body_r_07"}
     war_col_names = {f"{n}_dm" for n in war_ext_names}
@@ -235,6 +239,46 @@ def main():
             OUT_DIR / "centauro_2_kit.json", AssetCacher,
             keep_names=cen2_kit_names,
             desc_textures=desc.getModelTextures("centauro_2"),
+        ),
+        _export_resource(
+            ch2bn_pack, "challenger_2_bn", "challenger_2_bn_skeleton",
+            OUT_DIR / "challenger_2_bn_aps.json", AssetCacher,
+            keep_names={
+                "aps_launcher_01", "aps_launcher_02",
+                "countermeasure_01_01", "countermeasure_01_02",
+                "countermeasure_02_01", "countermeasure_02_02",
+            },
+            desc_textures=desc.getModelTextures("challenger_2_bn"),
+        ),
+        _export_resource(
+            ch2bn_pack, "challenger_2_bn_xray", "challenger_2_bn_xray_skeleton",
+            OUT_DIR / "challenger_2_bn_aps_xray.json", AssetCacher,
+            keep_names={"aps_launcher_01_xray", "aps_launcher_02_xray", "aps_sensor_01_xray", "aps_sensor_02_xray"},
+            has_uv=False,
+        ),
+        _export_resource(
+            leo2k_pack, "leopard_2k", "leopard_2k_skeleton",
+            OUT_DIR / "leopard_2k_rws20.json", AssetCacher,
+            keep_names={"bone_turret_02", "bone_gun_02", "gun_barrel_01"},
+            desc_textures=desc.getModelTextures("leopard_2k"),
+        ),
+        _export_resource(
+            leo2k_pack, "leopard_2k_xray", "leopard_2k_xray_skeleton",
+            OUT_DIR / "leopard_2k_rws20_xray.json", AssetCacher,
+            keep_names={"gun_barrel_02_xray"},
+            has_uv=False,
+        ),
+        _export_resource(
+            frec_pack, "freccia", "freccia_skeleton",
+            OUT_DIR / "freccia_oerlikon.json", AssetCacher,
+            keep_names={"gun_barrel"},
+            desc_textures=desc.getModelTextures("freccia"),
+        ),
+        _export_resource(
+            t10_pack, "type_10_xray", "type_10_xray_skeleton",
+            OUT_DIR / "type_10_autoloader_xray.json", AssetCacher,
+            keep_names={"autoloader_xray"},
+            has_uv=False,
         ),
     ]
     print(json.dumps(reports, ensure_ascii=False, indent=2))

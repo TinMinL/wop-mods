@@ -14,7 +14,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 WORKSPACE = Path(r"D:\WarThunderOffline")
 EXT_DIR = WORKSPACE / "work/ariete-c2/extracted"
@@ -23,6 +23,22 @@ BLEND_OUT = WORKSPACE / "work/ariete-c2/models/ariete_c2.blend"
 PAYLOAD_OUT = WORKSPACE / "work/ariete-c2/models/c2_assembled.json"
 
 CHANGE = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+L55_EXTRA_M = 1.32
+
+
+def _stretch_barrel_l55(verts_bl: list[Vector], extra_m: float = L55_EXTRA_M) -> list[Vector]:
+    x0, x1 = 4.65, 5.70
+    span = x1 - x0
+    out: list[Vector] = []
+    for v in verts_bl:
+        if v.x >= x1:
+            out.append(Vector((v.x + extra_m, v.y, v.z)))
+        elif v.x > x0:
+            t = (v.x - x0) / span
+            out.append(Vector((v.x + t * extra_m, v.y, v.z)))
+        else:
+            out.append(v)
+    return out
 
 
 def _dagor_to_blender_pos(v) -> Vector:
@@ -60,7 +76,7 @@ def _link_only(obj, col) -> None:
     col.objects.link(obj)
 
 
-def _make_preview_material(name: str, tex_c: Path, rgba_fallback=(0.30, 0.35, 0.24, 1.0)):
+def _make_preview_material(name: str, tex_c: Path, rgba_fallback=(0.30, 0.35, 0.24, 1.0), metallic: float = 0.08, roughness: float = 0.62):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -75,8 +91,22 @@ def _make_preview_material(name: str, tex_c: Path, rgba_fallback=(0.30, 0.35, 0.
         nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     else:
         bsdf.inputs["Base Color"].default_value = rgba_fallback
-    bsdf.inputs["Roughness"].default_value = 0.62
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
     return mat
+
+
+def _apply_sharp_edges(mesh: bpy.types.Mesh, angle_deg: float = 36.0) -> None:
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    thresh = math.radians(angle_deg)
+    for e in bm.edges:
+        e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0.0) < thresh
+    for f in bm.faces:
+        f.smooth = True
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
 
 
 def _create_mesh_obj(
@@ -92,12 +122,19 @@ def _create_mesh_obj(
     shift_x_bl: float = 0.0,
     push_y_sign: float = 0.0,
     center_origin: bool = False,
+    already_bl: bool = False,
 ):
     mesh = bpy.data.meshes.new(name + "_mesh")
-    verts_bl = [
-        (float(v[0]) + delta_bl.x + shift_x_bl, float(v[2]) + delta_bl.y + push_y_sign, float(v[1]) + delta_bl.z)
-        for v in vertices_dagor
-    ]
+    if already_bl:
+        verts_bl = [
+            (float(v.x) + delta_bl.x + shift_x_bl, float(v.y) + delta_bl.y + push_y_sign, float(v.z) + delta_bl.z)
+            for v in vertices_dagor
+        ]
+    else:
+        verts_bl = [
+            (float(v[0]) + delta_bl.x + shift_x_bl, float(v[2]) + delta_bl.y + push_y_sign, float(v[1]) + delta_bl.z)
+            for v in vertices_dagor
+        ]
     # Dagor extracted winding (vol6 < 0) becomes outward (+vol) in Blender under CHANGE (det=-1)
     faces_bl = [list(f) for f in faces]
 
@@ -111,6 +148,8 @@ def _create_mesh_obj(
 
     mesh.from_pydata(verts_bl, [], faces_bl)
     mesh.update()
+    if mat_list_is_ext := (not name.endswith("_dm") and "_xray" not in name):
+        _apply_sharp_edges(mesh)
     if uv_list:
         uv_layer = mesh.uv_layers.new(name="UVMap")
         for loop in mesh.loops:
@@ -121,6 +160,9 @@ def _create_mesh_obj(
         for loop in mesh.loops:
             co = mesh.vertices[loop.vertex_index].co
             uv_layer.data[loop.index].uv = (co.x * 0.2 + 0.5, co.z * 0.2 + 0.5)
+
+    for poly in mesh.polygons:
+        poly.use_smooth = mat_list_is_ext
 
     obj = bpy.data.objects.new(name, mesh)
     _link_only(obj, col)
@@ -247,6 +289,161 @@ def _build_hitrole_collar(parent_obj, col, mat_armor, center_bl: Vector):
     return obj
 
 
+def _add_world_box(bm, center: Vector, size_xyz, yaw_rad: float = 0.0, pitch_rad: float = 0.0, mat_idx: int = 0):
+    ret = bmesh.ops.create_cube(bm, size=1.0)
+    rot = Euler((0.0, pitch_rad, yaw_rad), "XYZ").to_matrix()
+    sx, sy, sz = size_xyz
+    vset = set(ret["verts"])
+    for f in bm.faces:
+        if all(v in vset for v in f.verts):
+            f.material_index = mat_idx
+    for v in ret["verts"]:
+        v.co = center + (rot @ Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)))
+
+
+def _add_world_cyl_x(bm, p0: Vector, p1: Vector, r1: float, r2: float, segments: int = 16, mat_idx: int = 0, pitch_rad: float = 0.0):
+    length = (p1 - p0).length
+    mid = 0.5 * (p0 + p1)
+    ret = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segments, radius1=r1, radius2=r2, depth=length)
+    rot = Euler((0.0, pitch_rad, 0.0), "XYZ").to_matrix() @ Matrix.Rotation(math.radians(90.0), 3, "Y")
+    vset = set(ret["verts"])
+    for f in bm.faces:
+        if all(v in vset for v in f.verts):
+            f.material_index = mat_idx
+    for v in ret["verts"]:
+        v.co = mid + (rot @ v.co)
+
+
+def _build_aps_modules(turret_bone, col_aps, col_skel, amv_turret_world, ch2_aps, mat_armor, mat_dark):
+    for nm, sy in (("aps_sensor_02", +1.0), ("aps_sensor_01", -1.0)):
+        bm = bmesh.new()
+        for c_pos, yaw, bracket_dx in (
+            (Vector((-0.02, sy * 1.34, 2.52)), sy * math.radians(35.0), -0.02),
+            (Vector((-1.62, sy * 1.18, 2.49)), -sy * math.radians(35.0), +0.02),
+        ):
+            _add_world_box(bm, c_pos, (0.36, 0.095, 0.20), yaw_rad=yaw, mat_idx=0)
+            _add_world_box(bm, c_pos + Vector((bracket_dx, -sy * 0.06, -0.06)), (0.28, 0.08, 0.08), yaw_rad=yaw, mat_idx=0)
+            for dx in (-0.09, 0.0, +0.09):
+                rot = Euler((0.0, 0.0, yaw), "XYZ").to_matrix()
+                off = rot @ Vector((dx, -sy * 0.052, 0.0))
+                _add_world_box(bm, c_pos + off, (0.025, 0.025, 0.16), yaw_rad=yaw, mat_idx=1)
+            rot = Euler((0.0, 0.0, yaw), "XYZ").to_matrix()
+            face_off = rot @ Vector((0.0, sy * 0.049, 0.0))
+            _add_world_box(bm, c_pos + face_off, (0.31, 0.016, 0.155), yaw_rad=yaw, mat_idx=1)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = bpy.data.meshes.new(nm + "_mesh")
+        bm.to_mesh(mesh); bm.free()
+        _apply_sharp_edges(mesh)
+        mesh.uv_layers.new(name="UVMap")
+        obj = bpy.data.objects.new(nm, mesh)
+        _link_only(obj, col_aps)
+        obj.data.materials.append(mat_armor)
+        obj.data.materials.append(mat_dark)
+        obj.parent = turret_bone
+        bpy.context.view_layer.update()
+        obj.matrix_parent_inverse = turret_bone.matrix_world.inverted()
+
+    ch2_nodes = {n["name"]: n for n in ch2_aps["nodes"]}
+    aps_l_src = _dagor_to_blender_pos([ch2_nodes["bone_countermeasure_01_h"]["world"][i][3] for i in range(3)])
+    aps_r_src = _dagor_to_blender_pos([ch2_nodes["bone_countermeasure_02_h"]["world"][i][3] for i in range(3)])
+    aps_l_dst = Vector((-0.95, +0.92, 2.51))
+    aps_r_dst = Vector((-0.95, -0.92, 2.549))
+    delta_aps_l = aps_l_dst - aps_l_src
+    delta_aps_r = aps_r_dst - aps_r_src
+
+    cm_bones = {}
+    for bname, bpos in (("bone_countermeasure_01_h", aps_l_dst), ("bone_countermeasure_02_h", aps_r_dst)):
+        emp = bpy.data.objects.new(bname, None)
+        _link_only(emp, col_skel)
+        emp.empty_display_type = "PLAIN_AXES"
+        emp.empty_display_size = 0.08
+        emp.matrix_world = _make_dagor_mat_with_pos(amv_turret_world, bpos)
+        emp.parent = turret_bone
+        bpy.context.view_layer.update()
+        emp.matrix_parent_inverse = turret_bone.matrix_world.inverted()
+        cm_bones[bname] = emp
+
+    for eid, p_obj, d_aps in (
+        (23, cm_bones["bone_countermeasure_01_h"], delta_aps_l),
+        (24, cm_bones["bone_countermeasure_01_h"], delta_aps_l),
+        (21, cm_bones["bone_countermeasure_02_h"], delta_aps_r),
+        (22, cm_bones["bone_countermeasure_02_h"], delta_aps_r),
+    ):
+        ename = f"emtr_mortar_flame_{eid:02d}"
+        src_p = _dagor_to_blender_pos([ch2_nodes[ename]["world"][i][3] for i in range(3)]) + d_aps
+        eobj = bpy.data.objects.new(ename, None)
+        _link_only(eobj, col_skel)
+        eobj.empty_display_type = "ARROWS"
+        eobj.empty_display_size = 0.06
+        eobj.matrix_world = _make_dagor_mat_with_pos(amv_turret_world, src_p)
+        eobj.parent = p_obj
+        bpy.context.view_layer.update()
+        eobj.matrix_parent_inverse = p_obj.matrix_world.inverted()
+
+    for m in ch2_aps["meshes"]:
+        nm = m["name"]
+        is_left = ("_01" in nm)
+        p_obj = cm_bones["bone_countermeasure_01_h"] if is_left else cm_bones["bone_countermeasure_02_h"]
+        d_aps = delta_aps_l if is_left else delta_aps_r
+        _create_mesh_obj(
+            nm, m["vertices"], m["faces"], m.get("uv"),
+            col_aps, mat_armor if "launcher" in nm else mat_dark,
+            parent_obj=p_obj, delta_bl=d_aps,
+        )
+
+
+def _build_loitering_pod(turret_bone, col_pod, col_skel, amv_turret_world, mat_armor, mat_dark):
+    pod_pos = Vector((-1.86, 0.0, 2.49))
+    bone_obj = bpy.data.objects.new("bone_loiter_pod", None)
+    _link_only(bone_obj, col_skel)
+    bone_obj.empty_display_type = "PLAIN_AXES"
+    bone_obj.empty_display_size = 0.08
+    bone_obj.matrix_world = _make_dagor_mat_with_pos(amv_turret_world, pod_pos)
+    bone_obj.parent = turret_bone
+    bpy.context.view_layer.update()
+    bone_obj.matrix_parent_inverse = turret_bone.matrix_world.inverted()
+
+    pitch_deg = 28.0
+    pitch = math.radians(-pitch_deg)
+    fwd = Vector((math.cos(math.radians(pitch_deg)), 0.0, math.sin(math.radians(pitch_deg))))
+    up = Vector((-math.sin(math.radians(pitch_deg)), 0.0, math.cos(math.radians(pitch_deg))))
+
+    bm = bmesh.new()
+    _add_world_box(bm, pod_pos + Vector((0.0, 0.0, 0.03)), (0.58, 0.64, 0.06), mat_idx=0)
+    for dy in (-0.29, +0.29):
+        _add_world_box(bm, pod_pos + Vector((0.0, dy, 0.11)), (0.28, 0.05, 0.14), mat_idx=0)
+    pod_center = pod_pos + up * 0.22 + fwd * 0.05
+    _add_world_box(bm, pod_center, (0.86, 0.56, 0.34), pitch_rad=pitch, mat_idx=0)
+    _add_world_box(bm, pod_center - fwd * 0.44, (0.04, 0.52, 0.30), pitch_rad=pitch, mat_idx=1)
+
+    for idx, (dy, dz) in enumerate(((-0.13, +0.08), (+0.13, +0.08), (-0.13, -0.08), (+0.13, -0.08)), 1):
+        c_pos = pod_center + Vector((0.0, dy, 0.0)) + up * dz
+        p_front = c_pos + fwd * 0.435
+        _add_world_box(bm, p_front, (0.03, 0.20, 0.12), pitch_rad=pitch, mat_idx=1)
+        _add_world_cyl_x(bm, p_front - fwd * 0.01, p_front + fwd * 0.02, 0.052, 0.048, segments=14, mat_idx=1, pitch_rad=pitch)
+        robj = bpy.data.objects.new(f"bone_rocket_{idx:02d}", None)
+        _link_only(robj, col_skel)
+        robj.empty_display_type = "ARROWS"
+        robj.empty_display_size = 0.06
+        robj.matrix_world = _make_dagor_mat_with_pos(amv_turret_world, p_front + fwd * 0.05)
+        robj.parent = bone_obj
+        bpy.context.view_layer.update()
+        robj.matrix_parent_inverse = bone_obj.matrix_world.inverted()
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("loiter_pod_01_mesh")
+    bm.to_mesh(mesh); bm.free()
+    _apply_sharp_edges(mesh)
+    mesh.uv_layers.new(name="UVMap")
+    pobj = bpy.data.objects.new("loiter_pod_01", mesh)
+    _link_only(pobj, col_pod)
+    pobj.data.materials.append(mat_armor)
+    pobj.data.materials.append(mat_dark)
+    pobj.parent = bone_obj
+    bpy.context.view_layer.update()
+    pobj.matrix_parent_inverse = bone_obj.matrix_world.inverted()
+
+
 def _clear_scene() -> None:
     for obj in list(bpy.data.objects):
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -268,13 +465,14 @@ def main(render_previews: bool = False):
     col_war = _ensure_collection("C2_WAR_Armor")
     col_pso = _ensure_collection("C2_PSO_Armor")
     col_opt = _ensure_collection("C2_Optics_AttilaD_LotharSD")
-    col_hmg = _ensure_collection("C2_HMG_127_Hitrole")
+    col_hmg = _ensure_collection("C2_RWS_20mm_Hitrole")
+    col_aps = _ensure_collection("C2_APS_IronFist")
     col_dm = _ensure_collection("C2_DM_Collision")
     col_xray = _ensure_collection("C2_Xray")
 
-    mat_armor = _make_preview_material("c2_armor_mat", TEX_DIR / "mod_ariete_c2_c.tga", (0.28, 0.33, 0.22, 1.0))
-    mat_dark = _make_preview_material("c2_dark_mat", TEX_DIR / "mod_ariete_c2_dark_c.tga", (0.14, 0.15, 0.16, 1.0))
-    mat_optic = _make_preview_material("c2_optic_mat", TEX_DIR / "mod_ariete_c2_optic_c.tga", (0.08, 0.24, 0.20, 1.0))
+    mat_armor = _make_preview_material("c2_armor_mat", Path("__none__"), (0.28, 0.33, 0.22, 1.0), metallic=0.06, roughness=0.68)
+    mat_dark = _make_preview_material("c2_dark_mat", Path("__none__"), (0.14, 0.15, 0.16, 1.0), metallic=0.65, roughness=0.42)
+    mat_optic = _make_preview_material("c2_optic_mat", TEX_DIR / "mod_ariete_c2_optic_c.tga", (0.08, 0.24, 0.20, 1.0), metallic=0.75, roughness=0.12)
     mat_dm = _make_preview_material("c2_dm_mat", Path("__none__"), (0.75, 0.25, 0.20, 1.0))
     mat_xray = _make_preview_material("c2_xray_mat", Path("__none__"), (0.25, 0.55, 0.85, 1.0))
 
@@ -286,6 +484,12 @@ def main(render_previews: bool = False):
     pso_ext = json.loads((EXT_DIR / "c1_ariete_pso.json").read_text(encoding="utf-8"))
     pso_col = json.loads((EXT_DIR / "c1_ariete_pso_col.json").read_text(encoding="utf-8"))
     cen_kit = json.loads((EXT_DIR / "centauro_2_kit.json").read_text(encoding="utf-8"))
+    ch2_aps = json.loads((EXT_DIR / "challenger_2_bn_aps.json").read_text(encoding="utf-8"))
+    ch2_aps_xray = json.loads((EXT_DIR / "challenger_2_bn_aps_xray.json").read_text(encoding="utf-8"))
+    leo2k_rws = json.loads((EXT_DIR / "leopard_2k_rws20.json").read_text(encoding="utf-8"))
+    leo2k_rws_xray = json.loads((EXT_DIR / "leopard_2k_rws20_xray.json").read_text(encoding="utf-8"))
+    frec_oer = json.loads((EXT_DIR / "freccia_oerlikon.json").read_text(encoding="utf-8"))
+    t10_auto_xray = json.loads((EXT_DIR / "type_10_autoloader_xray.json").read_text(encoding="utf-8"))
 
     # 1. Pre-index AMV PT1 exterior meshes so node+mesh pairs share ONE object (no .001 duplicates)
     skip_amv_meshes = {
@@ -318,11 +522,15 @@ def main(render_previews: bool = False):
             mat = mat_dark if is_dark else mat_armor
             wmat = _dagor_to_blender_mat(n["world"])
             inv_m = wmat.inverted()
-            verts_local = [inv_m @ _dagor_to_blender_pos(v) for v in m_src["vertices"]]
+            bl_pts = [_dagor_to_blender_pos(v) for v in m_src["vertices"]]
+            if nm == "gun_barrel":
+                bl_pts = _stretch_barrel_l55(bl_pts)
+            verts_local = [inv_m @ p for p in bl_pts]
             faces_bl = [list(f) for f in m_src["faces"]]
             mesh = bpy.data.meshes.new(nm + "_mesh")
             mesh.from_pydata([(v.x, v.y, v.z) for v in verts_local], [], faces_bl)
             mesh.update()
+            _apply_sharp_edges(mesh)
             uv_layer = mesh.uv_layers.new(name="UVMap")
             if m_src.get("uv"):
                 for lp in mesh.loops:
@@ -332,6 +540,8 @@ def main(render_previews: bool = False):
                 for lp in mesh.loops:
                     co = mesh.vertices[lp.vertex_index].co
                     uv_layer.data[lp.index].uv = (co.x * 0.2 + 0.5, co.z * 0.2 + 0.5)
+            for poly in mesh.polygons:
+                poly.use_smooth = True
             obj = bpy.data.objects.new(nm, mesh)
             _link_only(obj, col_base)
             obj.data.materials.append(mat)
@@ -367,28 +577,36 @@ def main(render_previews: bool = False):
     mg_aa_h = nodes["bone_mg_aa_h_01"]
     mg_aa_v = nodes["bone_mg_aa_v_01"]
 
-    # Add emtr_mg_flame_01 emitter node aligned from Centauro 2 Hitrole
+    # Shift emtr_gun_flame +1.32m forward for 120mm L/55A1 barrel
     amv_n_map = {n["name"]: n for n in amv_ext["nodes"]}
+    if "emtr_gun_flame" in nodes:
+        flm = nodes["emtr_gun_flame"]
+        amv_flame_pos = _dagor_to_blender_pos([amv_n_map["emtr_gun_flame"]["world"][i][3] for i in range(3)])
+        flm.matrix_world = _make_dagor_mat_with_pos(amv_n_map["emtr_gun_flame"]["world"], amv_flame_pos + Vector((L55_EXTRA_M, 0.0, 0.0)))
+        bpy.context.view_layer.update()
+        if flm.parent:
+            flm.matrix_parent_inverse = flm.parent.matrix_world.inverted()
+
+    # Attila-D commander sight + Leopard 2K RWS + Freccia 25mm Oerlikon KBA alignment
     cen_n_map = {n["name"]: n for n in cen_kit["nodes"]}
+    leo_n_map = {n["name"]: n for n in leo2k_rws["nodes"]}
     cen_cmd_pos = _dagor_to_blender_pos([cen_n_map["bone_commander_sight_h"]["world"][i][3] for i in range(3)])
     amv_cmd_pos = _dagor_to_blender_pos([amv_n_map["bone_commander_sight_h"]["world"][i][3] for i in range(3)])
     delta_cmd = amv_cmd_pos - cen_cmd_pos
 
-    cen_mg_h_pos = _dagor_to_blender_pos([cen_n_map["bone_mg_aa_h"]["world"][i][3] for i in range(3)])
-    # Seat Hitrole cleanly on the flat central turret roof spine (x=-0.20, y=-0.10, z=2.55)
-    # clearing both commander hatch (y<-0.34) and loader hatch (y>0.38) with zero floating!
-    target_mg_h_pos = Vector((-0.20, -0.10, 2.55))
-    delta_mg = target_mg_h_pos - cen_mg_h_pos
-
-    # Move bone_mg_aa_h_01 and bone_mg_aa_v_01 keeping stock orientation (det=+1 in Blender)
-    cen_mg_v_pos = _dagor_to_blender_pos([cen_n_map["bone_mg_aa_v"]["world"][i][3] for i in range(3)])
-    cen_flame_pos = _dagor_to_blender_pos([cen_n_map["emtr_mg_flame_01"]["world"][i][3] for i in range(3)])
+    leo_rws_h_pos = _dagor_to_blender_pos([leo_n_map["bone_turret_02"]["world"][i][3] for i in range(3)])
+    leo_rws_v_pos = _dagor_to_blender_pos([leo_n_map["bone_gun_02"]["world"][i][3] for i in range(3)])
+    target_mg_h_pos = Vector((-0.20, -0.10, 2.52))
+    delta_rws = target_mg_h_pos - leo_rws_h_pos
+    mg_v_world = leo_rws_v_pos + delta_rws
+    delta_oerlikon = Vector((0.46 - 1.086, mg_v_world.y - 0.0005, (mg_v_world.z - 0.0075) - 2.3935))
+    flame_oerlikon_pos = Vector((2.757 + delta_oerlikon.x + 0.015, mg_v_world.y - 0.0005, mg_v_world.z - 0.0075))
 
     mg_aa_h.matrix_world = _make_dagor_mat_with_pos(amv_n_map["bone_mg_aa_h_01"]["world"], target_mg_h_pos)
     bpy.context.view_layer.update()
     mg_aa_h.matrix_parent_inverse = turret_bone.matrix_world.inverted()
 
-    mg_aa_v.matrix_world = _make_dagor_mat_with_pos(amv_n_map["bone_mg_aa_v_01"]["world"], cen_mg_v_pos + delta_mg)
+    mg_aa_v.matrix_world = _make_dagor_mat_with_pos(amv_n_map["bone_mg_aa_v_01"]["world"], mg_v_world)
     bpy.context.view_layer.update()
     mg_aa_v.matrix_parent_inverse = mg_aa_h.matrix_world.inverted()
 
@@ -396,7 +614,7 @@ def main(render_previews: bool = False):
     _link_only(emtr_flame, col_skel)
     emtr_flame.empty_display_type = "ARROWS"
     emtr_flame.empty_display_size = 0.08
-    emtr_flame.matrix_world = _make_dagor_mat_with_pos(cen_n_map["emtr_mg_flame_01"]["world"], cen_flame_pos + delta_mg)
+    emtr_flame.matrix_world = _make_dagor_mat_with_pos(amv_n_map["emtr_gun_flame"]["world"], flame_oerlikon_pos)
     emtr_flame.parent = mg_aa_v
     bpy.context.view_layer.update()
     emtr_flame.matrix_parent_inverse = mg_aa_v.matrix_world.inverted()
@@ -449,42 +667,46 @@ def main(render_previews: bool = False):
                 col_pso, mat_armor, parent_obj=root_obj,
             )
 
-    # 5. Import Centauro 2 Attila-D commander panoramic sight & 12.7mm Hitrole RWS
+    # 5. Import Centauro 2 Attila-D commander panoramic sight & Leopard 2K RWS + Freccia 25mm Oerlikon barrel
     for m in cen_kit["meshes"]:
-        nm = m["name"]
-        if nm == "bone_commander_sight_h":
+        if m["name"] == "bone_commander_sight_h":
             _create_mesh_obj(
                 "optic_commander_attila_d", m["vertices"], m["faces"], m["uv"],
                 col_opt, mat_armor, parent_obj=cmd_sight_h, delta_bl=delta_cmd,
             )
-        elif nm == "bone_mg_aa_h":
+    for m in leo2k_rws["meshes"]:
+        nm = m["name"]
+        if nm == "bone_turret_02":
             _create_mesh_obj(
                 "mg_aa_mount_h_01", m["vertices"], m["faces"], m["uv"],
-                col_hmg, mat_armor, parent_obj=mg_aa_h, delta_bl=delta_mg,
+                col_hmg, mat_armor, parent_obj=mg_aa_h, delta_bl=delta_rws,
             )
-        elif nm == "bone_mg_aa_v":
+        elif nm == "bone_gun_02":
             _create_mesh_obj(
                 "mg_aa_01", m["vertices"], m["faces"], m["uv"],
-                col_hmg, mat_dark, parent_obj=mg_aa_v, delta_bl=delta_mg,
+                col_hmg, mat_dark, parent_obj=mg_aa_v, delta_bl=delta_rws,
             )
-        elif nm in ("ammo", "mg_aa_mount_v_cable"):
+    for m in frec_oer["meshes"]:
+        if m["name"] == "gun_barrel":
             _create_mesh_obj(
-                f"mg_aa_{nm}", m["vertices"], m["faces"], m["uv"],
-                col_hmg, mat_dark, parent_obj=mg_aa_h, delta_bl=delta_mg,
+                "mg_aa_oerlikon_25mm", m["vertices"], m["faces"], m["uv"],
+                col_hmg, mat_dark, parent_obj=mg_aa_v, delta_bl=delta_oerlikon,
             )
 
-    # 6. Build Lothar-SD gunner sight hood & Hitrole turret-roof collar
+    # 6. Build Lothar-SD sight hood, RWS collar, Ch2BN Iron Fist APS + AESA radars, and Hero-120 pod
     cam_gunner_pos = _dagor_to_blender_pos([amv_n_map["bone_camera_gunner"]["world"][i][3] for i in range(3)])
     _build_lothar_sd_hood(turret_bone, col_opt, mat_armor, mat_optic, mat_dark, cam_gunner_pos)
     _build_hitrole_collar(turret_bone, col_hmg, mat_armor, target_mg_h_pos)
+    _build_aps_modules(turret_bone, col_aps, col_skel, amv_n_map["bone_turret"]["world"], ch2_aps, mat_armor, mat_dark)
+    _build_loitering_pod(turret_bone, col_aps, col_skel, amv_n_map["bone_turret"]["world"], mat_armor, mat_dark)
 
-    # 7. Import DM Collision meshes parented to real skeleton bones (aligned with exterior!)
+    # 7. Import DM Collision meshes (skip empty hull ammo racks ammo_body_01..27_dm!)
     skip_dm = {
         "ex_armor_body_l_01_dm", "ex_armor_body_l_02_dm", "ex_armor_body_l_03_dm",
         "ex_armor_body_l_04_dm", "ex_armor_body_l_05_dm",
         "ex_armor_body_r_01_dm", "ex_armor_body_r_02_dm", "ex_armor_body_r_03_dm",
         "ex_armor_body_r_04_dm", "ex_armor_body_r_05_dm",
-    }
+    } | {f"ammo_body_{i:02d}_dm" for i in range(1, 28)}
     col_node_map = {n["name"]: n for n in amv_col["nodes"] if n["name"]}
     def _dm_parent(nm: str):
         rec = col_node_map.get(nm)
@@ -498,7 +720,11 @@ def main(render_previews: bool = False):
     for m in amv_col["meshes"]:
         if m["name"] in skip_dm:
             continue
-        _create_mesh_obj(m["name"], m["vertices"], m["faces"], [], col_dm, mat_dm, parent_obj=_dm_parent(m["name"]))
+        if m["name"] == "gun_barrel_dm":
+            st_verts = _stretch_barrel_l55([_dagor_to_blender_pos(v) for v in m["vertices"]])
+            _create_mesh_obj(m["name"], st_verts, m["faces"], [], col_dm, mat_dm, parent_obj=_dm_parent(m["name"]), already_bl=True)
+        else:
+            _create_mesh_obj(m["name"], m["vertices"], m["faces"], [], col_dm, mat_dm, parent_obj=_dm_parent(m["name"]))
     for m in war_col["meshes"]:
         if not m["name"].startswith("ex_armor_turret_"):
             continue
@@ -514,15 +740,14 @@ def main(render_previews: bool = False):
             y_push = 0.008 if "_l_" in nm else (-0.008 if "_r_" in nm else 0.0)
             _create_mesh_obj(nm, m["vertices"], m["faces"], [], col_dm, mat_dm, parent_obj=root_obj, push_y_sign=y_push)
 
-    # Add Hitrole 12.7mm gun_barrel_01_dm under bone_mg_aa_v_01
-    p0 = mg_aa_v.matrix_world.translation
-    p1 = emtr_flame.matrix_world.translation
+    # Full 25mm Oerlikon KBA barrel DM box under bone_mg_aa_v_01
+    barrel_z = mg_v_world.z - 0.0075
+    p0 = Vector((mg_v_world.x + 0.10, mg_v_world.y, barrel_z))
+    p1 = Vector((flame_oerlikon_pos.x, mg_v_world.y, barrel_z))
     mid = 0.5 * (p0 + p1)
-    span_x = max(0.35, abs(p1.x - p0.x))
+    span_x = max(0.8, abs(p1.x - p0.x))
     bm_gb = bmesh.new()
-    bmesh.ops.create_cube(bm_gb, size=1.0)
-    for v in bm_gb.verts:
-        v.co = Vector((mid.x + v.co.x * span_x, mid.y + v.co.y * 0.08, mid.z + v.co.z * 0.08))
+    _add_world_box(bm_gb, mid, (span_x, 0.11, 0.11))
     bmesh.ops.recalc_face_normals(bm_gb, faces=bm_gb.faces)
     gb_mesh = bpy.data.meshes.new("gun_barrel_01_dm_mesh")
     bm_gb.to_mesh(gb_mesh)
@@ -534,9 +759,92 @@ def main(render_previews: bool = False):
     bpy.context.view_layer.update()
     gb_obj.matrix_parent_inverse = mg_aa_v.matrix_world.inverted()
 
-    # 8. Import X-ray meshes (hidden in viewport so exterior inspection is crisp)
+    for dm_nm, c_pos, s_xyz in (
+        ("aps_launcher_01_dm", Vector((-0.95, +0.92, 2.74)), (0.48, 0.44, 0.45)),
+        ("aps_launcher_02_dm", Vector((-0.95, -0.92, 2.74)), (0.48, 0.44, 0.45)),
+        ("aps_sensor_01_dm", Vector((-0.82, -1.26, 2.51)), (1.72, 0.24, 0.22)),
+        ("aps_sensor_02_dm", Vector((-0.82, +1.26, 2.51)), (1.72, 0.24, 0.22)),
+        ("loiter_pod_01_dm", Vector((-1.82, 0.0, 2.72)), (0.90, 0.62, 0.46)),
+        ("autoloader_dm", Vector((-1.40, 0.0, 2.04)), (1.42, 1.18, 0.44)),
+    ):
+        bm_d = bmesh.new()
+        _add_world_box(bm_d, c_pos, s_xyz)
+        bmesh.ops.recalc_face_normals(bm_d, faces=bm_d.faces)
+        dmesh = bpy.data.meshes.new(dm_nm + "_mesh")
+        bm_d.to_mesh(dmesh); bm_d.free()
+        dobj = bpy.data.objects.new(dm_nm, dmesh)
+        _link_only(dobj, col_dm)
+        dobj.data.materials.append(mat_dm)
+        dobj.parent = turret_bone
+        bpy.context.view_layer.update()
+        dobj.matrix_parent_inverse = turret_bone.matrix_world.inverted()
+
+    # 8. Import refined X-ray meshes (empty hull ammo, Type 10 autoloader, Ch2BN APS, Leo2K 25mm, Hero-120 missiles)
+    skip_xray = {
+        "ammo_rack_body_xray", "gun_barrel_03_xray", "gun_barrel_04_xray",
+    } | {f"ammo_body_{i:02d}_xray" for i in range(1, 28)}
     for m in amv_xray["meshes"]:
+        if m["name"] in skip_xray:
+            continue
         _create_mesh_obj(m["name"], m["vertices"], m["faces"], [], col_xray, mat_xray)
+
+    bm_gx = bmesh.new()
+    _add_world_cyl_x(bm_gx, Vector((1.66, 0.0, 1.969)), Vector((3.45, 0.0, 1.969)), 0.088, 0.082, segments=16)
+    _add_world_cyl_x(bm_gx, Vector((3.45, 0.0, 1.969)), Vector((4.45, 0.0, 1.969)), 0.136, 0.136, segments=16)
+    _add_world_cyl_x(bm_gx, Vector((4.45, 0.0, 1.969)), Vector((7.24, 0.0, 1.969)), 0.080, 0.074, segments=16)
+    bmesh.ops.recalc_face_normals(bm_gx, faces=bm_gx.faces)
+    m_gx = bpy.data.meshes.new("gun_barrel_xray_mesh"); bm_gx.to_mesh(m_gx); bm_gx.free()
+    o_gx = bpy.data.objects.new("gun_barrel_xray", m_gx); _link_only(o_gx, col_xray)
+    o_gx.data.materials.append(mat_xray); o_gx.parent = nodes["bone_gun"]; bpy.context.view_layer.update()
+    o_gx.matrix_parent_inverse = nodes["bone_gun"].matrix_world.inverted()
+
+    auto_src = next(m for m in t10_auto_xray["meshes"] if m["name"] == "autoloader_xray")
+    verts_auto = [Vector((_dagor_to_blender_pos(v).x - 0.18, _dagor_to_blender_pos(v).y * 0.85, _dagor_to_blender_pos(v).z + 0.17)) for v in auto_src["vertices"]]
+    _create_mesh_obj("autoloader_xray", verts_auto, auto_src["faces"], [], col_xray, mat_xray, parent_obj=turret_bone, already_bl=True)
+
+    leo_xr = next(m for m in leo2k_rws_xray["meshes"] if m["name"] == "gun_barrel_02_xray")
+    verts_leo = []
+    for v in leo_xr["vertices"]:
+        p = _dagor_to_blender_pos(v) + delta_rws
+        if p.x > 1.35:
+            p = Vector((p.x + 0.14 * min(1.0, (p.x - 1.35) / 0.60), p.y, p.z))
+        verts_leo.append(p)
+    _create_mesh_obj("gun_barrel_01_xray", verts_leo, leo_xr["faces"], [], col_xray, mat_xray, parent_obj=mg_aa_v, already_bl=True)
+
+    ch2_nodes = {n["name"]: n for n in ch2_aps["nodes"]}
+    d_aps_l = Vector((-0.95, +0.92, 2.51)) - _dagor_to_blender_pos([ch2_nodes["bone_countermeasure_01_h"]["world"][i][3] for i in range(3)])
+    d_aps_r = Vector((-0.95, -0.92, 2.549)) - _dagor_to_blender_pos([ch2_nodes["bone_countermeasure_02_h"]["world"][i][3] for i in range(3)])
+    for lnm in ("aps_launcher_01_xray", "aps_launcher_02_xray"):
+        m = next(x for x in ch2_aps_xray["meshes"] if x["name"] == lnm)
+        _create_mesh_obj(lnm, m["vertices"], m["faces"], [], col_xray, mat_xray, parent_obj=turret_bone, delta_bl=(d_aps_l if "_01_" in lnm else d_aps_r))
+
+    for nm, sy in (("aps_sensor_02_xray", +1.0), ("aps_sensor_01_xray", -1.0)):
+        bm_s = bmesh.new()
+        _add_world_box(bm_s, Vector((-0.02, sy * 1.34, 2.52)), (0.32, 0.08, 0.17), yaw_rad=sy * math.radians(35.0))
+        _add_world_box(bm_s, Vector((-1.62, sy * 1.18, 2.49)), (0.32, 0.08, 0.17), yaw_rad=-sy * math.radians(35.0))
+        bmesh.ops.recalc_face_normals(bm_s, faces=bm_s.faces)
+        ms = bpy.data.meshes.new(nm + "_mesh"); bm_s.to_mesh(ms); bm_s.free()
+        os_x = bpy.data.objects.new(nm, ms); _link_only(os_x, col_xray)
+        os_x.data.materials.append(mat_xray); os_x.parent = turret_bone; bpy.context.view_layer.update()
+        os_x.matrix_parent_inverse = turret_bone.matrix_world.inverted()
+
+    pod_pos = Vector((-1.86, 0.0, 2.49))
+    pitch_deg = 28.0
+    pitch = math.radians(-pitch_deg)
+    fwd = Vector((math.cos(math.radians(pitch_deg)), 0.0, math.sin(math.radians(pitch_deg))))
+    up = Vector((-math.sin(math.radians(pitch_deg)), 0.0, math.cos(math.radians(pitch_deg))))
+    pod_center = pod_pos + up * 0.22 + fwd * 0.05
+    bm_lp = bmesh.new()
+    for dy, dz in ((-0.13, +0.08), (+0.13, +0.08), (-0.13, -0.08), (+0.13, -0.08)):
+        mc = pod_center + Vector((0.0, dy, 0.0)) + up * dz
+        _add_world_cyl_x(bm_lp, mc - fwd * 0.36, mc + fwd * 0.24, 0.044, 0.044, segments=12, pitch_rad=pitch)
+        _add_world_cyl_x(bm_lp, mc + fwd * 0.24, mc + fwd * 0.38, 0.044, 0.012, segments=12, pitch_rad=pitch)
+        _add_world_box(bm_lp, mc - fwd * 0.08, (0.36, 0.11, 0.018), pitch_rad=pitch)
+    bmesh.ops.recalc_face_normals(bm_lp, faces=bm_lp.faces)
+    mlp = bpy.data.meshes.new("loiter_pod_01_xray_mesh"); bm_lp.to_mesh(mlp); bm_lp.free()
+    olp = bpy.data.objects.new("loiter_pod_01_xray", mlp); _link_only(olp, col_xray)
+    olp.data.materials.append(mat_xray); olp.parent = turret_bone; bpy.context.view_layer.update()
+    olp.matrix_parent_inverse = turret_bone.matrix_world.inverted()
 
     col_dm.hide_viewport = True
     col_dm.hide_render = True

@@ -5,12 +5,20 @@
 
 ---
 
-## 一、改装特性与规格
+## 一、改装特性与规格（`v0.4.0` 完全体）
 
-- **底盘与动力**：1,500 hp 升级动力包、满配战斗全重 `58,000 kg`、DST 570 P0 加宽履带（`0.61 m`）。
-- **火力与全电驱**：炮塔水平 `45°/s`、俯仰 `25°/s`（顶层 + `tank_smoke_screen_system_mod` 双路同步）；移植半人马 II 车顶 `12.7mm M2HB` Hitrole 遥控武器站（400 发、`90°/s`、`emtr_mg_flame_01`）。
-- **光电与观瞄**：`Lothar-SD` 炮手护罩 + `Attila-D` 车长周视镜，双三代热像 `1200×800`（`nightVision` 基础 + `night_vision_system` 双路径同步）。
-- **复合装甲与 DM**：WAR 炮塔前颊楔形块 + PSO 车体/炮塔厚复合侧裙 + 强化 `hull_spall_liner`（30 mm / 250 HP）+ `gun_barrel_01_dm`。
+- **原厂级 PBR 战车渲染（重点修复）**：
+  - 按 `dynModelDesc.bin` 原版多材质槽（`mat_ranges`）精确还原 `dynamic_masked_tank` + `it_camo_olive_green*` 迷彩遮罩、`dynamic_tank_atest`（`texcoord_anim=±1` 履带滚动）、`dynamic_masked_track`、`dynamic_pbr_glass`、`dynamic_masked_glass_chrome`、`hatching`（X-Ray 射线）等原厂着色器；
+  - 通过隔离 `stock_stubs` 编译引用原厂 2K/4K 烘焙 `_c/_n/_ao` 贴图与 `mod_ariete_c2_desc.bin`（`dynModelDesc` 增量），覆盖 66 张贴图与 28 个材质槽，仅随包携带 8 张自制增改部位贴图；
+  - 在导出管线按 `>= 36°` 二面角自动标锐边界（`use_edge_sharp`），让 `dag4blend` 切分正确平滑组 `SG`，彻底消除平面装甲“鼓包反光”塑料感。
+- **120/55 主炮 + 4.5s 尾舱自动装弹 + 车体全空弹药架**：
+  - 换装 **`120mm Rh120 L/55A1`** 主炮（`120mm_DM_APDS_FS` DM53 `1750 m/s` / `120mm_NATO_APDS_FS` DM43 / `120mm_DM_HE_FS` DM11 可编程 HE-TF），外观/碰撞/X-Ray 炮管同步加长 `+1.32 m`（炮口 X=`7.262 m`）；
+  - **`4.5 s`** 固定循环尾舱自动装弹机（`autoLoader=true` + 泄压防爆仓 + Type 10 高模 4,715 顶点 `autoloader_xray` + `autoloader_dm`），`50°/s`、`30°/s` 全电驱炮塔；
+  - **彻底清空全部 27 组车体弹药架**：从 `ammoStowages`、`DamageParts.ammo`、`_dm.dag` 碰撞以及 `_xray.dag` 射线内构中移除所有 `ammo_body_*`，`30` 发主炮弹药（`15 × 2`）全部集中于尾舱泄压防爆架，消灭车体殉爆隐患。
+- **25mm 厄利孔 KBA 遥控武器站**：由 `20mm Rh-202` 升级为 **`25mm Oerlikon KBA B02`**（`560 rpm`、`600` 发、`25mm_M242_APDS_FS` 1385 m/s / `APDS` / `HEI-T`），外观混装 Leopard 2K 遥控武器站基座 + Freccia 25mm Oerlikon 真实带膛线炮管 + Leopard 2K 高模 X-Ray（2,885 顶点）。
+- **4 联装 Hero-120 MITL FPV 巡飞弹**：炮塔尾舱顶加装可独立俯仰的四联装甲发射箱（`gunner5` / `triggerGroup="special"` / `loiter_pod_01_dm` + 4 枚折叠翼巡飞弹 X-Ray），基于原厂 `110mm_spike_freccia` + `spike_nlos` 2.61 FPV 双模制导打造原生自定义武器 `gamedata/weapons/mod_ariete_c2/120mm_hero_120_loitering_launcher.blk`（支持 `LOBL + LOAL` 与 `shellFpv` MITL 手操人在回路末端精确制导、`12 km` / `120 s` 续航、`2.2 kg lx14` / `1,000 mm` 串联战斗部），经 `weapon.native` + `loc/units_weaponry.csv` 注入。
+- **Challenger 2 BN 高模铁拳 APS + 常驻 12 发烟雾弹**：完整移植 Challenger 2 Black Night 高模双联 **Iron Fist** 硬杀伤发射器外模与 X-Ray（`8` 发、`0.2 s` 反应）及带散热鳍片的 4 面相控阵 AESA 天线；同时修复原版 AMV 只在改装件里有烟雾弹的问题，在基础 `commonWeapons` 与烟雾改装中**双路常驻 `12` 发 `76mm` 烟雾弹**（`salvo=4`）。
+- **实心复合装甲与 2,000 hp 高机动动力包**：全车零 `spaced_armor_air` 换装 `leopard_2a5_turret_nera` + 40 mm 内衬、`Lothar-SD` + `Attila-D` 双 `1200×800` 三代热像、`IRST + RALM-101`、`ESS` 热烟，升级 **`2,000 hp @ 2,600 rpm`** 动力包、8 前 4 倒密齿比变速箱与 14 轮液气悬挂。
 
 ---
 
@@ -23,7 +31,7 @@
 | [`models/assemble_c2_scene.py`](models/assemble_c2_scene.py) | Blender 5.3 交互/无头拼装 `ariete_c2.blend`，清理 `.001` 重名、统一 `CHANGE @ M` 正缩放骨链与挂载 `DM_Collision` |
 | [`models/export_c2_dags.py`](models/export_c2_dags.py) | 便携 Blender 4.5 + `dag4blend 2.13.1` 无头导出 `.lod00..03` / `_dmg` / `_dm` / `_xray.dag`（精确分离 `DynModel` 与 `CollisionGeom` 绕序） |
 | [`models/compile_c2_assets.py`](models/compile_c2_assets.py) | WT CDK `daBuild-dev.exe` 编译 11 资源 `.grp` 与 `.dxp.bin`，截取缓存头并执行二进制回读校验 |
-| [`build.py`](build.py) | 双路径序列化 `native/mod_ariete_c2_c2.blk`、增量 `loc/units.csv`、封装单层 API 1 ZIP |
+| [`build.py`](build.py) | 双路径序列化 `native/mod_ariete_c2_c2.blk` 与 `120mm_hero_120_loitering_launcher.blk`、增量 `loc/units.csv` + `units_weaponry.csv`、封装单层 API 1 ZIP |
 | [`开发记录.md`](开发记录.md) | 详尽开发日志、`.clog` 排雷、`wtm`/`vol6` 实测数据与避坑复盘 |
 
 ### WOP `0.9.6` 安装重要提醒

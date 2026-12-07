@@ -4,6 +4,10 @@
   "squadRoster": {
     "matchPlayerAircraft": "same_unit"
   },
+  "enemyPlayerAggro": {
+    "mode": "off",
+    "maxChasers": 3
+  },
   "formationStartup": {
     "preferBehind": true,
     "joinDelaySec": 3.0,

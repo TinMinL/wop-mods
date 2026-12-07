@@ -2,7 +2,7 @@ root {
   blur {}
   blur_foreground {}
   frame {
-    size:t='0.49@rw, 0.53@rh'
+    size:t='0.49@rw, 0.62@rh'
     pos:t='pw/2-w/2, ph/2-h/2'
     position:t='absolute'
     class:t='wnd'

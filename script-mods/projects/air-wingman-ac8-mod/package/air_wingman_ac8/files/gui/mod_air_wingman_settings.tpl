@@ -36,5 +36,27 @@ tdiv {
     option { optiontext { text:t='宽松 1.4x' } }
   }
 }
+tdiv {
+  margin-top:t='@blockInterval'
+  textareaNoTab { width:t='0.22@sf'; text:t='敌机进攻玩家欲望' }
+  ComboBox { id:t='offline_wingman_enemy_aggro'; width:t='0.3@sf'
+    option { optiontext { text:t='原版（关闭）' } }
+    option { optiontext { text:t='积极（局部优先）' } }
+    option { optiontext { text:t='猎杀（大范围追击）' } }
+    option { optiontext { text:t='王牌围剿（全图锁猎）' } }
+  }
+}
+tdiv {
+  margin-top:t='@blockInterval'
+  textareaNoTab { width:t='0.22@sf'; text:t='同时追击玩家上限' }
+  ComboBox { id:t='offline_wingman_enemy_max_chasers'; width:t='0.3@sf'
+    option { optiontext { text:t='1 架' } }
+    option { optiontext { text:t='2 架' } }
+    option { optiontext { text:t='3 架' } }
+    option { optiontext { text:t='4 架' } }
+    option { optiontext { text:t='6 架' } }
+    option { optiontext { text:t='不限' } }
+  }
+}
 Button_text { text:t='保存空战编队设置'; _on_click:t='onOfflineSaveWingmanSettings'; margin-top:t='@blockInterval' }
 textareaNoTab { id:t='offline_wingman_status'; text:t='' }

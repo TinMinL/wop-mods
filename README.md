@@ -1,4 +1,4 @@
-# WOP Mods 开源知识库与模组源码仓（War Thunder Offline / WOP 0.9.5 & 0.9.5+ & 0.9.6）
+# WOP Mods 开源知识库与模组源码仓（War Thunder Offline / WOP 0.9.5 & 0.9.5+ & 0.9.6 & 0.9.6b）
 
 > **作者与版权声明**：主创维护者 **TinMinL**（ https://github.com/TinMinL/wop-mods ）  
 > - **全仓原创内容统一协议**：全部原创文档、教程、配图、自研源码、脚本与模型工程均采用 **TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）**（**必须署名 `TinMinL` 与原仓库链接、严禁任何商业倒卖、任何二改与再分发必须同协议强传染公开全部源码与文档，严禁闭源打包**）  
@@ -56,8 +56,8 @@
 | **实战教程与避坑手册（`docs/guides/`）** | [docs/guides/README.md](docs/guides/README.md) | **技术指南主库**：含 `0.9.6` 适配、`0.9.5→0.9.5+` 升级排雷、`ModCompat` 架构互鉴、阿末 `GSEMS` 技术检索、Blender 动画合集、2.61 模型避坑、脚本兼容与过渡期 `v1.6` 接口规范 |
 | **玩家图文使用说明（`docs/player-guides/`）** | [docs/player-guides/README.md](docs/player-guides/README.md) | **面向玩家的使用教程**：统一模组工坊公开介绍与安全扫描留档、AI 合集包安装步骤与进阶调参 |
 | **历史归档区（`docs/archive/`）** | [docs/archive/README.md](docs/archive/README.md) | **已结项阶段存档**：`N012` 交接原档、Su-47 早期白模讨论（5 份）、`空战 0.3.0` 旧规格书与宣传草稿（2 份） |
-| **脚本模组叠加器与 AI 模组（`script-mods/`）** | [script-mods/README.md](script-mods/README.md) · [projects/](script-mods/projects/README.md) | **脚本源码与测试区**：内存 VROMFS 叠加器、跨版本体检 `check-compat`、空战编队 AC8（`v0.6.3-mvp`）、海战 AI 重构（`0.5.0-rc2`）、ADM-141 诱饵 AI 大脑（`v0.3.2-mvp`） |
-| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **七大载具/武器工程源码**：`ariete-c2/`（公羊 C2 陆战 3D）、`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
+| **脚本模组叠加器与 AI 模组（`script-mods/`）** | [script-mods/README.md](script-mods/README.md) · [projects/](script-mods/projects/README.md) | **脚本源码与测试区**：内存 VROMFS 叠加器、跨版本体检 `check-compat`、空战编队 AC8（`v0.6.4-mvp`，含敌机仇恨配置与 `0.9.6`/`0.9.6b` 适配）、海战 AI 重构（`0.5.0-rc2`）、ADM-141 诱饵 AI 大脑（`v0.3.2-mvp`） |
+| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **七大载具/武器工程源码**：`ariete-c2/`（公羊 C2 `v0.4.0` 陆战 3D）、`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
 
 ---
 *© 2026 TinMinL · 全仓原创文档、源码与工程统一采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）。严禁商业倒卖、去署名搬运及二改闭源分发；协作者阿末（`GSEMS`）与第三方归属见 `NOTICE.md`。*

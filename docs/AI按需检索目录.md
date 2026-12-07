@@ -2,7 +2,7 @@
 
 > **致新会话的 AGY / Codex / DeepSeek / Claude**：
 > 这份目录存在的唯一意义，就是**让你新开会话时别把公开仓几十个 `.md` 全扫一遍**，也别在开发文档和历史归档之间迷路。  
-> **基准时间**：`2026-12-03` ｜ **公开仓**：[TinMinL/wop-mods](https://github.com/TinMinL/wop-mods)（强传染开源 `TinMinL NC-Copyleft v1.0`，不含成品 `.zip` / `.exe` 与私有协作资产）
+> **基准时间**：`2026-12-07` ｜ **公开仓**：[TinMinL/wop-mods](https://github.com/TinMinL/wop-mods)（强传染开源 `TinMinL NC-Copyleft v1.0`，不含成品 `.zip` / `.exe` 与私有协作资产）
 
 ---
 
@@ -18,7 +18,7 @@
 
 | 目录 | 性质与边界 | 什么时候才允许碰 |
 | --- | --- | --- |
-| `<GAME_ROOT>`（`0.9.5` / `0.9.5+` / `0.9.6`） | **正式游戏本体目录，默认绝对只读** | 仅只读读取 `data/client-base/2.61.0.11/` 底稿、校验或用 `-DataDir` 指向隔离沙箱实机启动时 |
+| `<GAME_ROOT>`（`0.9.5` / `0.9.5+` / `0.9.6` / `0.9.6b` 最新主力基线） | **正式游戏本体目录，默认绝对只读** | 仅只读读取 `data/client-base/2.61.0.11/` 底稿、校验或用 `-DataDir` 指向隔离沙箱实机启动时 |
 | `docs/archive/` | **已结项历史交接稿 & 早期白模讨论** | 仅考古特定历史阶段（如早期 Su-47 白模或 `N012` 原稿）时 |
 | `docs/guides/wop-v1.6-transitional/` | **过渡期 v1.6 管理器接口规范存档** | 仅查阅 `mod.json` / 槽位 / 本地化接口定义时 |
 
@@ -33,7 +33,7 @@
 | [wtomod开发记录.md](wtomod开发记录.md) | **全模组作战总录**：现状总表、演进编年史、多 AI 协作心法与最新滚动摘要 |
 | [guides/README.md](guides/README.md) | **实战指南与避坑手册主库**：`0.9.6` / `0.9.5+` 升级排雷、`ModCompat` 架构互鉴、阿末技术检索、3D/Blender 动画、脚本跨版本指南 |
 | [player-guides/README.md](player-guides/README.md) | **面向玩家的使用教程**：`WOPModWorkshop` 公开介绍与扫描留档、`WOP AI Mod Pack` 图文教程 |
-| [../script-mods/README.md](../script-mods/README.md) · [../script-mods/projects/README.md](../script-mods/projects/README.md) | **脚本模组叠加器与 3 个 AI 脚本模组源码**：`air_wingman_ac8`（`v0.6.3-mvp`）、`naval_ai_overhaul`（`0.5.0-rc2`）、`adm141_tald_decoy`（`v0.3.2-mvp`） |
+| [../script-mods/README.md](../script-mods/README.md) · [../script-mods/projects/README.md](../script-mods/projects/README.md) | **脚本模组叠加器与 3 个 AI 脚本模组源码**：`air_wingman_ac8`（`v0.6.4-mvp`）、`naval_ai_overhaul`（`0.5.0-rc2`）、`adm141_tald_decoy`（`v0.3.2-mvp`） |
 | [../mods/README.md](../mods/README.md) | **六大载具/武器工程源码**：`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
 
 ---
@@ -44,7 +44,7 @@
 | 你要做的事 | 源码/工程目录 | 首读文档（按需读头尾） | 配套避坑手册 |
 | --- | --- | --- | --- |
 | **1. 脚本模组叠加器（`scriptmod.py`）与跨版本体检** | [../script-mods/](../script-mods/) | [开发记录-脚本模组叠加器.md](../script-mods/开发记录-脚本模组叠加器.md)<br>[兼容性与跨版本适配规范.md](../script-mods/兼容性与跨版本适配规范.md) | [脚本模组跨版本与工具调用指南](guides/脚本模组跨版本与工具调用指南.md) |
-| **2. 空战编队 & AC8 僚机指令（`v0.6.3-mvp`）** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md)（**只读前 50 行与最后 100 行**）<br>[空战0.4.0-柔顺伴飞与强重编规格书.md](../script-mods/projects/air-wingman-ac8-mod/空战0.4.0-柔顺伴飞与强重编规格书.md) | [脚本模组跨版本与工具调用指南](guides/脚本模组跨版本与工具调用指南.md) |
+| **2. 空战编队 & AC8 僚机指令（`v0.6.4-mvp`）** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md)（**只读前 50 行与最后 100 行**）<br>[空战0.4.0-柔顺伴飞与强重编规格书.md](../script-mods/projects/air-wingman-ac8-mod/空战0.4.0-柔顺伴飞与强重编规格书.md) | [脚本模组跨版本与工具调用指南](guides/脚本模组跨版本与工具调用指南.md) |
 | **3. 海战 AI 优化重构（`0.5.0-rc2`）** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md)（**只读 §0 与文末两轮**） | [ModCompat 架构互鉴 §七](guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md)<br>[0.9.6 适配指南 §二.3](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md) |
 | **4. ADM-141 TALD/ITALD 诱饵弹（武器+模型+脚本大脑）** | 模型：[../mods/adm141-tald/](../mods/adm141-tald/)<br>脚本：[../script-mods/projects/adm141-tald-mod/](../script-mods/projects/adm141-tald-mod/) | [mods/adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md)（**先读前 25 行 + 第十一~十四节**） | [2.61-原创3D模型与动画避坑手册](guides/2.61-原创3D模型与动画避坑手册.md) |
 | **5. PL-15 / Kh-38 / J-16 挂载与双联架** | [../mods/pl15-j16/](../mods/pl15-j16/) | [mods/pl15-j16/开发记录.md](../mods/pl15-j16/开发记录.md)<br>[wing-twin-test/J-16隐藏翼下双联挂架演变.md](../mods/pl15-j16/wing-twin-test/J-16隐藏翼下双联挂架演变.md) | [WOP-0.9.5-载具模组开发与交接手册](guides/WOP-0.9.5-载具模组开发与交接手册.md) |
@@ -90,7 +90,7 @@
 | --- | --- | --- |
 | **空中飞得好好的，进机库黑屏 / 跑道上 3 秒沉底淹死** | `_Clip*Gear` 等节点只移动了顶点而未设置 `obj.location`，导致引擎把相机坐标乘成 `NaN`；先丢不对称紫黄棋盘格探针核对轴向 | [2.61 避坑手册 §二 & §四](guides/2.61-原创3D模型与动画避坑手册.md) |
 | **骨骼动画塌成一根棍 / 90° 错轴 / 面片里外翻转** | 导出节点漏写 `animated_node:b=True`；带负缩放原版骨链用单侧 `CHANGE @ M` 匹配 `dag4blend` 根节点换行；`DynModel` 在 Blender 保持外向法线而 `CollisionGeom` 需翻转面序再编 | [2.61 避坑手册 §五~§六](guides/2.61-原创3D模型与动画避坑手册.md) · [ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) · [Blender 动画合集](guides/blender-aircraft-animation/README.md) |
-| **法线贴图发绿/发亮或模型呈棋盘方格** | `_n.tga` 必须保持 `RAGB` 原通道铁律；`dag4blend` 空槽需补丁；切平滑 `_c.tga` + `RAGB` `_n.tga` + `dynamic_masked_chrome_bump` 消方格 | [2.61 避坑手册 §一 & §三](guides/2.61-原创3D模型与动画避坑手册.md) · [adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) |
+| **法线贴图发绿/发亮或模型呈棋盘方格 / 平面装甲塑料鼓包** | `_n.tga` 必须保持 `RAGB` 原通道；`use_smooth=True` 的陆战平面装甲须按 `>= 36°` 二面角设锐边拆分平滑组 `SG`，并还原 `dynamic_masked_tank` + `stock_stubs/` 原厂贴图与 `dynModelDesc` 增量表 | [2.61 避坑手册 §一~三 & §6.2](guides/2.61-原创3D模型与动画避坑手册.md) · [ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) |
 | **自建飞行物 4 秒后自动 `REASON_BAILOUT` 跳伞自毁** | 单挂 `thisIsFakeDM + uav_quadcopter_metaparts` 压不住 `fm/a_4b.blk` 自检；在 `_dm.dag` 补全 59 个 `a_4b` 零件 + 3 个居中原点起落架点并恢复完整 DM 骨架 | [adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) |
 
 ### 4.4 载具/武器挂载、BLK、雷达与 Windows 沙箱红线

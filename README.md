@@ -1,63 +1,39 @@
-# WOP Mods 开源知识库与模组源码仓（War Thunder Offline / WOP 0.9.5 & 0.9.5+ & 0.9.6 & 0.9.6b）
+# WOP Mods · 离线模组开发知识库
 
-> **作者与版权声明**：主创维护者 **TinMinL**（ https://github.com/TinMinL/wop-mods ）  
-> - **全仓原创内容统一协议**：全部原创文档、教程、配图、自研源码、脚本与模型工程均采用 **TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）**（**必须署名 `TinMinL` 与原仓库链接、严禁任何商业倒卖、任何二改与再分发必须同协议强传染公开全部源码与文档，严禁闭源打包**）  
-> - **第三方边界与免责声明**：仅限 **War Thunder Offline（WOP 离线单机环境）** 学习交流，严禁用于官方联机服务器；完整细则、协作者与第三方归属见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+这里记录 TinMinL 和协作者在 War Thunder Offline（WOP）里做模组的过程。你可以从一个能跑的 Python 示例开始，顺着配置找到源码，再对照作者的测试记录看改动如何生效。
 
-> **公开范围说明**：  
-> - 本公开仓库当前**暂不对外开放成品 `.zip` / `.exe` 安装包下载**（Release 已收为作者私有草稿，仅作者自己可见）。  
-> - 本仓库仅作者 **`TinMinL`** 拥有写入、推送与发版权限，面向开发者与模组爱好者公开展示**版本升级排雷、模组管理器架构互鉴、2.61 原创 3D/Blender 动画教程、AI 脚本模组源码与多 AI 协作心法**。
+**只提供技术参考、源码和教学资料，不提供模组成品、安装器或下载链接。** 文档中的文件名和校验值用于辨认历史版本。第三方模型、游戏本体和个人存档需自行合法取得。
 
----
+**从这里开始**　[第一次动手](docs/动手入门.md) · [看图学界面](docs/player-guides/README.md) · [查版本差异](docs/guides/README.md) · [查项目进度](docs/wtomod开发记录.md)
 
-## 🤝 共建维护、协作者与社区技术互鉴
+> **AI 开工**　先读 [AGENTS.md](AGENTS.md) 和 [任务表](docs/AI按需检索目录.md#task-routing) 中对应的一行。只看目标工程的状态卡和最近两轮记录。遇到明确报错再查 [症状索引](docs/AI按需检索目录.md#pitfalls)，不要递归读取全仓。
 
-- **主创与维护者：`TinMinL`** —— 负责全仓教程体系整理、脚本模组叠加器（`script-mods/`）、ADM-141/PL-15/AIM-9X/Su-47 系列开源源码及 `0.9.5+` / `0.9.6` 适配方案。
-- **协作者：`阿末（GSEMS）`** —— 参与多机型/多载具（`T-84`、`T-14`、`FOG-M`、`E 100`、`Su-37 N012`、`F-22A`、`PW-Mk.I` 等）排雷实践与交接标准沉淀，其独立载具成品包与模型工程留存于私人协作区，**脱敏技术经验与公开仓文档检索入口见 → [协作者阿末（GSEMS）贡献与技术检索](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md)**。
-- **社区管理器互鉴：`ModCompat` & 统一工坊实践** —— 旁路审查社区新管理器 `ModCompat` 与自研 `0.9.5+` 统一工坊双向沉淀下来的底层解法（`base-aces` 防洗白、`resource-build.lock` 真锁探针、~40x 纯内存 VROMFS 重打包、`wpcost.blk` 按单位块合并、平台独占文件防火墙与 `SLIM_ZST` `nm` 重映射），**完整架构与代码片段见 → [WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md)**。
+## 近期进展
 
----
+**2026-12-12 更新目录** · 开发记录截至 12 月 7 日，主力环境为 WOP `0.9.6b`、客户端 `2.61.0.11`。各项目的实测范围见原记录。
 
-## 🔥 置顶检索（AI 按需检索总图、版本升级与实战教程直达）
-
-- **【AI 首读总表】WOP Mods AI 按需检索总目录（反全盘扫描 + 按任务路由 + 避坑反查）**  
-  → [docs/AI按需检索目录.md](docs/AI按需检索目录.md)
-- **【置顶 1 · 最新 `0.9.6`】WOP `0.9.6` 升级与模组安装差异及适配指南**  
-  → [docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md](docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)  
-  *（覆盖 `WTO-Launcher` 模组页与 `data/builtin-vehicles/` 迁移、`overlay/manifest.json` + `nmExtras` + `verify_client --allow-overlay`、`builtIn: true`、`WtSynth` 并存升级与四类 Mod 改动清单）*
-- **【置顶 2】WOP `0.9.5` 升级 `0.9.5+`（`WtSynth`）完整指南与常见 Bug 排雷手册**  
-  → [docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)  
-  *（内置顶部「故障症状快速检索表」：覆盖 Bug 1–7——停用 Mod 载具 `KeyError` 锁死登录、`WtSynth` 预演缺 4/3 个小文件（31.11 KB）、`EPERM` 锁、v1.6 边界、`air_wingman_ac8` `.das` 锚点漂移、Bug 7 飞机 BLK 误写进 `units/flightmodels/`、硬链接删旧真相，外加 6 条 `0.9.5+` 工具链避坑建议）*
-- **【置顶 3】WOP 模组管理器架构互鉴与排坑参考（`ModCompat` 与统一工坊实践）**  
-  → [docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md)  
-  *（专治模组管理器开发四大顽疾：`base-aces` 重建洗白、`msvcrt.locking` 假陈旧锁、2.6 万文件 4 分钟假死重打包、`char/wpcost.blk` 整表互斥；外加 `ModCompat` 的平台防火墙、防嵌套归档/防 `nm` 重排与 `SLIM_ZST` `nm` 重映射精华）*
-- **【置顶 4】协作者阿末（`GSEMS`）参与贡献与公开技术检索**  
-  → [docs/guides/协作者阿末-GSEMS-贡献与技术检索.md](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md)
-- **【置顶 5】给新手人类 & 治嘴犟 AI：零 3ds Max 用 Blender 做战雷可动襟翼与起落架**  
-  → [教学合集索引](docs/guides/blender-aircraft-animation/README.md) · [零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md](docs/guides/blender-aircraft-animation/零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md)
-- **【置顶 6】`2.61.0.11` 原创 3D 模型、PBR 贴图与全动画排雷手册**  
-  → [docs/guides/2.61-原创3D模型与动画避坑手册.md](docs/guides/2.61-原创3D模型与动画避坑手册.md)
-- **【置顶 7】脚本模组跨版本兼容（`0.9.5` / `0.9.5+` / `0.9.6`）与工具调用避坑指南**  
-  → [docs/guides/脚本模组跨版本与工具调用指南.md](docs/guides/脚本模组跨版本与工具调用指南.md)
-- **【总枢纽】全模组制作总录 & 多 AI 接力协作规范**  
-  → [docs/wtomod开发记录.md](docs/wtomod开发记录.md) · [AGENTS.md](AGENTS.md)
-
----
-
-## 🗂️ 全仓目录名字与检索地图
-
-> **架构提示**：当前打包体系里提到的 WOP 管理器 `v1.6`（Framework `1.2` / API `1`）仅为**临时过渡期接口方案**，未来可能迁移至新管理器或官方正式接口；本仓源码、BLK/脚本数据与模型工程均尽量保持解耦。
-
-| 仓库目录 / 核心文件 | 目录索引入口 | 中文定位与收录内容 |
+| 项目 | 最近一次变化 | 查证 |
 | --- | --- | --- |
-| **根目录合规与协作入口** | [LICENSE](LICENSE) · [NOTICE.md](NOTICE.md) · [AGENTS.md](AGENTS.md) | **授权声明与多 AI 开发制导**：`TinMinL NC-Copyleft v1.0` 条款、协作者与第三方边界、证据分层与交接协议 |
-| **AI 按需检索总目录** | [docs/AI按需检索目录.md](docs/AI按需检索目录.md) | **反全盘扫描首读地图**：统一目录地图、10 类任务路由与跨 AI 历史避坑关键字反查 |
-| **文档总枢纽与全局总录（`docs/`）** | [docs/README.md](docs/README.md) · [docs/wtomod开发记录.md](docs/wtomod开发记录.md) | **全仓作战沙盘与文档目录**：各 mod 现状总表、演进编年史、多 AI 分工心法与滚动摘要 |
-| **实战教程与避坑手册（`docs/guides/`）** | [docs/guides/README.md](docs/guides/README.md) | **技术指南主库**：含 `0.9.6` 适配、`0.9.5→0.9.5+` 升级排雷、`ModCompat` 架构互鉴、阿末 `GSEMS` 技术检索、Blender 动画合集、2.61 模型避坑、脚本兼容与过渡期 `v1.6` 接口规范 |
-| **玩家图文使用说明（`docs/player-guides/`）** | [docs/player-guides/README.md](docs/player-guides/README.md) | **面向玩家的使用教程**：统一模组工坊公开介绍与安全扫描留档、AI 合集包安装步骤与进阶调参 |
-| **历史归档区（`docs/archive/`）** | [docs/archive/README.md](docs/archive/README.md) | **已结项阶段存档**：`N012` 交接原档、Su-47 早期白模讨论（5 份）、`空战 0.3.0` 旧规格书与宣传草稿（2 份） |
-| **脚本模组叠加器与 AI 模组（`script-mods/`）** | [script-mods/README.md](script-mods/README.md) · [projects/](script-mods/projects/README.md) | **脚本源码与测试区**：内存 VROMFS 叠加器、跨版本体检 `check-compat`、空战编队 AC8（`v0.6.4-mvp`，含敌机仇恨配置与 `0.9.6`/`0.9.6b` 适配）、海战 AI 重构（`0.5.0-rc2`）、ADM-141 诱饵 AI 大脑（`v0.3.2-mvp`） |
-| **载具、武器与 3D 模型源码（`mods/`）** | [mods/README.md](mods/README.md) | **七大载具/武器工程源码**：`ariete-c2/`（公羊 C2 `v0.4.0` 陆战 3D）、`adm141-tald/`、`aim9x-block3/`、`pl15-j16/`（含 `audit-tools/` 与 `validation-logs/`）、`su47-s37/`、`su47-original/`、`su47-ace/` |
+| [空战编队 AC8](script-mods/projects/air-wingman-ac8-mod/package/air_wingman_ac8/README.md) | `0.6.4-mvp` 新增敌机进攻倾向和追击数量设置，工坊与游戏设置窗口同步。 | [版本与测试](script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) |
+| [统一模组工坊](mod-manager/README.md) | 跟进脚本设置，修正旧 ZIP 文件名混入开关的问题。[苏-57 转换器](mods/su57-felon/README.md) 已接入作者飞行模型，待实机复测。 | [工坊记录](mod-manager/开发记录-统一模组工坊.md) · [适配记录](mods/su57-felon/开发记录.md) |
+| [公羊 C2](mods/ariete-c2/README.md) | `0.4.0` 更新材质与模型，已有离线回读和 Blender 检查，游戏内表现另验。 | [模型记录](mods/ariete-c2/开发记录.md) |
+| [海战 AI](script-mods/projects/naval-ai-overhaul-mod/package/naval_ai_overhaul/README.md) | `0.5.0-rc2` 独立设置窗口，记录了 0.9.6 会话退出后如何保存配置。 | [保存与还原](script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md#session-settings-096) |
 
----
-*© 2026 TinMinL · 全仓原创文档、源码与工程统一采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft）。严禁商业倒卖、去署名搬运及二改闭源分发；协作者阿末（`GSEMS`）与第三方归属见 `NOTICE.md`。*
+## 按任务找教程和源码
+
+| 我想做什么 | 先看 | 接着看 |
+| --- | --- | --- |
+| 没有游戏，先跑一次检查 | [动手入门](docs/动手入门.md) | [脚本加载器和命令行](script-mods/README.md) |
+| 了解工坊界面和早期 AI 合集 | [玩家图文](docs/player-guides/README.md) | [工坊使用教程](mod-manager/使用教程.md) |
+| 升级 WOP，排查旧模组兼容性 | [0.9.6 升级差异](docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md) | [0.9.5 → 0.9.5+ 常见问题](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) |
+| 对照空战、海战和 ADM-141 三个脚本项目 | [源码、设计与测试目录](script-mods/projects/README.md) | [跨版本工具指南](docs/guides/脚本模组跨版本与工具调用指南.md) |
+| 看桌面工具怎样合并、回滚模组 | [工坊引擎、界面与测试](mod-manager/README.md) | [ModCompat 与统一工坊实践](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) |
+| 从 Blender 动画学到游戏模型 | [襟翼与起落架系列](docs/guides/blender-aircraft-animation/README.md) | [2.61 模型、材质与动画手册](docs/guides/2.61-原创3D模型与动画避坑手册.md) |
+| 找载具项目或对照旧实现 | [八个工程与开发记录](mods/README.md) | [Su-47 自建](mods/su47-original/README.md) · [S-37 适配](mods/su47-s37/README.md) · [阿末的技术经验](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md) |
+| 查第三方接口和早期设计 | [v1.6 过渡接口](docs/guides/wop-v1.6-transitional/README.md) | [历史归档](docs/archive/README.md) · [全部文档](docs/README.md) |
+
+## 使用与署名
+
+仅限 WOP 单机离线学习，请勿用于官方联机服务器。实验请使用独立副本，保护正式 `Save/`。静态检查、沙盒回读和实机验证分开记录。
+
+主创 [TinMinL](https://github.com/TinMinL/wop-mods) · 协作者阿末（GSEMS）。原创内容遵循 [TinMinL NC-Copyleft v1.0](LICENSE)，须保留署名与原仓链接，严禁商用倒卖，二改再分发须以相同协议公开完整源码与文档。第三方权属见 [NOTICE](NOTICE.md)。

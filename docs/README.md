@@ -2,6 +2,10 @@
 
 > **维护者**：TinMinL ｜ **协作者**：阿末（`GSEMS`） ｜ **官方仓**：https://github.com/TinMinL/wop-mods
 
+[回首页](../README.md) · [第一次动手](动手入门.md) · [当前进展](wtomod开发记录.md#current) · [按报错查](AI按需检索目录.md#pitfalls)
+
+先看 [工坊](../mod-manager/README.md)、[脚本](../script-mods/projects/README.md) 或 [模型](../mods/README.md) 的目录。老版本的文档会保留当时的文件名和测试结果，查现行版本请对照清单和开发记录。
+
 | 入口 | 定位与内容 |
 | --- | --- |
 | [AI按需检索目录.md](AI按需检索目录.md) | **【AI 首读地图】** 公开仓目录地图、按任务路由表、跨 AI 历史避坑反查表，防止新会话全盘扫描所有 `.md` |

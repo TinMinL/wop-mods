@@ -1,0 +1,85 @@
+WOP 统一模组工坊（WOPModWorkshop v1.1.0-beta）详细介绍与安全说明
+====================================================================
+
+适用客户端：War Thunder Offline（WOP）0.9.5 / 0.9.5+ / 0.9.6（客户端 2.61.0.11）
+当前版本：v1.1.0-beta
+开源源码仓：https://github.com/TinMinL/wop-mods
+许可协议：TinMinL NC-Copyleft v1.0（见同目录 LICENSE 与 NOTICE.md）
+
+
+【一、工具定位与核心特性】
+
+1. 轻量单文件、零额外运行库
+- 主程序 WOPModWorkshop.exe 仅 199.5 KB（204,288 bytes），依托 Windows 自带 .NET Framework 4.x 与 WOP 客户端自带的 Python 环境运行，不捆绑第三方运行库，也不驻留后台服务。
+- 全程只读写客户端模组与工坊工作目录，绝不改动或删除玩家 Save/ 存档目录。
+
+2. 三类模组同屏统一管理
+- 原生识别：载具/武器包（mod.json）、脚本/AI 模组（script_mod.json）与社区散装差异归档（gamedata/、game/、gui/）。
+- 支持直接将 .zip 模组压缩包拖入窗口一键导入；支持同编号新包安全覆盖升级与实盘内容比对。
+- 自动锁定保护 m1agds / zbd100 等官方内置载具（兼容 0.9.5+ Mod/ 目录与 0.9.6 data/builtin-vehicles/），绝不误删原生内容。
+
+3. 纯内存 ~40 倍提速重封 aces.vromfs.bin
+- 在内存中流式解码并重封 VROMFS 归档，告别传统解包 2.6 万个小文件落盘导致数分钟卡顿的痛点，开关模组几秒即可完成。
+
+4. 多模组按载具块自动合并 & SLIM_ZST 名表无损重映射
+- 多个模组同时改写同一架原版飞机（例如 ADM-141 诱饵弹与 J-16 PL-15 挂载包）时，工坊自动按载具单元块合并 char/wpcost.blk 与本地化语言表，并在打包阶段对 SLIM_ZST 名表索引（nm）执行无损重映射与实机解码校验。
+- 若两个模组确实同时覆盖同一份底层 .blk、.dxp 贴图或 .grp 模型，应用更改前会精确拦截并列出冲突双方。
+
+5. 最小增量兼容补丁 + 0.9.6 原生 overlay 同步 + 8 文件启动红线防护
+- 首次启用模组仅按需打入最小增量补丁（不碰步兵、动态分房权重、通行证等原生逻辑）：
+  (1) backend/mod_loader.py（修正飞机路径至 gamedata/flightmodels/ 与多模组词表，兼容 0.9.6 shopOrder 字段）
+  (2) tools/rebuild_mod_resources.py（0.9.5/0.9.5+ 按合并词表重建；0.9.6 原生 overlay 版自动识别为 builtIn: true，保留官方实现不篡改）
+  (3) backend/service.py（停用已购模组载具后仍可正常登录，并兼容 0.9.6 custom_room 与海战编制钩子）
+  (4) backend/weapon_entitlements.py（0.9.5+ / 0.9.6：放行 mod_* 自定义挂载与预设出击，原版锁定规则不变）
+  (5) backend/bots.py & backend/rewards.py（海战 AI 0.5.0-rc1 启用时按需挂接，兼容 0.9.6 参数签名）
+- 在 WOP 0.9.6 下同步写出官方 data/client-base/<版本>/overlay/manifest.json（含 nmExtras）与 overlaySHA256，兼容 WTO-Launcher 启动校验与 verify_client.py --allow-overlay。
+- 主动拦截旧版或第三方 gui 散装包/整包误覆写 gui.vromfs.bin 内的 8 个免费声明与版本公告校验文件，防止出现 WOP_FREE_NOTICE_INVALID 验证失败。
+
+6. 14 项全只读系统体检 + 脱敏排障报告 + 一键还原纯净原版
+- 体检页支持一键检查：客户端与 43173 服务占用、目录权限与残留锁、4 补丁状态、旧版 v1.6 混装污染、6 份核心 VROMFS 哈希与免费声明、.dxp 命名规范、多模组冲突、SLIM_ZST 解码、脚本兼容锚点、最新 .clog 全量日志解码排错（内置标准 XOR 密钥自动判别），以及 DX12 + 光追切换高模黑屏风险预检。
+- 支持导出隐私自动脱敏的 .md 排障报告（自动隐藏本地绝对路径、Windows 用户名及存档账号编号）。
+- 支持「仅关闭全部模组（保留登录容错）」与「完全还原纯净原版（含移除补丁并按原版 SHA-256 复原档案）」，方便运行 WtSynth 升级前稳妥清场，已导入的模组压缩包均会归档保留。
+
+
+【二、4 步快速上手】（图文详细教程请打开同目录 使用教程.md）
+
+1. 彻底关闭游戏（aces.exe）与后台 43173 本地登录服务。
+2. 将本压缩包全部解压到游戏根目录之外的独立文件夹，双击 WOPModWorkshop.exe。
+3. 如左上角未自动识别版本徽章，点击右上角「切换目录」选中包含 WarThunderOffline.exe、data/、client/ 的 WOP 根目录。
+4. 把 .zip 模组包拖入窗口导入，勾选要启用的模组，点击右下角「应用更改」等待底部进度条校验完成即可启动游戏。
+
+
+【三、常见问题与游玩提醒】
+
+- 机库切高模（如 Su-47 S-37）遇卡屏/黑屏：多为 DX12 + 光追下加载 10MB 以上 4K 大贴图导致单帧等待超过 5 秒触发显卡设备重置（DXGI_ERROR_DEVICE_REMOVED），建议在游戏画面设置切回 DX11 或关闭光追（RT）。
+- 游戏装在受保护目录报拒绝访问（Access Denied）：点击右上角「管理员模式重启」即可，平时普通权限运行即可。
+- 升级游戏本体（WtSynth）前：请先到「体检与纯净还原」点击「完全还原纯净原版（含移除补丁）」。
+
+
+【四、安全声明、源码透明与 Microsoft Defender 验证】
+
+1. 源码透明与行为边界
+- 本工具为完全开源项目（源码位于 https://github.com/TinMinL/wop-mods 的 mod-manager/ 目录），使用 Windows 原生 csc.exe 直接编译生成，未使用 UPX 等任何加壳或混淆，开发者可随时执行 build.ps1 从源码编译复现同构可执行文件。
+- 无联网遥测、不向游戏进程注入 DLL 或修改内存、不驻留后台进程、不读写浏览器或系统账号凭据、不触碰 Save/ 存档。
+
+2. 关于 Windows SmartScreen 提示的说明
+- 本项目为个人开源非商业软件，未购买商业代码签名证书。初次运行从网络下载的无数字签名 .exe 时，Windows SmartScreen 可能会弹出「未知发布者」提示，属于无商业签名开源程序的常见现象。请先按下方哈希核对程序未被二次篡改，也可自行将文件上传至 VirusTotal / VirSCAN 等多引擎在线平台复验。
+
+3. WOPModWorkshop.exe 实测扫描与 SHA-256 指纹
+- 文件名：WOPModWorkshop.exe
+- 精确大小：204,288 bytes（199.5 KB）
+- SHA-256：7cad8ac17287671e4bc306e9058f0ba4e0adee5770a120bd6ab8dc74b0b3ce6e
+- Microsoft Defender 自定义扫描（MpCmdRun.exe -Scan -ScanType 3）：
+  Engine platform：4.18.26100.4 | AM Engine：1.1.26100.4 | Signature：1.463.583.0
+  结果：Exit code: 0 | found no threats.
+
+4. 玩家自助核对 SHA-256 命令（在解压目录打开 PowerShell 或 CMD）：
+   PowerShell: Get-FileHash -Algorithm SHA256 .\WOPModWorkshop.exe
+   CMD:        certutil -hashfile WOPModWorkshop.exe SHA256
+
+
+【五、版权与使用范围声明】
+
+- 作者：TinMinL
+- 许可协议：TinMinL NC-Copyleft v1.0（必须保留作者署名与原仓库链接，严禁任何渠道商业倒卖，二改再分发须同协议开源全部源码与文档）。
+- 运行边界：仅限 War Thunder Offline（WOP）离线单机客户端学习与交流使用，严禁用于任何官方联机服务器。

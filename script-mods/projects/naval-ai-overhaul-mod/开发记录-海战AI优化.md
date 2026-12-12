@@ -4,8 +4,8 @@
 
 > **0.9.6 社区会话保存修复，2026-12-03。** 本机已备份并修正启动脚本。设置保存、退出、下次启动读回已用实际安装的脚本在临时目录验证。[修复与还原记录](#session-settings-096)
 
-> **0.5.0-rc1 私仓候选版（已补充 WOP 0.9.6 适配），2026-12-03。** 海战 21/21（跳过 5 项本地可选实盘/外部条件项）、加载器 17/17 通过，已同步完成 `0.9.6` `scripts/offline/missionbuilder.nut`（`bot.unit` -> `actorUnit`）第 3 候选锚点适配并更新 `dist/naval_ai_overhaul-0.5.0-rc1.zip`（`43,229 bytes`，SHA-256 `f7587598fe5bb09035599975d5c3d04f2ff3d856c71cefdca2aa0467caecfff8`，已同步至 `release/latest/`）。实机画面、对战手感和战后界面待作者验收。
-> 本机包在 `dist/naval_ai_overhaul-0.5.0-rc1.zip`。WOP 统一模组工坊同步重编至 `v1.1.0-beta`（适配 `0.9.6` `bots.py`/`service.py` 锚点）。[本轮收工结语与实机验收清单](#rc1-acceptance) · [0.9.6 升级与适配指南](../../../docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md) · [私仓发行附件](https://github.com/TinMinL/wop-mods/releases)
+> **0.5.0-rc1 历史候选版（已补充 WOP 0.9.6 适配），2026-12-03。** 海战 21/21（跳过 5 项本地可选实盘/外部条件项）、加载器 17/17 通过，已同步完成 `0.9.6` `scripts/offline/missionbuilder.nut`（`bot.unit` -> `actorUnit`）第 3 候选锚点适配并更新 `dist/naval_ai_overhaul-0.5.0-rc1.zip`（`43,229 bytes`，SHA-256 `f7587598fe5bb09035599975d5c3d04f2ff3d856c71cefdca2aa0467caecfff8`，已同步至 `release/latest/`）。实机画面、对战手感和战后界面待作者验收。
+> 本机包在 `dist/naval_ai_overhaul-0.5.0-rc1.zip`。WOP 统一模组工坊同步重编至 `v1.1.0-beta`（适配 `0.9.6` `bots.py`/`service.py` 锚点）。[本轮收工结语与实机验收清单](#rc1-acceptance) · [0.9.6 升级与适配指南](../../../docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)
 
 ### 0.4.1 历史状态
 

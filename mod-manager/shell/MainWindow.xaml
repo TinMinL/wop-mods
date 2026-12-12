@@ -1,0 +1,542 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WOP 模组工坊"
+        Width="1220" Height="780"
+        MinWidth="1020" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="#F2F1EC"
+        Foreground="#1C211F"
+        FontFamily="Microsoft YaHei UI"
+        FontSize="13"
+        AllowDrop="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="CanvasBrush" Color="#F2F1EC" />
+        <SolidColorBrush x:Key="RailBrush" Color="#E9E8E1" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#FCFBF8" />
+        <SolidColorBrush x:Key="SurfaceMutedBrush" Color="#F5F4EE" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#DCDAD1" />
+        <SolidColorBrush x:Key="BorderStrongBrush" Color="#C6C4B9" />
+        <SolidColorBrush x:Key="InkBrush" Color="#1C211F" />
+        <SolidColorBrush x:Key="SecondaryInkBrush" Color="#5A6360" />
+        <SolidColorBrush x:Key="MutedInkBrush" Color="#858E8A" />
+        <SolidColorBrush x:Key="PineBrush" Color="#22544A" />
+        <SolidColorBrush x:Key="PineHoverBrush" Color="#1A4139" />
+        <SolidColorBrush x:Key="PineTintBrush" Color="#E5EFEA" />
+        <SolidColorBrush x:Key="AmberBrush" Color="#B8651B" />
+        <SolidColorBrush x:Key="AmberTintBrush" Color="#FBF1E6" />
+        <SolidColorBrush x:Key="AmberBorderBrush" Color="#E6C5A3" />
+        <SolidColorBrush x:Key="CrimsonBrush" Color="#A63838" />
+        <SolidColorBrush x:Key="CrimsonTintBrush" Color="#FCEEEE" />
+        <SolidColorBrush x:Key="CrimsonBorderBrush" Color="#E6BDBD" />
+        <SolidColorBrush x:Key="ScriptSlateBrush" Color="#43667A" />
+        <SolidColorBrush x:Key="ScriptTintBrush" Color="#EAF0F4" />
+
+        <Style x:Key="ToolBtn" TargetType="Button">
+            <Setter Property="Background" Value="#FCFBF8" />
+            <Setter Property="Foreground" Value="#1C211F" />
+            <Setter Property="BorderBrush" Value="#D3D1C7" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EFEFE9" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#B9B7AC" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E6E5DD" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryBtn" TargetType="Button" BasedOn="{StaticResource ToolBtn}">
+            <Setter Property="Background" Value="#22544A" />
+            <Setter Property="Foreground" Value="#FCFBF8" />
+            <Setter Property="BorderBrush" Value="#22544A" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1A4139" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#1A4139" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#13322B" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.42" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AmberBtn" TargetType="Button" BasedOn="{StaticResource ToolBtn}">
+            <Setter Property="Background" Value="#FBF1E6" />
+            <Setter Property="Foreground" Value="#9A4E10" />
+            <Setter Property="BorderBrush" Value="#E2B98F" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F5E4D0" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DangerBtn" TargetType="Button" BasedOn="{StaticResource ToolBtn}">
+            <Setter Property="Background" Value="#FCEEEE" />
+            <Setter Property="Foreground" Value="#912C2C" />
+            <Setter Property="BorderBrush" Value="#E2B2B2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F7DFDF" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NavBtn" TargetType="RadioButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#3E4744" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E0DFD7" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FCFBF8" />
+                                <Setter Property="Foreground" Value="#1C211F" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FilterChip" TargetType="ToggleButton">
+            <Setter Property="Background" Value="#FCFBF8" />
+            <Setter Property="Foreground" Value="#5A6360" />
+            <Setter Property="BorderBrush" Value="#D6D4CA" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E5EFEA" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#22544A" />
+                                <Setter Property="Foreground" Value="#22544A" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FlatSwitch" TargetType="CheckBox">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid>
+                            <Border x:Name="Track" Width="38" Height="20" CornerRadius="10"
+                                    Background="#CECDC3" BorderBrush="#BCBBAF" BorderThickness="1">
+                                <Border x:Name="Thumb" Width="14" Height="14" CornerRadius="7"
+                                        Background="#FCFBF8" HorizontalAlignment="Left" Margin="2,0,0,0" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#22544A" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#22544A" />
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Thumb" Property="Margin" Value="0,0,2,0" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="54" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="58" />
+        </Grid.RowDefinitions>
+
+        <!-- TOP HEADER -->
+        <Border Grid.Row="0" Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="0,0,0,1" Padding="16,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Border Width="28" Height="28" Background="#22544A" CornerRadius="5" Margin="0,0,10,0">
+                        <Path Data="M 6,17 L 14,7 L 22,17 M 9,18 L 19,18"
+                              Stroke="#FCFBF8" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                    </Border>
+                    <TextBlock Text="WOP 模组工坊" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Border x:Name="BuildBadge" Background="#EFEFE9" BorderBrush="#D7D5CB" BorderThickness="1" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                        <TextBlock x:Name="BuildBadgeText" Text="检测中..." FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#3E4744" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button x:Name="ElevateBtn" Style="{StaticResource AmberBtn}" Margin="0,0,8,0" Visibility="Collapsed" Content="管理员模式重启" />
+                    <Button x:Name="ImportBtn" Style="{StaticResource ToolBtn}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 8,2 L 8,10 M 5,7 L 8,10 L 11,7 M 3,13 L 13,13" Stroke="#1C211F" StrokeThickness="1.5" Width="15" Height="15" Margin="0,0,6,0" />
+                            <TextBlock Text="导入 ZIP" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BrowseRootBtn" Style="{StaticResource ToolBtn}" Margin="0,0,8,0" Content="切换目录" />
+                    <Button x:Name="RefreshBtn" Style="{StaticResource ToolBtn}" ToolTip="重新扫描磁盘状态">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 13,8 A 5,5 0 1 1 11.5,4.2 M 12,2 L 12,5.5 L 8.5,5.5" Stroke="#1C211F" StrokeThickness="1.5" Width="15" Height="15" Margin="0,0,5,0" />
+                            <TextBlock Text="刷新" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <Border Background="#F5F4EE" BorderBrush="#DFDDD4" BorderThickness="1" CornerRadius="4" Margin="14,11" Padding="10,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="GameRootText" Text="未选择游戏目录" FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
+                               Foreground="#5A6360" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Border>
+            </DockPanel>
+        </Border>
+
+        <!-- BODY -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="196" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="330" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT RAIL -->
+            <Border Grid.Column="0" Background="#E9E8E1" BorderBrush="#DCDAD1" BorderThickness="0,0,1,0" Padding="12,14">
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="分类视图" FontSize="11" Foreground="#7A837F" Margin="10,0,0,6" />
+                        <RadioButton x:Name="NavAll" Style="{StaticResource NavBtn}" IsChecked="True" Tag="all">
+                            <DockPanel LastChildFill="False" Width="150">
+                                <TextBlock Text="全部模组" DockPanel.Dock="Left" />
+                                <TextBlock x:Name="CountAll" Text="0" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#6D7672" />
+                            </DockPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavVehicle" Style="{StaticResource NavBtn}" Tag="vehicle">
+                            <DockPanel LastChildFill="False" Width="150">
+                                <TextBlock Text="载具与武器" DockPanel.Dock="Left" />
+                                <TextBlock x:Name="CountVehicle" Text="0" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#6D7672" />
+                            </DockPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavScript" Style="{StaticResource NavBtn}" Tag="script">
+                            <DockPanel LastChildFill="False" Width="150">
+                                <TextBlock Text="脚本与 AI" DockPanel.Dock="Left" />
+                                <TextBlock x:Name="CountScript" Text="0" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#6D7672" />
+                            </DockPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavBuiltin" Style="{StaticResource NavBtn}" Tag="builtin">
+                            <DockPanel LastChildFill="False" Width="150">
+                                <TextBlock Text="官方内置" DockPanel.Dock="Left" />
+                                <TextBlock x:Name="CountBuiltin" Text="0" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#6D7672" />
+                            </DockPanel>
+                        </RadioButton>
+
+                        <Border Height="1" Background="#D5D4CA" Margin="6,12" />
+
+                        <TextBlock Text="维护" FontSize="11" Foreground="#7A837F" Margin="10,0,0,6" />
+                        <RadioButton x:Name="NavDiag" Style="{StaticResource NavBtn}" Tag="diag">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M 2,8 L 5,8 L 7,3 L 9,13 L 11,8 L 14,8" Stroke="#3E4744" StrokeThickness="1.5" Width="15" Height="15" Margin="0,0,8,0" />
+                                <TextBlock Text="体检与纯净还原" />
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <Border DockPanel.Dock="Bottom" Background="#F2F1EC" BorderBrush="#D5D4CA" BorderThickness="1" CornerRadius="5" Padding="10,9">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Ellipse x:Name="ProcessDot" Width="7" Height="7" Fill="#22544A" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="ProcessStatusTitle" Text="客户端空闲" FontSize="12" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock x:Name="ProcessStatusSub" Text="支持拖放 .zip 模组包至此窗口导入" FontSize="11" Foreground="#66706C" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <!-- CENTER LIST PANEL -->
+            <Grid Grid.Column="1" x:Name="ListViewPanel" Background="#F2F1EC">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Padding="16,12,16,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" LastChildFill="True">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="8,0,0,0">
+                                <ToggleButton x:Name="FilterEnabledChip" Style="{StaticResource FilterChip}" Content="仅看已启用" Margin="0,0,6,0" />
+                                <ToggleButton x:Name="FilterChangedChip" Style="{StaticResource FilterChip}" Content="仅看变更" />
+                            </StackPanel>
+                            <Border Background="#FCFBF8" BorderBrush="#D6D4CA" BorderThickness="1" CornerRadius="5" Height="30" Padding="9,0">
+                                <Grid>
+                                    <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" FontSize="12.5" />
+                                    <TextBlock x:Name="SearchPlaceholder" Text="按名称、ID、载具或能力筛选..." Foreground="#8D9692" VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0" />
+                                </Grid>
+                            </Border>
+                        </DockPanel>
+
+                        <!-- Conflict / Warning banner -->
+                        <Border x:Name="PrecheckBanner" Grid.Row="1" Margin="0,8,0,0" Padding="10,7" CornerRadius="5" BorderThickness="1" Visibility="Collapsed">
+                            <TextBlock x:Name="PrecheckBannerText" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <ListBox x:Name="ModListBox" Grid.Row="1" BorderThickness="0" Background="Transparent" Padding="16,2,16,12"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.CanContentScroll="False">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0,0,0,7" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Grid>
+
+            <!-- CENTER DIAGNOSTICS PANEL (hidden unless NavDiag checked) -->
+            <ScrollViewer Grid.Column="1" x:Name="DiagViewPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="18,16">
+                <StackPanel>
+                    <TextBlock Text="系统体检与纯净还原" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBlock Text="仅在需要时触动核心兼容文件，绝不覆盖 0.9.5+ 原生步兵、动态权重或战斗通行证逻辑。" Foreground="#5A6360" FontSize="12" Margin="0,0,0,14" TextWrapping="Wrap" />
+
+                    <!-- Smart Pitfall Doctor, Auto-Repair & Report Export -->
+                    <Border Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="智能排雷体检与故障报告" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="一键扫描 14 项常见卡顿/黑屏/退回大厅隐患（登录容错、飞机路径、Mod 挂载校验放行、多模组 nm 偏移、贴图重名、DX12 光追黑屏风险与 .clog 特征），支持安全修复及导出隐私脱敏排障报告。"
+                                       Foreground="#5A6360" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="RunDoctorBtn" Style="{StaticResource PrimaryBtn}" Margin="0,0,8,0" Content="一键排雷体检" />
+                                <Button x:Name="RunAutoRepairBtn" Style="{StaticResource AmberBtn}" Margin="0,0,8,0" Content="尝试一键修复" />
+                                <Button x:Name="ExportReportBtn" Style="{StaticResource ToolBtn}" Content="导出排障报告 (.md)" />
+                            </StackPanel>
+                            <StackPanel x:Name="DoctorResultList" Margin="0,10,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 4-file patch status card -->
+                    <Border Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="0.9.5+ 最小兼容补丁（4 文件）" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <StackPanel x:Name="PatchStatusList" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 6 archives table -->
+                    <Border Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="核心 VROMFS 档案哈希状态" FontWeight="SemiBold" DockPanel.Dock="Left" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <Button x:Name="RepairAclBtn" Style="{StaticResource ToolBtn}" Height="26" Padding="10,2" Margin="0,0,6,0" Content="修复权限与残留锁" />
+                                    <Button x:Name="RunVerifyBtn" Style="{StaticResource ToolBtn}" Height="26" Padding="10,2" Content="运行全量校验" />
+                                </StackPanel>
+                            </DockPanel>
+                            <StackPanel x:Name="ArchiveHealthList" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Script compat dry-run & clog -->
+                    <Border Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock Text="脚本兼容性预检与 .clog 诊断" FontWeight="SemiBold" DockPanel.Dock="Left" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <Button x:Name="RunCheckCompatBtn" Style="{StaticResource ToolBtn}" Height="26" Padding="10,2" Margin="0,0,6,0" Content="脚本预检 (check-compat)" />
+                                    <Button x:Name="RunClogBtn" Style="{StaticResource ToolBtn}" Height="26" Padding="10,2" Content="读取最新 .clog" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBox x:Name="DiagLogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     MinHeight="110" MaxHeight="200" FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
+                                     Background="#F5F4EE" BorderBrush="#DCDAD1" BorderThickness="1" Padding="8"
+                                     Text="点击上方按钮运行脚本兼容矩阵检查，或提取最新一场实战的 .clog 关键日志。" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Clean Restore Panel -->
+                    <Border Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="1" CornerRadius="6" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="纯净基线恢复（绝不删除玩家 Save 存档）" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <TextBlock Text="“一键关闭全部模组”将保留登录保护补丁与 Mod 文件夹以便随时再开启；“完全还原纯净原版”会归档用户模组并退回全部 4 个补丁文件，用于 WtSynth 版本升级前准备。"
+                                       Foreground="#5A6360" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="DisableAllBtn" Style="{StaticResource AmberBtn}" Margin="0,0,10,0" Content="一键关闭全部模组（保留登录保护）" />
+                                <Button x:Name="FullStockBtn" Style="{StaticResource DangerBtn}" Content="完全还原纯净原版（含移除补丁）" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- RIGHT INSPECTOR -->
+            <Border Grid.Column="2" Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="1,0,0,0" Padding="16,14">
+                <DockPanel LastChildFill="True">
+                    <StackPanel x:Name="InspectorEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Visible">
+                        <TextBlock Text="在中间列表选中一个模组" FontWeight="SemiBold" Foreground="#4A5450" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                        <TextBlock Text="可查看载具/挂载明细、wpcost 合并归属、脚本影响档案与热配置入口" FontSize="12" Foreground="#858E8A" TextAlignment="Center" TextWrapping="Wrap" Width="250" />
+                    </StackPanel>
+
+                    <ScrollViewer x:Name="InspectorBody" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <StackPanel>
+                            <Border x:Name="InspKindPill" CornerRadius="4" Padding="7,2" HorizontalAlignment="Left" Margin="0,0,0,8">
+                                <TextBlock x:Name="InspKindText" FontSize="11" FontWeight="SemiBold" />
+                            </Border>
+
+                            <TextBlock x:Name="InspTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBlock x:Name="InspMeta" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="#626B68" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                            <Border x:Name="InspAlertBox" CornerRadius="5" BorderThickness="1" Padding="10,7" Margin="0,0,0,10" Visibility="Collapsed">
+                                <TextBlock x:Name="InspAlertText" FontSize="12" TextWrapping="Wrap" />
+                            </Border>
+
+                            <TextBlock Text="模组说明" FontSize="11.5" Foreground="#7A837F" Margin="0,0,0,4" />
+                            <TextBlock x:Name="InspDesc" FontSize="12.5" Foreground="#2B322F" TextWrapping="Wrap" LineHeight="19" Margin="0,0,0,14" />
+
+                            <Border Height="1" Background="#E6E4DC" Margin="0,0,0,12" />
+
+                            <TextBlock Text="技术规格与资源映射" FontSize="11.5" Foreground="#7A837F" Margin="0,0,0,6" />
+                            <StackPanel x:Name="InspSpecs" Margin="0,0,0,14" />
+
+                            <Border Height="1" Background="#E6E4DC" Margin="0,0,0,12" />
+
+                            <TextBlock Text="快捷操作" FontSize="11.5" Foreground="#7A837F" Margin="0,0,0,8" />
+                            <StackPanel x:Name="InspActions">
+                                <Button x:Name="InspCheckCompatBtn" Style="{StaticResource ToolBtn}" Margin="0,0,0,6" HorizontalContentAlignment="Center" Content="脚本兼容预检 (check-compat)" Visibility="Collapsed" />
+                                <Button x:Name="InspEditCfgBtn" Style="{StaticResource ToolBtn}" Margin="0,0,0,6" HorizontalContentAlignment="Center" Content="编辑热配置文件 (JSON)" Visibility="Collapsed" />
+                                <Button x:Name="InspResetCfgBtn" Style="{StaticResource ToolBtn}" Margin="0,0,0,6" HorizontalContentAlignment="Center" Content="恢复默认热配置" Visibility="Collapsed" />
+                                <Button x:Name="InspOpenDirBtn" Style="{StaticResource ToolBtn}" Margin="0,0,0,6" HorizontalContentAlignment="Center" Content="在资源管理器中打开目录" />
+                                <Button x:Name="InspRemoveBtn" Style="{StaticResource DangerBtn}" Margin="0,4,0,0" HorizontalContentAlignment="Center" Content="移除此模组" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- BOTTOM COMMIT BAR -->
+        <Border Grid.Row="2" Background="#FCFBF8" BorderBrush="#DCDAD1" BorderThickness="0,1,0,0" Padding="16,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button x:Name="DiscardBtn" Style="{StaticResource ToolBtn}" Margin="0,0,8,0" Content="放弃暂存" IsEnabled="False" />
+                    <Button x:Name="UndoBtn" Style="{StaticResource ToolBtn}" Margin="0,0,8,0" Content="撤销上次" IsEnabled="False" />
+                    <Button x:Name="ScriptSettingsBtn" Style="{StaticResource ToolBtn}" Margin="0,0,8,0" Content="编队 / 海战设置" />
+                    <Button x:Name="ApplyBtn" Style="{StaticResource PrimaryBtn}" MinWidth="128" Content="应用更改" IsEnabled="False" />
+                </StackPanel>
+
+                <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+                    <TextBlock x:Name="FooterStatusText" Text="就绪 — 所有启停状态与磁盘档案一致。" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <ProgressBar x:Name="FooterProgress" Height="4" Minimum="0" Maximum="4" Value="0" Margin="0,5,0,0"
+                                 Foreground="#22544A" Background="#E4E3DA" BorderThickness="0" Visibility="Collapsed" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

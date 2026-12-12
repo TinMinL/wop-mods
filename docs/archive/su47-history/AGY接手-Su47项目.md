@@ -136,10 +136,10 @@ DeepSeek 原对话名为「制作Su-47战机mod建模」。会话存档本轮确
 
 下列链接相对于本文件。能打开工作区时按推荐顺序读：
 
-1. [现有开发记录 Su-47](../../WarThunderOffline/work/avariv-su47/开发记录-Su47.md) · [DeepSeek 双路线原交接](../../WarThunderOffline/work/avariv-su47/DeepSeek交接原稿.md) · [Codex 校错与会话事件索引](../../WarThunderOffline/work/avariv-su47/DeepSeek交接复核.md)
-2. [已恢复的旧白模说明](../../WarThunderOffline/work/avariv-su47/DeepSeek原记录-Su47白模构建说明.md) · [早期接手审核](../../WarThunderOffline/work/avariv-su47/Su47-接手审核-20261121.md) · [34120 原生日志摘录](../../WarThunderOffline/work/avariv-su47/审核-34120日志摘录.txt)
-3. [WOP 模型资产接口](../../wop模组制作通用接口兼管理器-v1.6/docs/WOP模型资产接口-v1.0.md) · [群友 0.9.5 载具模组手册](<../../群友mod示例教程工具/WOP 0.9.5 载具模组开发与交接手册.md>) · [CFA-44 / X-02A 导入与挂点开发日志](../../wop模组制作通用接口兼管理器-v1.6/CFA44_X02A模型导入与挂架开发日志.md)
-4. [自建飞机可转发版参考](开发记录.md) · [独立 J-16 项目开发记录](../../J16pl15开发记录.md)
+1. [现有开发记录 Su-47](../../../mods/su47-ace/开发记录-Su47.md) · [DeepSeek 双路线原交接](DeepSeek交接原稿.md) · [Codex 校错与会话事件索引](DeepSeek交接复核.md)
+2. [已恢复的旧白模说明](DeepSeek原记录-Su47白模构建说明.md) · [早期接手审核](Su47-接手审核-20261121.md) · [34120 原生日志摘录](../../../mods/su47-ace/审核-34120日志摘录.txt)
+3. [WOP 模型资产接口](../../guides/wop-v1.6-transitional/WOP模型资产接口-v1.0.md) · [群友 0.9.5 载具模组手册](../../guides/WOP-0.9.5-载具模组开发与交接手册.md) · [CFA-44 / X-02A 导入与挂点开发日志](../../guides/CFA44_X02A模型导入与挂架开发日志.md)
+4. [自建飞机可转发版参考](../../../mods/su47-original/开发记录-原创Su47.md) · [独立 J-16 项目开发记录](../../../mods/pl15-j16/开发记录.md)
 
 具体脚本也可在内层看 `work/avariv-su47/build_su47_mod.py`、`hardpoints.py`（只供 WT Live 历史回读）、`backend/mod_loader.py`、`tools/prepare_mods.py`、`tools/rebuild_mod_resources.py`、`tools/Sync-ModResources.ps1` 与 `tools/decode_probe_logs.py`。旧 ACL 修复和安装脚本可能会改正式客户端权限或复制资源，阅读即可。
 

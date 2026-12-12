@@ -2,7 +2,7 @@
 
 > **作者**：TinMinL ｜ **协作者致谢**：阿末（`GSEMS`） ｜ **官方公开仓**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > **定位**：给制作者（以及接力干活的 AGY / Codex / DeepSeek 等一众 AI 战友）看的**全局作战沙盘与检索总枢纽**。  
-> **当前基线**：WOP `0.9.5` / `0.9.5+` / `0.9.6` / `0.9.6b`（最新主力基线 `0.9.6b`，客户端 `2.61.0.11`）｜ **最后整编**：`2026-12-07`  
+> **当前基线**：WOP `0.9.5` / `0.9.5+` / `0.9.6` / `0.9.6b`（最新主力基线 `0.9.6b`，客户端 `2.61.0.11`）｜ **目录核对**：`2026-12-12`
 > **AI 开工必读**：[AI按需检索目录.md](AI按需检索目录.md)（按任务与报错症状直达，禁止全扫 `.md`）· [../AGENTS.md](../AGENTS.md)
 
 ---
@@ -14,24 +14,28 @@
    所以不管是自己写还是派 AI 写：**把原生 BLK、`.das`/`.nut` 脚本、`.blend` 模型和 `build.py` 跟打包清单层解耦**！把 `wop-mods/` 当成持久源码仓维护，哪怕明天管理器换天，咱们也只需改一层打包壳子就能拎包入住。
 2. **别把“源码、游戏本体、成品包”混成一锅粥**  
    - **公开源码与知识库真源**：`https://github.com/TinMinL/wop-mods`（本仓，聚焦教程、避坑文档、模组源码与检索索引；不含第三方/私有成品包）
-   - **最新单层成品 ZIP 集中营**：作者本机 `D:\WarThunderOffline\release\latest\`（公开仓当前不开放成品 `.zip` 下载）
+   - **公开范围**：只提供源码与教学。下表为版本索引，历史文档中的成品名用于核对测试记录。
    - **真正跑游戏的正式目录**：作者本机 `0.9.6b`（最新主力） / `0.9.6` / `0.9.5+` / `0.9.5`（**默认只读敬畏**，实验先走隔离沙箱和 `-DataDir`）
 
 ---
 
+<a id="current"></a>
+
 ## 一、全模组作战版图（截至 2026-12-07）
 
-| 模组线 | 仓库源码目录 | 主开发记录（看现状点这里） | 最新参考成品名 | 当前一句话现状 |
+| 模组线 | 仓库源码目录 | 主开发记录（看现状点这里） | 源码版本或阶段 | 当前一句话现状 |
 | --- | --- | --- | --- | --- |
-| **脚本叠加器 & AI 模组底座** | [../script-mods/](../script-mods/) | [开发记录-脚本模组叠加器.md](../script-mods/开发记录-脚本模组叠加器.md) | `wop-script-mod-loader.zip`、`WOP-AI-Mod-Pack-2026-11-29-OpenBeta.zip` | 内存全流式打包 + `0.9.6` 会话配置与跨版本 `check-compat` 已就绪 |
-| **空战编队 & AC8 僚机指令** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) | `air_wingman_ac8_v0.6.4-mvp.zip` | **主力活跃**。同步 `v0.6.4-mvp` 源码，新增 4 档敌机进攻玩家欲望（`enemyPlayerAggro`）与上限控制、`/aggro` 局内指令及 `0.9.6` / `0.9.6b` 四版本适配校验 |
-| **海战 AI 优化重构** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) | `naval_ai_overhaul-0.5.0-rc2.zip` | 同步 `0.5.0-rc2` 源码，补充 `0.9.6` `missionbuilder.nut` 锚点、独立设置弹窗与会话配置兼容 |
-| **ADM-141 TALD/ITALD 诱饵弹** | 武器模型：[../mods/adm141-tald/](../mods/adm141-tald/)<br>脚本大脑：[../script-mods/projects/adm141-tald-mod/](../script-mods/projects/adm141-tald-mod/) | [mods/adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) | `adm141_tald_wop95_v0.2.2.zip`<br>`adm141_tald_decoy_v0.3.2-mvp.zip` | 已实飞击落诱饵验证 SEAD，本轮升级 2.61 PBR 材质消方格 + 完整 62 节点 `a_4b` DM 根除 4 秒跳伞，双包过沙盒与单测待复飞验收 |
-| **PL-15 / Kh-38 / J-16 挂载** | [../mods/pl15-j16/](../mods/pl15-j16/) | [mods/pl15-j16/开发记录.md](../mods/pl15-j16/开发记录.md) | `pl15_flankers_wop95_v2.1.0.zip`<br>`J16_20发pl15和kh38_v2.3.1.zip`<br>`J16_PL15可见翼下双联架_实验版_v2.4.0.zip` | `v2.1.0` / `v2.3.1` 稳定交付；`v2.4.0` 为翼下可见双联实验版 |
-| **AIM-9X Block III 移植** | [../mods/aim9x-block3/](../mods/aim9x-block3/) | [mods/aim9x-block3/开发记录.md](../mods/aim9x-block3/开发记录.md) | `aim9x_block3_wop95_v1.1.0.zip` | `0.9.0 -> 0.9.5` 单 ZIP 已过沙盒生命周期与回读校验 |
-| **Su-47 / S-37 苏联原型机** | [../mods/su47-s37/](../mods/su47-s37/) | [mods/su47-s37/开发记录.md](../mods/su47-s37/开发记录.md) | `su47_s37_苏联原型机_内测版_v1.0.8.zip` | **3D 机体主力**。炭黑 `"01"` 4K PBR + 自定义雷达/传感器（无第三方外壳二进制） |
-| **Su-47 自建模型 & Ace 线** | [../mods/su47-original/](../mods/su47-original/)<br>[../mods/su47-ace/](../mods/su47-ace/) | [开发记录-原创Su47.md](../mods/su47-original/开发记录-原创Su47.md)<br>[开发记录-Su47.md](../mods/su47-ace/开发记录-Su47.md) | `su47orig_b-0.4.0.zip`<br>`su47_ace-1.3.0.zip` | 原创线 `0.4.0` 打通 2.61 全动画与座舱管线后已结档封存；`su47_ace` 为早期参考线 |
-| **C2 Ariete（公羊 C2 主战坦克）** | [../mods/ariete-c2/](../mods/ariete-c2/) | [mods/ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) | `ariete_c2_wop96_v0.4.0.zip` | **WOP `0.9.6` / `0.9.6b` 陆战 3D 主力**：`v0.4.0` 120mm L/55A1 + 4.5s 自动装弹 + 车体全空尾舱弹药架 + 25mm Oerlikon KBA + 4 联装 Hero-120 + 铁拳 APS + Type 10 高模内构 + 2,000 hp 动力包 |
+| **统一模组工坊** | [源码地图](../mod-manager/README.md) | [开发记录](../mod-manager/开发记录-统一模组工坊.md) | 2026-12-07 源码 | 支持会话设置、旧开关修复及空战 0.6.4-mvp 设置。 |
+| **苏-57 工坊适配** | [转换器](../mods/su57-felon/README.md) | [适配记录](../mods/su57-felon/开发记录.md) | `1.0.2-workshop` | 已接回作者飞行模型并完成隔离副本回读，待机库与试飞复测。 |
+| **脚本叠加器 & AI 模组底座** | [../script-mods/](../script-mods/) | [开发记录-脚本模组叠加器.md](../script-mods/开发记录-脚本模组叠加器.md) | 脚本加载器 | 内存全流式打包 + `0.9.6` 会话配置与跨版本 `check-compat` 已就绪 |
+| **空战编队 & AC8 僚机指令** | [../script-mods/projects/air-wingman-ac8-mod/](../script-mods/projects/air-wingman-ac8-mod/) | [开发记录-空战编队与AC8指令.md](../script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) | 0.6.4-mvp | **主力活跃**。同步 `v0.6.4-mvp` 源码，新增 4 档敌机进攻玩家欲望（`enemyPlayerAggro`）与上限控制、`/aggro` 局内指令及 `0.9.6` / `0.9.6b` 四版本适配校验 |
+| **海战 AI 优化重构** | [../script-mods/projects/naval-ai-overhaul-mod/](../script-mods/projects/naval-ai-overhaul-mod/) | [开发记录-海战AI优化.md](../script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md) | 0.5.0-rc2 | 同步 `0.5.0-rc2` 源码，补充 `0.9.6` `missionbuilder.nut` 锚点、独立设置弹窗与会话配置兼容 |
+| **ADM-141 TALD/ITALD 诱饵弹** | 武器模型：[../mods/adm141-tald/](../mods/adm141-tald/)<br>脚本大脑：[../script-mods/projects/adm141-tald-mod/](../script-mods/projects/adm141-tald-mod/) | [mods/adm141-tald/开发记录.md](../mods/adm141-tald/开发记录.md) | 模型 0.2.2 / 脚本 0.3.2-mvp | 已实飞击落诱饵验证 SEAD，本轮升级 2.61 PBR 材质消方格 + 完整 62 节点 `a_4b` DM 根除 4 秒跳伞，双包过沙盒与单测待复飞验收 |
+| **PL-15 / Kh-38 / J-16 挂载** | [../mods/pl15-j16/](../mods/pl15-j16/) | [mods/pl15-j16/开发记录.md](../mods/pl15-j16/开发记录.md) | 2.1.0 / 2.3.1 / 2.4.0 实验 | `v2.1.0` / `v2.3.1` 稳定交付；`v2.4.0` 为翼下可见双联实验版 |
+| **AIM-9X Block III 移植** | [../mods/aim9x-block3/](../mods/aim9x-block3/) | [mods/aim9x-block3/开发记录.md](../mods/aim9x-block3/开发记录.md) | 1.1.0 | `0.9.0 -> 0.9.5` 单 ZIP 已过沙盒生命周期与回读校验 |
+| **Su-47 / S-37 苏联原型机** | [../mods/su47-s37/](../mods/su47-s37/) | [mods/su47-s37/开发记录.md](../mods/su47-s37/开发记录.md) | 1.0.8 | **3D 机体主力**。炭黑 `"01"` 4K PBR + 自定义雷达/传感器（无第三方外壳二进制） |
+| **Su-47 自建模型 & Ace 线** | [../mods/su47-original/](../mods/su47-original/)<br>[../mods/su47-ace/](../mods/su47-ace/) | [开发记录-原创Su47.md](../mods/su47-original/开发记录-原创Su47.md)<br>[开发记录-Su47.md](../mods/su47-ace/开发记录-Su47.md) | 0.4.0 / 1.3.0 | 原创线 `0.4.0` 打通 2.61 全动画与座舱管线后已结档封存；`su47_ace` 为早期参考线 |
+| **C2 Ariete（公羊 C2 主战坦克）** | [../mods/ariete-c2/](../mods/ariete-c2/) | [mods/ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) | 0.4.0 | **WOP `0.9.6` / `0.9.6b` 陆战 3D 主力**：`v0.4.0` 120mm L/55A1 + 4.5s 自动装弹 + 车体全空尾舱弹药架 + 25mm Oerlikon KBA + 4 联装 Hero-120 + 铁拳 APS + Type 10 高模内构 + 2,000 hp 动力包 |
 
 ---
 
@@ -96,7 +100,14 @@
 
 ---
 
-## 五、最新公开仓更新摘要（滚动更新）
+## 五、2026-12-12 · Codex · 目录与源码核对
+
+本轮只更新源码展示、教学和导航，没有发布模组或重新做游戏实测。工坊和苏-57 转换器见 [项目表](#current)。空战以 `0.6.4-mvp` 清单为准，海战为 `0.5.0-rc2`。入口页将历史界面、旧包指纹与当前源码分开。
+
+- 无游戏环境可按 [动手入门](动手入门.md) 检查空战和海战目录。结构检查与 Windows 桌面、游戏内复测分别记录。
+- 下一轮先核对具体版本与最新日志。工坊设置回读、苏-57 机库与试飞等实机结论见各项目记录，勿从构建成功推断。
+
+### 2026-12-03 交接原文（历史快照，版本和工作区状态仅对应当日）
 
 - **更新时间**：`2026-12-04` ｜ **本棒更新**：补齐 `C2 Ariete` 陆战 3D 管线源码、`2.61` 陆战避坑章节（`CHANGE @ M` / `DynModel` vs `CollisionGeom` 绕序 / `0.9.6` 工坊注入）与 WT Live 迁移说明
 - **当前现场**：

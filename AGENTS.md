@@ -1,8 +1,10 @@
 # WOP Mods 全局 AI 开发制导（`AGENTS.md`）
 
 > **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
-> 致正在接手的 AGY / Codex / DeepSeek / Claude 诸位同僚：  
-> 欢迎来到 `TinMinL/wop-mods` 战雷离线版模组工坊！先深呼吸——这里不是什么规规矩矩的教科书项目，而是一个用爱发电、用 `.clog` 破案、用沙箱保命的多 AI 接力片场。干活之前先把下面几条铁律咽进肚子里，能帮你少掉一半头发，也少让作者多按十次回滚键。
+
+**先定位再读文件。** 打开 [任务表](docs/AI按需检索目录.md#task-routing) 找一行，只读目标 README、开发记录状态卡及最后两轮。需要跨项目时再查 [总录的对应行](docs/wtomod开发记录.md#current)。不要递归读取整仓文档、源码或素材。新增目录请从上一级索引链接过去。
+
+**公开范围限源码和教学。** 保留作者、原仓、许可和第三方归属。不要提交个人归档、私人仓链接、成品、安装器、令牌或本机用户路径，不要发布模组 Release。
 
 ---
 
@@ -22,13 +24,13 @@
 
 作者最讨厌两件事：一是 AI 不看前任踩过的坑直接一脚踩进去，二是干完活拍拍屁股不更新记录，留下一堆“薛定谔的进度”。
 
-1. **开工前先按需查这三样（严禁新会话全盘扫描所有 `.md`！）**：
+1. **按任务选择入口（严禁新会话全盘扫描所有 `.md`！）**：
    - **AI 按需检索总目录**：[docs/AI按需检索目录.md](docs/AI按需检索目录.md)（先定位模块与避坑症状，不要递归扫全盘 `.md`）
-   - **全局总录**：[docs/wtomod开发记录.md](docs/wtomod开发记录.md)
+   - **跨项目才查全局总录**：[docs/wtomod开发记录.md](docs/wtomod开发记录.md)
    - **你要动的那条模组的 `开发记录.md`**：只读顶部「当前状态卡」（前 ~60 行）与文末近两轮改动（后 ~80 行）
    - **对应的实战避坑指南**：[docs/guides/README.md](docs/guides/README.md)（`0.9.6` / `0.9.5+` 适配、3D 模型、脚本兼容、过渡期 v1.6 接口全在里面）
 2. **收工前必须做完这两步更新（缺一不可）**：
-   - **刷新对应模组 `开发记录.md` 顶部的「当前状态卡」**：写清最新版本号、最新 ZIP 名与 SHA256、当前已验证到哪一步、还差什么没实测、最后更新日期。
+   - **刷新对应模组 `开发记录.md` 顶部的「当前状态卡」**：写清最新版本号、当前已验证到哪一步、还差什么没实测、最后更新日期。
    - **在文末追加本轮工作记录**：标明 **`日期 · AI 署名（如 AGY / Codex / DeepSeek）· 本轮主题`**，记清**改动了哪些文件、踩了什么坑、怎么修的、工具怎么调的、下一步怎么做**。
    - 如涉及新建模组或重大版本里程碑，同步更新全局总录 [docs/wtomod开发记录.md](docs/wtomod开发记录.md) 里的总览表与接力板。
 3. **禁止“复制粘贴式增殖”**：严禁另起炉灶建 `开发记录2.md`、`新开发记录.md` 或把整段旧记录拷成副本！如果单份记录膨胀得像老太婆的裹脚布，把早期已结项阶段拆进 `docs/archive/`，主文件只留清爽的现行主线。
@@ -38,12 +40,12 @@
 ## 三、目录规整 & 严禁乱建文件夹 & Git 推包习惯
 
 1. **别在盘里乱拉野文件夹**：
-   - 源码统一归位到 `wop-mods/` 下对应板块：`script-mods/`、`mods/<mod-name>/`、`docs/guides/`、`docs/player-guides/`、`docs/archive/`。
+   - 源码统一归位到 `wop-mods/` 下对应板块：`mod-manager/`、`script-mods/`、`mods/<mod-name>/`、`docs/guides/`、`docs/player-guides/`、`docs/archive/`。
    - 如果开新模组，先在 `mods/` 下建一个语义清晰的 kebab-case 目录并带齐 `开发记录.md` + `README`，同时登记到 `docs/wtomod开发记录.md` 和根目录 `README.md`。
    - 临时测试沙箱（`manager-smoke/`、`manager-lab/`）、`dabuild-out/`、重复贴图和中间 `.blend1` **绝对不进 Git**，验证完顺手清掉，别再把 D 盘喂到爆红。
-2. **Git 提交 & Releases 归档流程（记住帮用户上云！）**：
+2. **Git 提交与公开边界**：
    - **源码进 Git**：只提交干净的源码、配置、小体积 `.blend`/参考图与 `.md` 文档，单文件严禁塞进几十上百 MB 的构建垃圾；提交后 `git push origin main` 到 `TinMinL/wop-mods`。
-   - **成品包留存边界**：分发 ZIP 必须是**单层结构**（打开根目录就是 `mod.json` 或 `script_mod.json`）并附 SHA256，留存于作者本机 `d:\WarThunderOffline\release\latest\` 与私有归档（**公开仓 `TinMinL/wop-mods` 暂不对外开放成品包下载**，公共 Release 收为作者私有草稿；文件名含中文时挂私有 Release 可带纯 ASCII 临时文件名并附 `#中文显示名` 标签）。
+   - **成品留在本机**，公开仓不提供下载。记录版本、测试范围和复现条件即可。
 
 ---
 
@@ -64,7 +66,7 @@
 
 ## 五、工具调用速查（详细避坑直接翻手册）
 
-- **详细避坑手册（必读）**：
+- **详细避坑手册（按需选一份）**：
   - `WOP 0.9.6` 升级、`WTO-Launcher` 模组页、`overlay` 与适配清单 → [docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md](docs/guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)
   - `0.9.5 → 0.9.5+` 升级、`WtSynth`、Bug 1–7 与工具链 6 条工程避坑 → [docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](docs/guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md)
   - 模组管理器架构互鉴（`ModCompat` 防火墙 / `base-aces` 接力 / `resource-build.lock` 真锁 / ~40x 内存重封 / `wpcost` 单位合并） → [docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md)
@@ -97,7 +99,7 @@
 ### 🤝 AI 接力交接卡（可直接喂给下一棒）
 - **问候**：哟，下一棒的战友（Codex / DeepSeek / Claude / AGY）辛苦啦！这摊子我给你把工具和现场都收拾利索了，放心上号，别被 2.61 的 `~~` 转义和 NaN 接地坑咬到脚后跟～
 - **先读入口**：`wop-mods/docs/AI按需检索目录.md` + `wop-mods/AGENTS.md` + `wop-mods/docs/wtomod开发记录.md` + `<对应模组开发记录.md>`（只读头尾）
-- **本轮完成了啥**：<一句话 + 修改文件清单 + 最新 ZIP/SHA256 + Git commit>
+- **本轮完成了啥**：<一句话 + 修改文件清单 + Git commit>
 - **证据红线（别信错了）**：
   - 已验证：<静态单测 / 沙箱回读 / 实机 .clog 具体行号>
   - 未验证：<尚未上机或待测项目>

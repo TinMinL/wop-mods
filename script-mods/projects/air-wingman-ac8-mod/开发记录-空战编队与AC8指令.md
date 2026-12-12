@@ -1,5 +1,7 @@
 # 空战 AI 编队飞行与 AC8 友军指令开发记录
 
+> **2026-12-12 文档核对** · [项目说明](package/air_wingman_ac8/README.md) 已对齐清单版本。下列哈希对应 12 月 7 日的旧构建。说明文件也在包中，重新打包会改变哈希。本轮未发新版。
+
 > **当前状态卡（2026-12-07） · `0.6.4-mvp` 已交付（适配 `0.9.5` / `0.9.5+` / `0.9.6` / `0.9.6b`）**
 > - `air_wingman_ac8` **0.6.4-mvp** 已打包。本地构建产物 `dist/air_wingman_ac8_v0.6.4-mvp.zip`，单层 11 文件（`addFiles: 7`、`textPatches: 34`、`blkAppendBlocks: 1`），`69,986` 字节，SHA-256 为 `3fa7dcf8171fabdbeb7860830278c027dcfd5ab8bd742700cc116513bfe45f04`。
 > - 本版新增 **敌机针对玩家进攻倾向（`enemyPlayerAggro`）** 并完成 **WOP `0.9.6` 与 `0.9.6b`（`E:\WOP0.9.6`）** 四版本适配验证：提供 4 档模式（`off` 原版关闭 / `standard` 积极 18 km / `aggressive` 猎杀 38 km / `hunter` 王牌围剿全图）与 `maxChasers` 上限（默认 3，可选 `1/2/3/4/6/0不限`），支持设置弹窗可视化切换及战局内 `/aggro`、`/aggromax` 快捷指令，并带 `activeHunters` 迟滞、轰炸机/返航/出界豁免与己方机场 `8 km` 防空区保护。
@@ -310,10 +312,10 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
    - 对照官方原版 `game/infantry/es/drone_launcher.das`（L246, L257），`2.61.0.11` 已向 daScript 公开 `*fmw |> setTm(false, tm)`（`FlightModelWrap::setTm`）与 `plane_net_phys.phys |> flight_model_setVelocityRough(vel)`（`acesfm::FlightModel::setVelocityRough`），零硬编码偏移即可合法实现：**瞬移时同步对齐航向/速度**，以及**街机/历史通用的平滑纵向速度辅助匹配（`cheatSpeedAssist`）**。
 
 ### 二、`0.2.7-mvp` 核心改动
-- **17 棵原生行为树（[offline_air_wingman.blk](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/aces/offline_air_wingman.blk)）**：生成 5 队形 × 3 槽位共 15 棵 `offlineAirWingman_f{0..4}_s{0..2}`（内置 `sequencer { repeat:b=yes selector { followTarget { offsetFromBot:b=no useTarget:b=yes offset:p3=... cheatSpeed:b=yes aggressiveness:r=4.0 } flyToPos { ... } } }`，无 `outsideBattleField`）、1 棵纯 `offlineAirWingmanFlyToPos` 回退树与结尾保留的 `offlineAirWingmanFormation`。
-- **同向超前防逃逸 + `wingman_cheat_speed_assist`（[mod_air_wingman_policy_common.das](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/game/mod_air_wingman_policy_common.das)）**：拆分 `closeAligned` / `aheadAligned`（同向且超前时不分距离禁止 `ab=true`、允许减速控速） / `rejoin`；新增每 0.25s 限幅纵轴加速（默认 `35 m/s²`）/减速（默认 `45 m/s²`）辅助函数与 `1.5 m/s` 死区。
-- **动态树切换、瞬移对齐与安全退出（[mod_air_wingman.das](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/game/mod_air_wingman.das)）**：接入 `%game.utils.utils_common` 的 `get_unit_target` 验证 `followLock`；退出编队或进入安全/拦截阶段时恢复 `useSearchRadar=true` 并通过 `resetObjectToFollow=true` 将 `pilot->target` 迁回敌方小队；瞬移启用 `*fmw |> setTm(false, rallyTm)` + `flight_model_setVelocityRough(alignVel)`；新增 `followLock=`、`angDeg=`、`turnDegS=`、`dvAssist=` 诊断日志字段。
-- **热配置扩展（[defaults.json](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/config/defaults.json)、[script_mod.json](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/script_mod.json)、[mod_air_wingman_orders.nut](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/gui/mod_air_wingman_orders.nut)）**：新增 `formationFlight` 子表（`useFollowTarget`、`cheatSpeedAssist`、`cheatSpeedMaxAccelMps2`、`cheatSpeedMaxDecelMps2`、`alignVelocityOnTeleport`），全部保持向后兼容合并。
+- **17 棵原生行为树（[offline_air_wingman.blk](package/air_wingman_ac8/files/aces/offline_air_wingman.blk)）**：生成 5 队形 × 3 槽位共 15 棵 `offlineAirWingman_f{0..4}_s{0..2}`（内置 `sequencer { repeat:b=yes selector { followTarget { offsetFromBot:b=no useTarget:b=yes offset:p3=... cheatSpeed:b=yes aggressiveness:r=4.0 } flyToPos { ... } } }`，无 `outsideBattleField`）、1 棵纯 `offlineAirWingmanFlyToPos` 回退树与结尾保留的 `offlineAirWingmanFormation`。
+- **同向超前防逃逸 + `wingman_cheat_speed_assist`（[mod_air_wingman_policy_common.das](package/air_wingman_ac8/files/game/mod_air_wingman_policy_common.das)）**：拆分 `closeAligned` / `aheadAligned`（同向且超前时不分距离禁止 `ab=true`、允许减速控速） / `rejoin`；新增每 0.25s 限幅纵轴加速（默认 `35 m/s²`）/减速（默认 `45 m/s²`）辅助函数与 `1.5 m/s` 死区。
+- **动态树切换、瞬移对齐与安全退出（[mod_air_wingman.das](package/air_wingman_ac8/files/game/mod_air_wingman.das)）**：接入 `%game.utils.utils_common` 的 `get_unit_target` 验证 `followLock`；退出编队或进入安全/拦截阶段时恢复 `useSearchRadar=true` 并通过 `resetObjectToFollow=true` 将 `pilot->target` 迁回敌方小队；瞬移启用 `*fmw |> setTm(false, rallyTm)` + `flight_model_setVelocityRough(alignVel)`；新增 `followLock=`、`angDeg=`、`turnDegS=`、`dvAssist=` 诊断日志字段。
+- **热配置扩展（[defaults.json](package/air_wingman_ac8/config/defaults.json)、[script_mod.json](package/air_wingman_ac8/script_mod.json)、[mod_air_wingman_orders.nut](package/air_wingman_ac8/files/gui/mod_air_wingman_orders.nut)）**：新增 `formationFlight` 子表（`useFollowTarget`、`cheatSpeedAssist`、`cheatSpeedMaxAccelMps2`、`cheatSpeedMaxDecelMps2`、`alignVelocityOnTeleport`），全部保持向后兼容合并。
 
 ### 三、`0.2.7-mvp` 验收与只读校验结果
 - 版本号：`0.2.7-mvp`（`clientVersion: ">=2.61.0.0 <3.0.0"`，单层 ZIP 含 7 个文件；已清理 `dist/` 下旧版 `0.2.6-mvp` ZIP）
@@ -349,14 +351,14 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 ### 二、`0.2.8-mvp` 核心改动与防撞体系
 
 1. **正确顺序绑定长机 + 通道 A `findUnit + followTarget`**：
-   - [mod_air_wingman.das](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/game/mod_air_wingman.das) 在 `phase == 9` 先调用 `unitAttackTarget(target=moveTarget, forceTarget=true, attack_type="attack_target")` 写入友军长机绑定，**同帧紧接着**调用 `unitSetProperties(..., targetAir=false, targetGnd=false, useSearchRadar=false, useAuxWeapon=false, attack_type="hold_fire")` 锁死武器安全与关闭雷达；
-   - [offline_air_wingman.blk](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/aces/offline_air_wingman.blk) 全部 15 棵 `offlineAirWingman_f{0..4}_s{0..2}` 优先执行 `sequencer { findUnit(searchForAir=yes, onlyMissionTargets=yes, enemy=no, radius=100000.0) followTarget(useTarget=yes, offsetFromBot=no, cheatSpeed=yes, aggressiveness=4.0) }`，零攻击/开火节点，无 `outsideBattleField` 抢权。
+   - [mod_air_wingman.das](package/air_wingman_ac8/files/game/mod_air_wingman.das) 在 `phase == 9` 先调用 `unitAttackTarget(target=moveTarget, forceTarget=true, attack_type="attack_target")` 写入友军长机绑定，**同帧紧接着**调用 `unitSetProperties(..., targetAir=false, targetGnd=false, useSearchRadar=false, useAuxWeapon=false, attack_type="hold_fire")` 锁死武器安全与关闭雷达；
+   - [offline_air_wingman.blk](package/air_wingman_ac8/files/aces/offline_air_wingman.blk) 全部 15 棵 `offlineAirWingman_f{0..4}_s{0..2}` 优先执行 `sequencer { findUnit(searchForAir=yes, onlyMissionTargets=yes, enemy=no, radius=100000.0) followTarget(useTarget=yes, offsetFromBot=no, cheatSpeed=yes, aggressiveness=4.0) }`，零攻击/开火节点，无 `outsideBattleField` 抢权。
 2. **拉宽错层队形、长机安全球、僚机间分离与低频传送**：
-   - [defaults.json](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/config/defaults.json) 与 [mod_air_wingman_policy_common.das](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/game/mod_air_wingman_policy_common.das) 将 5 种默认队形拉宽到 `>=120m`、3 槽位竖直严格错层（如指尖四机 `[-95, 18, 90]` / `[-95, 32, -90]` / `[-175, 48, 170]`）；
+   - [defaults.json](package/air_wingman_ac8/config/defaults.json) 与 [mod_air_wingman_policy_common.das](package/air_wingman_ac8/files/game/mod_air_wingman_policy_common.das) 将 5 种默认队形拉宽到 `>=120m`、3 槽位竖直严格错层（如指尖四机 `[-95, 18, 90]` / `[-95, 32, -90]` / `[-175, 48, 170]`）；
    - 新增 **长机防撞安全球**（`leaderSafetyRadiusM=80.0`：距长机 `<80m` 时强制熄灭加力、限速 `<=0.90*leaderSpeed`、外推安全避让点）、**预测接近刹车**（同向逼近 `closingSpeed > 40 m/s` 提前收油开板）与 **僚机间防撞推离**（`wingmanSeparationM=60.0`，动态扫描同队友机按槽位竖直/侧向推开）；
    - `rally` 降频至极端脱离兜底：`teleportThresholdM=4500.0`、`teleportCooldownSec=30.0`、`teleportBackOffsetM=600.0`，生成在玩家后侧上方安全区（后 `600m+`、侧 `±150m+`、高 `+80m+`），避免 12s 高频瞬移贴脸。
 3. **配置兼容与 manifest 同步**：
-   - [script_mod.json](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/script_mod.json) 升级至 `0.2.8-mvp` 并追加 `impulseDeadband` / `leaderSafetyM` / `wingmanSepM` / `prevDiagSpd` / `lastImpDv` / `bindSentCount` 6 个 ECS 默认字段；[mod_air_wingman_orders.nut](file:///d:/WarThunderOffline/wop-script-mod-loader/projects/air-wingman-ac8-mod/package/air_wingman_ac8/files/gui/mod_air_wingman_orders.nut) 向后兼容合并旧热配置 `cheatSpeedAssist` 键名。
+   - [script_mod.json](package/air_wingman_ac8/script_mod.json) 升级至 `0.2.8-mvp` 并追加 `impulseDeadband` / `leaderSafetyM` / `wingmanSepM` / `prevDiagSpd` / `lastImpDv` / `bindSentCount` 6 个 ECS 默认字段；[mod_air_wingman_orders.nut](package/air_wingman_ac8/files/gui/mod_air_wingman_orders.nut) 向后兼容合并旧热配置 `cheatSpeedAssist` 键名。
 
 ### 三、`0.2.8-mvp` 验收与只读校验结果
 
@@ -605,7 +607,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 上一档在 `2026_11_29_12_52_44__134516.clog` 确认生效，三架都曾从明显脱队自然回槽。本轮只调转向和目标倾侧三项，用户将上机观察是否翻滚失控，另在进阶教学记录黑盒判定与退档步骤。
 
-- **上一档实机**。53.94 m/s²、72° 下，三架从各自约 1.46–2.10 公里的最远槽距，在约 25–31 秒后进入 65 米以内并守住 3 秒，期间汇聚计数未增加。集火后的强制归队处理留待后续单独复测。 [实机黑盒](D:/WarThunderOffline/WarThunderOffline/client/.game_logs/2026_11_29_12_52_44__134516.clog)
+- **上一档实机**。53.94 m/s²、72° 下，三架从各自约 1.46–2.10 公里的最远槽距，在约 25–31 秒后进入 65 米以内并守住 3 秒，期间汇聚计数未增加。集火后的强制归队处理留待后续单独复测。 实机黑盒（`2026_11_29_12_52_44__134516.clog`）
 - **本轮调整**。本机热配置的 `strongRejoin.maxTurnG`、`softLock.maxAccelMps2` 和 `strongRejoin.maxBankDeg` 分别改为 15.0、150.0、89.0，转向修正上限为 147.10 m/s²。89° 达到代码的目标倾侧上限，且同一配置会放宽目标俯仰的角度范围。0.1 秒诊断、35 秒停滞计时与 4000 米汇聚门槛沿用上一档。
 - **验证**。运行原 daScript 策略，饱和输入得到转向修正 147.10 m/s² 和目标倾侧 89°。实际倾侧约 80° 的样例仍会把常规转向力度降为零，止沉样例给到 147.10 m/s²。保存后读回确认只有三个配置字段变化，可读取的档案、加载器状态及默认模板哈希一致，受限的客户端 aces 档案大小和时间一致。高强度下的实机稳定性待验。 [进阶使用教学](package/air_wingman_ac8/README.md#进阶使用教学)
 
@@ -634,7 +636,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 **收工结语**。0.4.14 候选源码与离线验证完成。实机复测重复第一轮平飞收油与第二轮同向缓爬，核对 `stallTier`、`overshootPower`、`actPwr`、`actAb`、槽距和减速板。正式客户端仍为现用版本，真实导弹逼近待单独取样，无分发 ZIP。 [进阶教学](package/air_wingman_ac8/README.md#超前减速与长机告警)
 
-**实机补记（Codex 复核）**。用户确认已看到超前减速。2.61.0.11 本机 0.4.14 的黑盒 `2026_11_29_13_55_10__121660.clog` 有 1254 条独立控油采样，1249 条实际加力关闭。151.48 秒长机加力，`ally_7_0` 实际油门约 0.60、减速板约 27%、加力关闭。另一段约 250–267 秒三架的槽距分别从约 1.13–1.17 公里缩至约 0.45–0.49 公里，期间没有汇聚。玩家记下约 3:10、5:30 两次告警。黑盒见到两组雷达告警，按日志时钟分别约 269–301、392–409 秒，各有跟踪和发射提示。全局共 65 条 `radar_track` 和 55 条 `radar_launch` 采样，独立逼近告警 `missile_warning` 仍未采到。 [实机黑盒](D:/WarThunderOffline/WarThunderOffline/client/.game_logs/2026_11_29_13_55_10__121660.clog)
+**实机补记（Codex 复核）**。用户确认已看到超前减速。2.61.0.11 本机 0.4.14 的黑盒 `2026_11_29_13_55_10__121660.clog` 有 1254 条独立控油采样，1249 条实际加力关闭。151.48 秒长机加力，`ally_7_0` 实际油门约 0.60、减速板约 27%、加力关闭。另一段约 250–267 秒三架的槽距分别从约 1.13–1.17 公里缩至约 0.45–0.49 公里，期间没有汇聚。玩家记下约 3:10、5:30 两次告警。黑盒见到两组雷达告警，按日志时钟分别约 269–301、392–409 秒，各有跟踪和发射提示。全局共 65 条 `radar_track` 和 55 条 `radar_launch` 采样，独立逼近告警 `missile_warning` 仍未采到。 实机黑盒（`2026_11_29_13_55_10__121660.clog`）
 
 ## 2026-11-29 · **Codex 开发** · 0.4.15-mvp 超前减速热配置
 
@@ -649,7 +651,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 当前源码与海战 0.2.7-mvp、随包管理器一同打出分发 ZIP。空战 45 项测试及 2.61.0.11 的 30 个首选锚点通过，已解压最终包在干净档案副本和海战同时启用、读回、重复启用与复原。基础与进阶教学进包，注明平飞超前的 0.40／40% 配置、实机证据区分和已知限制。0.4.15 的实机幅度仍待验证，目前真实试飞证据来自 0.4.14。
 
-**收工结语**。内测包与发布资料已生成。后续先验证第 5 项武器许可与第 6 项直选队形，再以第 7 项做单架特技和眼镜蛇动作试验。此轮只做规划。 [后续更新规划](D:/WarThunderOffline/release/WOP-AI-Mod-Pack-2026-11-29-OpenBeta/后续更新规划.md)
+**收工结语**。内测包与发布资料已生成。后续先验证第 5 项武器许可与第 6 项直选队形，再以第 7 项做单架特技和眼镜蛇动作试验。此轮只做规划。 [后续更新规划](../../../docs/player-guides/WOP-AI-Mod-Pack-OpenBeta/后续更新规划.md)
 
 ## 2026-11-29 · **Codex 开发** · 缩小僚机飞控查询
 
@@ -665,7 +667,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 验收 0.4.16 已安装实机黑盒，核对查询告警和僚机控制。把超前上拉换速做能量核算，用当前飞控做更高机动档离线对照。读本机配置和对局档案，沿用用户实测基线。
 
-- **实机验收**。本机管理器在 19:21:51 应用 0.4.16-mvp，读回游戏档案的主飞控脚本与候选源码逐字节一致。19:23:16 开始的 2.61.0.11 对局没有查询组件过多、配置查询未命中或 daScript 编译失败。仍有 77 条 AOT 链接告警，脚本随后加载。111.95 秒三架 appliedPhase9=3，全局 6546 条飞控记录，三架都曾进入柔顺锁定。145.07 秒强制归队收到三架，两架立即应用，第三架先避开不安全点，150.79 秒应用。329.57 秒集火指令写入三架，结束当前编队阶段。 [实机黑盒](D:/WarThunderOffline/WarThunderOffline/client/.game_logs/2026_11_29_19_23_16__138348.clog)
+- **实机验收**。本机管理器在 19:21:51 应用 0.4.16-mvp，读回游戏档案的主飞控脚本与候选源码逐字节一致。19:23:16 开始的 2.61.0.11 对局没有查询组件过多、配置查询未命中或 daScript 编译失败。仍有 77 条 AOT 链接告警，脚本随后加载。111.95 秒三架 appliedPhase9=3，全局 6546 条飞控记录，三架都曾进入柔顺锁定。145.07 秒强制归队收到三架，两架立即应用，第三架先避开不安全点，150.79 秒应用。329.57 秒集火指令写入三架，结束当前编队阶段。 实机黑盒（`2026_11_29_19_23_16__138348.clog`）
 - **超前减速**。653 条平稳超前采样，僚机表速中位数 172.26 m/s，长机 127.05 m/s，全部收板且没有实际油门降到 0.40。223.44 秒代表样本，长机表速 103.88、僚机 172.68 m/s，真速分别 130.69 和 215.61 m/s，僚机比槽位超前约 152 m。脚本守速分支只在比能量保底高 8～13 m/s 时渐开板和降低油门。理想无损换算，250 m/s 真速上拉 120 m 约降 4.8 m/s，降到 240 m/s 需约 250 m 高度。慢速实测样本若单靠换高拉平速度需约 1500 m，且已接近守速区。下一步可做有表速余量时的短时轻拉换高，按沿航线相对速度与槽位误差安排回落。长机持续低于僚机有效守位速度时可独立试侧后延长航线等待。
 - **更高机动档**。实机热配 15／150／89，实际转向限值 147.1 m/s²。有 1133 条非止沉采样的转向请求超过该值，102 条实际修正贴上限。259 条实测倾侧至少 85° 的采样，转向权重均不超过 0.10。固定输入回放 6537 条，18／180 可让 513 条实际修正至少多 5 m/s²，20／200 对应 537 条，两者都无法增加这些大倾侧样本的修正。简化 daScript 速度模型中，三档持续盘旋结果相同。90° 航向差回槽至 65 m 且持续一秒的首次进入时间分别为 11.60、10.65、10.25 秒，最高槽距约 555、520、510 m。下一轮可把 18／180／89 当单独试验档，保留攻角、过载与近地自保。后续优先研究大倾侧时指令如何被衰减。
 
@@ -830,7 +832,7 @@ P0 先验证游戏俯仰轴约定、全队跟飞、间距与对地指令并打�
 
 ## 2026-12-03 · AGY · 0.6.2-mvp 特技自动调速、超机动防过冲与入口显性化
 
-基于 `WarThunderOffline_095+` 实机日志 [2026_12_03_11_26_46__46884.clog](../../../../WarThunderOffline_095+/client/.game_logs/2026_12_03_11_26_46__46884.clog) 复盘：该局 `cobra_demo` 在 `ias=172.02 / 172.64 m/s` 时被 `< 180.0 m/s` 当帧硬拒为 `reason=speed`；全队 `AEROBATIC_FOLLOW` 在进入后 `0.68s` 因 `ias=123.95..124.55 < 125.0 m/s` 全员 `stall` 退出，且跟随期写死 `brake=0.0` 与最低油门 `0.25` 导致长机收油即冲过头。
+基于 `WarThunderOffline_095+` 实机日志 `2026_12_03_11_26_46__46884.clog` 复盘：该局 `cobra_demo` 在 `ias=172.02 / 172.64 m/s` 时被 `< 180.0 m/s` 当帧硬拒为 `reason=speed`；全队 `AEROBATIC_FOLLOW` 在进入后 `0.68s` 因 `ias=123.95..124.55 < 125.0 m/s` 全员 `stall` 退出，且跟随期写死 `brake=0.0` 与最低油门 `0.25` 导致长机收油即冲过头。
 
 ### 本轮核心改动
 1. **眼镜蛇自动调速整备 (`COBRA_PREP`) + 低速特技包线解锁**（`mod_air_wingman_policy_common.das` / `mod_air_wingman.das`）：
@@ -850,7 +852,7 @@ P0 先验证游戏俯仰轴约定、全队跟飞、间距与对地指令并打�
 - 单元测试与回归：`tests/test_air_wingman_mod.py` 通过 `16/17`（覆盖双基线两轮装卸哈希回滚及与海战 Mod 并存安装；仅 `AirWingmanDasNumericsTests` 1 组因本地未配置 `WOP_DASLANG_EXE` 二进制跳过），`script-mods/tests/test_scriptmod.py` `17/17` 全部通过。
 
 ### 上机最短验收清单
-1. 新版 [WOPModWorkshop.exe](../../../../WOPModWorkshop.exe) 导入 `dist/air_wingman_ac8_v0.6.2-mvp.zip` 并点「应用更改」。
+1. 新版 `WOPModWorkshop.exe` 导入 `dist/air_wingman_ac8_v0.6.2-mvp.zip` 并点「应用更改」。
 2. 打开游戏离线设置页，确认可见「空战编队与僚机设置」，试切换 `完全同款战机 / 同机族 / 原版随机` 与队形/间距并保存。
 3. 进空战：① 高速（>230 m/s）或低速（~150 m/s）下按 `T → 7 → 7 → 2` 看僚机是否自动收/推油进窗拉眼镜蛇；② 按 `T → 7 → 7 → 1` 后长机收油开减速板急减速，看全队是否同步开板不冲过头且低速不秒退；③ 按 `T → 7 → 2 → 2` 验证「跟随 CAS」。
 
@@ -880,6 +882,11 @@ P0 先验证游戏俯仰轴约定、全队跟飞、间距与对地指令并打�
 - 四版本只读兼容性：`check-compat` 对 `0.9.5`、`0.9.5+`、`0.9.6`、`E:\WOP0.9.6`（`0.9.6b`）均返回 `compatible: true` / `versionCompatible: true`；`compat_patch` 6 项底层补丁对 `0.9.6` 与 `0.9.6b` 干跑均 OK（`E:\WOP0.9.6` 当前后台钩子尚未落盘，在工坊切换指向该目录后点一次「应用更改」即可）。
 
 ### 上机最短验收清单
-1. 如需切到 `0.9.6` 或 `0.9.6b`（`E:\WOP0.9.6`），先在 [WOPModWorkshop.exe](../../../../WOPModWorkshop.exe) 选好目标游戏目录并导入 `dist/air_wingman_ac8_v0.6.4-mvp.zip`，点击「应用更改」（首次给 `E:\WOP0.9.6` 启用需让工坊写入后台钩子补丁）。
+1. 如需切到 `0.9.6` 或 `0.9.6b`（`E:\WOP0.9.6`），先在 `WOPModWorkshop.exe` 选好目标游戏目录并导入 `dist/air_wingman_ac8_v0.6.4-mvp.zip`，点击「应用更改」（首次给 `E:\WOP0.9.6` 启用需让工坊写入后台钩子补丁）。
 2. 打开离线设置页「空战编队设置」或工坊「编队 / 海战设置」，将「敌机针对玩家欲望」设为 `积极 / 猎杀 / 王牌围剿` 并保存，或进局内发 `/aggro aggressive`、`/aggromax 3`。
 3. 进空战观察敌方战斗机是否主动脱离混战转头扑向玩家，且退回己方机场 `8 km` 内时是否自动解除锁猎。
+
+
+### 2026-12-12 · Codex · 入口和版本说明
+
+修正项目说明中的旧版本，恢复历史记录到仓内源码的链接。按 [入门示例](../../../docs/动手入门.md) 核对清单与目录结构。没有更改运行逻辑或重发成品，实机复测状态沿用上轮。

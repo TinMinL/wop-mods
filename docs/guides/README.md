@@ -1,28 +1,34 @@
-# 实战指南与避坑手册总目录（`docs/guides/`）
+# 制作教学与技术参考
 
 > **维护者**：TinMinL ｜ **协作者**：阿末（`GSEMS`） ｜ **官方仓**：https://github.com/TinMinL/wop-mods  
 > **许可**：原创指南采用 **TinMinL NC-Copyleft v1.0**，第三方参考资料与协作者署名边界见 [../../NOTICE.md](../../NOTICE.md)。
 
-按你现在卡在哪一步，直接挑对应板块下手：
+[文档目录](../README.md) / 教学 · [已经报错](../troubleshooting/README.md) · [纠错复盘](../reviews/README.md)
 
----
+## 第一次来，挑个能做完的小练习
 
-首次动手先跑 [源码校验](../动手入门.md)。查看 [工坊代码](../../mod-manager/README.md) 或 [项目状态](../wtomod开发记录.md#current) 时，分清 WOP 发行版、客户端构建号和接口版本。本文的 0.9.6 指南记录升级差异，0.9.6b 兼容性按项目核对。
+| 起点 | 动手做 | 再查原理 |
+| --- | --- | --- |
+| 只有 Python | [读一个项目清单并校验](../动手入门.md) | [脚本加载器](../../script-mods/README.md) |
+| 想读工坊代码 | [给菜单加一行](workshop/README.md#lab) | [一次应用的完整流程](workshop/README.md) · [工坊源码地图](../../mod-manager/README.md) |
+| 有 Blender | [做一个会转的襟翼](blender-aircraft-animation/零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md#one-node) | [节点、转轴、导出与动画](blender-aircraft-animation/README.md) |
+
+下面按主题找完整手册。WOP 发行版、客户端构建号和接口版本分开核对。0.9.6b 的验证范围见 [项目总录](../wtomod开发记录.md#current)。
 
 ## 一、`0.9.5 → 0.9.5+ → 0.9.6` 升级排雷与模组管理器架构互鉴
 
 | 文档 | 一句话适用场景 |
 | --- | --- |
-| [WOP-0.9.6-升级与模组安装差异及适配指南.md](WOP-0.9.6-升级与模组安装差异及适配指南.md) | **【0.9.6 最新必看】** `WTO-Launcher` 模组页与 `data/builtin-vehicles/` 迁移、`overlay/manifest.json` + `nmExtras` + `verify_client --allow-overlay`、`builtIn: true`、`WtSynth` 并存升级与旧 `Save/` 防爆 |
+| [WOP-0.9.6-升级与模组安装差异及适配指南.md](WOP-0.9.6-升级与模组安装差异及适配指南.md) | **【0.9.6 迁移】** `WTO-Launcher` 模组页与 `data/builtin-vehicles/` 迁移、`overlay/manifest.json` + `nmExtras` + `verify_client --allow-overlay`、`builtIn: true`、`WtSynth` 并存升级与旧 `Save/` 防爆 |
 | [WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) | **【0.9.5+ 置顶】** `WtSynth` 并存四步法、Bug 1–7 精确排雷（登录失败、预演缺 31.11 KB、`EPERM`、v1.6 边界、`air_wingman_ac8` 漂移、飞机 BLK 路径错配）、NTFS 硬链接真相 + 6 条工具链工程避坑 |
 | [WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md](WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) | 面向模组管理器作者的工程硬核手册：解决 `aces` 启动洗白、`resource-build.lock` 误判、ACL 回滚、~40x 纯内存重打包、`wpcost.blk` 按单位块合并、`ModCompat` 平台文件防火墙与 `SLIM_ZST` `nm` 重映射 |
 
-## 二、3D 模型与零 3ds Max Blender 动画合集
+## 二、3D 模型与 Blender 动画
 
 | 文档 | 一句话适用场景 |
 | --- | --- |
 | [2.61-原创3D模型与动画避坑手册.md](2.61-原创3D模型与动画避坑手册.md) | `dag4blend` 空槽补丁、紫黄棋盘格探针、`_n.tga` `RAGB` 原通道、`_Clip*Gear` 防 `NaN`、`animated_node` 骨骼铁律、`2.61` AnimGraph 删 `stateDesc` 与 `~~` 转义；**新增 §六 陆战 3D 拼装、骨骼 `CHANGE @ M` / 绕序对齐、`0.9.6` 工坊注入与 WT Live 迁移** |
-| [blender-aircraft-animation/README.md](blender-aircraft-animation/README.md) | **【新手 & AI 专治合集】** 不用 3ds Max，仅靠 Blender + `dag4blend` 制作可动襟翼与起落架（含 6 篇专题：实战手册、CDK 节点命名表、`a2d` 导出、`2.61 AnimTree` 参数速查、`bpy` 铰链对齐脚本） |
+| [Blender 飞机动画系列](blender-aircraft-animation/README.md) | 从层级、铰链到 DAG 和 AnimTree。另有 [插件能力复盘](../reviews/README.md)。 |
 
 ## 三、脚本模组跨版本与工具调用
 

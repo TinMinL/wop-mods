@@ -62,7 +62,7 @@
 - **想从 Blender 自建飞机/导弹 3D 模型、导贴图、绑骨骼和 2.61 动画**  
   → [guides/2.61-原创3D模型与动画避坑手册.md](guides/2.61-原创3D模型与动画避坑手册.md)  
   *（涵盖：`dag4blend` 空槽补丁、先上不对称紫黄棋盘格探针、`_n.tga` `RAGB` 原通道铁律、为什么 `_Clip*Gear` 没设 `obj.location` 会把相机乘成 `NaN` 当场在跑道淹死、为什么 `animated_node:b=True` 漏写会骨头塌成一根棍、2.61 AnimGraph 删 `stateDesc` 与 `~~` 双波浪号转义）*
-- **专门教新手/驯服嘴犟 AI：零 3ds Max 用 Blender 做可动襟翼与起落架**  
+- **用 Blender 做可动襟翼与起落架**<br>
   → [guides/blender-aircraft-animation/README.md](guides/blender-aircraft-animation/README.md) · [零3dsMax实战手册](guides/blender-aircraft-animation/零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md)  
   *（含：官方 `dag4blend` 安装、Blender 拆件/父子级/`+Y` 铰链对齐手把手教学、`WT-CDK` 节点命名表、`2.61 AnimTree` 实查参数表与铰链 `bpy` 防坑脚本）*
 - **想看具体实操范例（独立载具挂架 / 传感器与导弹排查）**  
@@ -100,7 +100,13 @@
 
 ---
 
-## 五、2026-12-12 · Codex · 目录与源码核对
+## 五、2026-12-12 · Codex · 教程、工坊和工具目录
+
+- [工坊专题](guides/workshop/README.md) 跟读 C# 界面、Python 引擎和档案合成。菜单实验使用工坊原函数，覆盖插入、重复跳过、无匹配和多匹配。只验证文本层。
+- [节点练习](guides/blender-aircraft-animation/README.md)、[按症状排查](troubleshooting/README.md) 和 [AI 说法复核](reviews/README.md) 分开。保留原手册路径和旧症状入口。
+- [Su-47 工具](../mods/su47-original/tools/README.md) 分开模型检查与会话恢复。[早期日志](../mods/su47-ace/validation-logs/) 和 [项目检查脚本](../mods/pl15-j16/audit-tools/) 各有目录。旧工作区记录仍按当时路径理解。
+
+### 同日较早的目录与源码核对
 
 本轮只更新源码展示、教学和导航，没有发布模组或重新做游戏实测。工坊和苏-57 转换器见 [项目表](#current)。空战以 `0.6.4-mvp` 清单为准，海战为 `0.5.0-rc2`。入口页将历史界面、旧包指纹与当前源码分开。
 

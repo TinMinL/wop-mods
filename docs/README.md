@@ -1,18 +1,24 @@
-# 文档与知识库总索引（`docs/`）
+# WOP 文档目录
 
 > **维护者**：TinMinL ｜ **协作者**：阿末（`GSEMS`） ｜ **官方仓**：https://github.com/TinMinL/wop-mods
 
-[回首页](../README.md) · [第一次动手](动手入门.md) · [当前进展](wtomod开发记录.md#current) · [按报错查](AI按需检索目录.md#pitfalls)
+[首页](../README.md) · [项目进度](wtomod开发记录.md#current) · [AI 任务表](AI按需检索目录.md#task-routing)
 
-先看 [工坊](../mod-manager/README.md)、[脚本](../script-mods/projects/README.md) 或 [模型](../mods/README.md) 的目录。老版本的文档会保留当时的文件名和测试结果，查现行版本请对照清单和开发记录。
+## 先选一条路
 
-| 入口 | 定位与内容 |
-| --- | --- |
-| [AI按需检索目录.md](AI按需检索目录.md) | **【AI 首读地图】** 公开仓目录地图、按任务路由表、跨 AI 历史避坑反查表，防止新会话全盘扫描所有 `.md` |
-| [wtomod开发记录.md](wtomod开发记录.md) | **全局作战沙盘与检索总枢纽**：全模组现状表、演进编年史、多 AI 协作心法与滚动摘要 |
-| [guides/README.md](guides/README.md) | **实战教学与避坑手册主库**：`0.9.6` 适配、`0.9.5 → 0.9.5+` 升级排雷（Bug 1–7 + 6 条工具链避坑）、`ModCompat` 与统一工坊架构互鉴、协作者阿末（`GSEMS`）技术检索、零 3ds Max Blender 动画合集、2.61 3D 模型避坑、脚本跨版本指南、过渡期 `v1.6` 接口规范 |
-| [player-guides/README.md](player-guides/README.md) | **面向玩家的使用教程与配图资源**：统一模组工坊公开介绍与扫描留档、AI 合集包安装步骤、进阶调参、概念宣传图 |
-| [archive/README.md](archive/README.md) | **历史归档区**：已结项阶段的早期白模讨论、`N012` 交接说明、`空战 0.3.0` 旧规格书与宣传帖草稿 |
+| 现在要做什么 | 入口 | 例子 |
+| --- | --- | --- |
+| 从零开始做 | [实作教学](guides/README.md) | [验证一个脚本项目](动手入门.md) · [搭一个节点](guides/blender-aircraft-animation/README.md) |
+| 看懂实现原理 | [工坊专题](guides/workshop/README.md) | [文本补丁实验](guides/workshop/README.md#lab) · [对照实际引擎](../mod-manager/README.md) |
+| 已经报错 | [按现象排查](troubleshooting/README.md) | [找不到节点](troubleshooting/models.md#nodes) · [补丁锚点不匹配](troubleshooting/scripts.md) |
+| 核对一种说法 | [纠错复盘](reviews/README.md) | 做飞机动画一定要 3ds Max 吗？怎样用项目源码核实 AI 的回答？ |
+| 想看界面 | [玩家图文](player-guides/README.md) | [工坊截图](player-guides/WOPModWorkshop/README.md) · [早期合集](player-guides/WOP-AI-Mod-Pack-OpenBeta/README.md) |
+
+## 找项目和原始记录
+
+直接进入 [工坊](../mod-manager/README.md)、[脚本工程](../script-mods/projects/README.md) 或 [模型与载具](../mods/README.md)。看进度读 [开发总录](wtomod开发记录.md)，找旧版设计、早期交接和宣传草稿看 [历史归档](archive/README.md)。
+
+AI 接手先读 [仓库约定](../AGENTS.md)，再从任务表挑一行。只在追查具体历史问题时打开原始记录。
 
 ---
 *© 2026 TinMinL · 原创内容采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），第三方与协作者归属详见 `../NOTICE.md`。*

@@ -3,6 +3,8 @@
 > **维护者**：TinMinL ｜ **官方仓**：https://github.com/TinMinL/wop-mods  
 > **说明**：本目录按 **kebab-case 英文目录名** 组织各个载具/武器/自建模型模组的构建脚本、`.blend`/贴图工程、验证脚本与开发记录（公开仓仅开放源码与文档，不含成品 `.zip`）。
 
+[学节点](../docs/guides/blender-aircraft-animation/README.md) · [查模型报错](../docs/troubleshooting/models.md) · [Su-47 工具分类](su47-original/tools/README.md) · [历史校验记录](pl15-j16/validation-logs/)
+
 | 目录名（点击看子索引） | 中文主题与定位 | 当前阶段 | 开发记录入口 |
 | --- | --- | --- | --- |
 | [ariete-c2/](ariete-c2/README.md) | 公羊 C2，陆战模型和材质案例 | `0.4.0` 离线回读与 Blender 检查，待实机 | [开发记录](ariete-c2/开发记录.md) |

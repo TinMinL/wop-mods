@@ -7,6 +7,8 @@
 
 ---
 
+[加载器遇到报错](../docs/troubleshooting/scripts.md) · [工坊怎样调用同一套脚本引擎](../docs/guides/workshop/README.md) · [动手验证文本补丁](../docs/guides/workshop/README.md#lab)
+
 ## 为什么需要它？
 
 WOP 模组管理器 v1.6 面向载具、武器、挂载、经济与战前 `aiHooks`（5 个静态点，不含 per-tick 控制），不负责替换 `client/game.vromfs.bin`（daScript 实时循环）、`client/gui.vromfs.bin`（Quirrel 调度与轮盘）以及 `aces.vromfs.bin` 中的核心共享行为树 `gamedata/ai/ailist.blk` / 模板 `wtlibs/templates/units.blk`。

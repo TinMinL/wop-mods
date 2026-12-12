@@ -65,13 +65,6 @@ fuse                          (唯一外观主根)
 
 ---
 
-## 三、少了关键节点/属性时 `.clog` 会报什么错？
+**动手练习** · [只做一个襟翼节点](零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md#one-node) · [已经报错？按日志找原因](../../troubleshooting/models.md#nodes)
 
-| 日志现象 / 报错 | 真正原因 | 解药 |
-| --- | --- | --- |
-| `tree node 'blister1' not found` | 部件没挂在 `fuse` 下，或漏写 `animated_node:b = True` 导致骨架塌缩 | 把对象设为 `fuse` 子节点，补齐 `animated_node:b = True` |
-| `Invalid IK node 'pilot1'` | 骨架只剩 1 个空根（`176 B`），或者单位 BLK 写的名字与模型不一致 | 确认 `.folder.blk` 有 `all_animated_nodes:b=yes` 与 `reduceNodes:b=no`，且模型带 `animated_node:b=True` |
-| 机库黑屏 `globtm_psf variable to nan` + 3 秒 `REASON_DROWN` | `_Clip*Gear` 的 `obj.location` 全在 `(0,0,0)` 导致接地法线除零变 `NaN` | 把局部几何归零，用 `obj.location` 摆坐标，导出前调 `view_layer.update()` |
-
----
 *© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

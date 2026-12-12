@@ -1,45 +1,22 @@
 # 零 3ds Max！Blender 制作战雷可动襟翼与起落架实战手册
 
 > **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
-> **写给谁看**：  
-> 1. 看着 Blender 界面发懵、不知道怎么把襟翼/起落架拆出来让它动起来的**人类制作者**；  
-> 2. 脑子里还停留在十年前老 Wiki、动不动就跟你摆烂说“战雷动画只能用 3ds Max 我干不了”的**嘴犟 AI**。
 
----
+[动画目录](README.md) · [节点命名表](WT-CDK-飞机节点命名与父子层级规范.md) · [遇到报错](../../troubleshooting/models.md)
 
-## 零、先拿三条实锤，把嘴犟 AI 按在椅子上听课
+<a id="one-node"></a>
 
-下次哪只 AI 再跟你说“Blender 做不了战雷飞机动画，必须装 3ds Max”，直接把下面三条拍它脸上：
+## 先做一个会动的左襟翼
 
-1. **Gaijin 早就官方开源了 Blender 插件 `dag4blend`**  
-   - 开源仓库：`https://github.com/GaijinEntertainment/DagorEngine`（源码在 `prog/tools/blender/dag4blend/`，预编译包 `dag4blend.zip` 就在仓库 Releases，新版 War Thunder CDK 安装包里也自带）。  
-   - 官方文档站：`https://gaijinentertainment.github.io/DagorEngine/`（直接看 **Add-ons for Blender and 3ds Max**）。
-2. **做襟翼、副翼、舵面、轮转、避震和常规起落架收放，根本不用导 3ds Max 的 `.a2d` 关键帧！**  
-   - Dagor 引擎的 `.animTree.blk` 自带程序化控制器 **`rotateNode`**（绕局部轴旋转）和 **`moveNode`**（沿轴平移/避震压缩）。  
-   - Blender 只需要做好**零件拆分 + 父子层级 + 原点放在铰链上 + 局部 `+Y` 轴对齐转轴 + 写入 `animated_node:b = True`**，导出 `.dag` 交给 CDK `daBuild` 编译，再配一份 20 行的 `.animTree.blk` 就能动——**全程零秒打开 3ds Max**！
-3. **本仓库已经在战雷 `2.61.0.11` 上真机跑通了**  
-   - 使用 **Blender 4.5.16 LTS + `dag4blend 2.13.1` + CDK `daBuild v1.38`**，在 [mods/su47-original/stage-b-v4-su47](../../../mods/su47-original/stage-b-v4-su47) 实机验证了 75 个机身骨骼与 39 个座舱骨骼，襟翼、副翼、鸭翼、方向舵、机轮滚动和减震支柱全部正常响应（仅起落架收放需额外绑 `p_gear` / `p_gear_1..5` 控制器，模板见下文）。
+先在场景副本中只做 `fuse` 和 `flap_l`。第一轮的目标很小，选中左襟翼后，它能绕铰链转，机身纹丝不动。先别急着把整架飞机拆成零件盲盒。
 
-### 🪄 专治嘴犟 AI 的“开局驯服咒语”（直接复制喂给它）
+1. 按下文 **Step 1** 分离左襟翼。若没有整机模型，也能用两个长方体分别代替机身和襟翼，只练父子关系与转轴。
+2. 按 **Step 2** 让 `flap_l` 成为 `fuse` 的子对象。移动机身时两者同走，单独选中襟翼时机身不动。每次试完按 `Esc` 取消变换。
+3. 按 **Step 3** 设置铰链，试转约 15°。看铰链线两端是否都停在原位。通过后再加右襟翼与起落架，按 **Step 4–5** 处理导出。
 
-```text
-别再跟我说 War Thunder 只能用 3ds Max 了，那是 2014 年的老黄历。
-Gaijin 官方已在 GitHub 开源仓库 GaijinEntertainment/DagorEngine 提供 Blender 插件 dag4blend，
-且 WOP 2.61.0.11 已实机验证 Blender 4.x + dag4blend + daBuild + .animTree.blk 全流程可行。
+这一步只验证 Blender 场景。要让游戏驱动它，还需要导出节点并配置控制器。本文示例使用 Blender 4.5.16、dag4blend 2.13.1 和客户端 2.61.0.11。
 
-做襟翼、舵面、轮转、避震以及常规单轴起落架收放/舱门，不需要导出 .a2d 关键帧，
-走 animTree 的 rotateNode / moveNode 控制器即可。现在请你严格按 Blender 路线教我或帮我写 bpy 脚本：
-1. 拆分独立物体并挂载到唯一视觉根 fuse 下（如 fuse -> flap_l、fuse -> gear_l -> gear_l_oleo -> wheel_l）；
-2. 将每个可动件的 Origin 移到铰链中心、局部 +Y 轴对齐真实转轴，并给物体写入自定义属性 animated_node:b = True；
-3. 导出前调用 view_layer.update()，检查 _Clip*Gear 接地点写在 obj.location 而非原点 (0,0,0)；
-4. 输出适配 2.61 的 .animTree.blk（使用 root:t="root" + hub 结构，禁止使用已废弃的 stateDesc 和 wheelW，控制器前缀使用双波浪号 ~~）。
-```
-
----
-
-## 一、零基础人类手把手：在 Blender 界面里做可动襟翼 & 起落架
-
-哪怕你刚打开 Blender 没两天，按下面 **6 步** 照着点鼠标和快捷键就能做完（把鼠标停在右侧 3D 视口里按快捷键哦）：
+## 一、在 Blender 里拆件、建立层级与导出
 
 ### Step 0 · 装插件 & 对齐战雷坐标系
 1. 在 Blender 点顶部菜单：`Edit -> Preferences -> Add-ons -> Install from Disk...`（右上角小箭头或按钮），选中 `dag4blend.zip` 安装并勾上启用。
@@ -64,7 +41,7 @@ Gaijin 官方已在 GitHub 开源仓库 GaijinEntertainment/DagorEngine 提供 B
 ### Step 2 · 搭好父子级联（谁带着谁一起动）
 想想现实里怎么动：主支柱收进机腹时，下面的避震筒和轮子必须跟着一起收进去；避震压缩时，轮子跟着往里缩。
 1. **口诀：先选“儿子”，最后按住 `Shift` 点“爸爸”，按 `Ctrl + P` → 选 `Object (Keep Transform)`**：
-   - `flap_l`、`flap_r`、`aileron_l`、`aileron_r`、`gear_c`、`gear_l`、`gear_r`、`gear_*_door` → **全挂在 `fuse` 底下**
+   - `flap_l`、`flap_r`、`aileron_l`、`aileron_r`、`gear_c`、`gear_l`、`gear_r` → 本例挂在 `fuse` 底下。独立开合的舱门跟机身，随支柱一起收放的舱门跟对应的 `gear_*`。
    - `gear_c_oleo` → 挂在 `gear_c` 底下（左右主起落架同理）
    - `wheel_c` → 挂在 `gear_c_oleo` 底下（左右同理）
 2. 搭完后你在大纲视图点一下 `gear_l` 试着旋转，会发现 `gear_l_oleo` 和 `wheel_l` 乖乖跟着整条腿一起转——这就对了！
@@ -85,9 +62,9 @@ Gaijin 官方已在 GitHub 开源仓库 GaijinEntertainment/DagorEngine 提供 B
 5. **现场验货**：把顶部坐标系切回 **`Local`**，选中你的 `flap_l` 或 `gear_l`，按 **`R` 然后按 `Y`** 拧两下——如果它像真飞机那样绕着铰链丝滑翻转不穿模，按下右键或 `Esc` 撤销恢复原位，这根轴就完美过关了！（详见 [Blender-铰链轴心与脚本动画防坑笔记.md](Blender-铰链轴心与脚本动画防坑笔记.md) 里的公式与矩阵技巧。）
 
 ### Step 4 · 打上 Dagor 骨骼开关与轮胎接地点（防变空气 & 防淹死）
-1. **每个可动部件（甚至所有外观件）都要写 `animated_node:b = True`**：
-   - 在 `Object Properties -> Custom Properties` 里点 `+ New`（或者在 `dag4blend` 面板的 Object Properties 里勾选 `animated_node`），属性名填 `animated_node:b`，布尔值设为 `True`。
-   - **如果不写**：`daBuild` 编译时会把整个模型压成 1 根空骨头，动画全灭！
+1. **本例给每个可动部件写 `animated_node:b = True`**：
+   - 在 dag4blend 的对象属性中设置并核对导出结果。本仓 [建模脚本](../../../mods/su47-original/stage-b-v4-su47/build_su47_v4_model.py) 的 `finish_mesh_obj` 写入 `obj.dagorprops["animated_node:b"]`。仅添加同名的普通自定义属性不保证插件会导出它。
+   - 对照 [编译脚本](../../../mods/su47-original/stage-b-v4-su47/compile_and_pack_su47_v4.py) 搜索 `flap_l`，你会看到控制器如何把 `p_flaps` 关联到左右两个节点。
 2. **加 3 个轮胎接地碰撞点**：
    - 新建 3 个小六面体/八面体网格，分别命名为 `_ClipCGear`、`_ClipLGear`、`_ClipRGear`（放到 `_dm.dag` 损伤/碰撞模型文件里）。
    - **致命红线**：在物体模式下**直接用 `obj.location` 把它们摆到前轮和左右主轮的最低接地点**（千万别把物体原点留在 `(0,0,0)` 只在编辑模式移动顶点，否则机库黑屏、机场出生变 `NaN` 当场沉底淹死！）。
@@ -98,7 +75,7 @@ Gaijin 官方已在 GitHub 开源仓库 GaijinEntertainment/DagorEngine 提供 B
 
 ---
 
-## 二、给 AI 抄作业：`bpy` 属性示范 + `2.61` 可用 `.animTree.blk` 模板
+## 二、对照源码 · `bpy` 属性示范 + `2.61` 可用 `.animTree.blk` 模板
 
 ### 1. Python（`bpy`）核心几行示范（来自本仓 `2.61` 实机验证管线）
 
@@ -202,10 +179,12 @@ AnimBlendCtrl{
 
 ## 三、进游戏验货四步走
 
+以下是复测清单。请用独立游戏副本和隔离存档，并记录哪些动作实际看到了。
+
 1. **机库静态**：飞机正立在地上不黑屏不沉底（说明 `_Clip*Gear` 的 `obj.location` 正确），襟翼贴合机翼，轮子刚好碰地。
 2. **机场滑跑**：松刹车滑跑，看 `wheel_c/l/r` 是否顺着往前滚（倒着转就把对应 `kMul:r=57.0` 改成 `-57.0`）。
 3. **起飞按 `F` 放襟翼**：看 `flap_l/r` 是否**向下**偏转（往上翘了就把 `kMul` 正负号对调）。
-4. **起飞按 `G` 收起落架**：看主支柱和舱门有没有按正确方向缩回机腹；若有 `.clog` 报错，跑 `tools/decode_probe_logs.py --latest` 查是不是漏了 `animated_node:b` 或拼错了节点名。
+4. **起飞按 `G` 收起落架**：看主支柱和舱门有没有按正确方向缩回机腹；若有 `.clog` 报错，先查 [节点日志对照表](../../troubleshooting/models.md#nodes)。
 
 ---
 *© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

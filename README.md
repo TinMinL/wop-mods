@@ -4,13 +4,20 @@
 
 **只提供技术参考、源码和教学资料，不提供模组成品、安装器或下载链接。** 文档中的文件名和校验值用于辨认历史版本。第三方模型、游戏本体和个人存档需自行合法取得。
 
-**从这里开始**　[第一次动手](docs/动手入门.md) · [看图学界面](docs/player-guides/README.md) · [查版本差异](docs/guides/README.md) · [查项目进度](docs/wtomod开发记录.md)
+**从这里开始**　[第一次动手](docs/动手入门.md) · [系统教学](docs/guides/README.md) · [按症状排错](docs/troubleshooting/README.md) · [AI 纠错复盘](docs/reviews/README.md) · [项目进度](docs/wtomod开发记录.md#current)
 
-> **AI 开工**　先读 [AGENTS.md](AGENTS.md) 和 [任务表](docs/AI按需检索目录.md#task-routing) 中对应的一行。只看目标工程的状态卡和最近两轮记录。遇到明确报错再查 [症状索引](docs/AI按需检索目录.md#pitfalls)，不要递归读取全仓。
+> **AI 开工**　先读 [AGENTS.md](AGENTS.md) 和 [任务表](docs/AI按需检索目录.md#task-routing) 中对应的一行。只看目标工程的状态卡和最近两轮记录。遇到明确报错再查 [症状索引](docs/troubleshooting/README.md)，不要递归读取全仓。
+
+## 置顶 · 两条动手路线
+
+| 想学什么 | 第一步 | 怎么知道做对了 |
+| --- | --- | --- |
+| [统一工坊为什么能同时装这么多模组？](docs/guides/workshop/README.md) | 从“应用更改”跟到 Python 引擎，分清游戏程序、资源档案和脚本。 | [用三行菜单试一次](docs/guides/workshop/README.md#lab)。重复执行，菜单仍只有一个新增项。 |
+| [在 Blender 里做一个襟翼节点](docs/guides/blender-aircraft-animation/零3dsMax-Blender制作战雷可动襟翼与起落架实战手册.md#one-node) | 先拿两个长方体练父子层级和铰链。 | 转襟翼时机身不动，移动机身时襟翼跟着走。[转歪了看这里](docs/troubleshooting/models.md#nodes)。 |
 
 ## 近期进展
 
-**2026-12-12 更新目录** · 开发记录截至 12 月 7 日，主力环境为 WOP `0.9.6b`、客户端 `2.61.0.11`。各项目的实测范围见原记录。
+**2026-12-12 更新教学与目录** · 下表按截至 12 月 7 日的功能记录整理，主力环境为 WOP `0.9.6b`、客户端 `2.61.0.11`。各项目的实测范围见原记录。
 
 | 项目 | 最近一次变化 | 查证 |
 | --- | --- | --- |
@@ -19,7 +26,7 @@
 | [公羊 C2](mods/ariete-c2/README.md) | `0.4.0` 更新材质与模型，已有离线回读和 Blender 检查，游戏内表现另验。 | [模型记录](mods/ariete-c2/开发记录.md) |
 | [海战 AI](script-mods/projects/naval-ai-overhaul-mod/package/naval_ai_overhaul/README.md) | `0.5.0-rc2` 独立设置窗口，记录了 0.9.6 会话退出后如何保存配置。 | [保存与还原](script-mods/projects/naval-ai-overhaul-mod/开发记录-海战AI优化.md#session-settings-096) |
 
-## 按任务找教程和源码
+## 项目与参考资料
 
 | 我想做什么 | 先看 | 接着看 |
 | --- | --- | --- |

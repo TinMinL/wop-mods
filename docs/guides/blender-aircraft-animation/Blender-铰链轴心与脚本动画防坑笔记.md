@@ -56,22 +56,9 @@ def align_pivot_to_hinge(obj, hinge_start: Vector, hinge_end: Vector, up_hint: V
 
 ---
 
-## 三、写 `bpy` 脚本最容易翻车的 5 个坑
+手动变换或导出结果不对？查 [原点、矩阵与法线排错](../../troubleshooting/models.md#transforms)。
 
-1. **导出 `.dag` 前忘调 `bpy.context.view_layer.update()`**  
-   在 Python 里刚改完 `obj.location`、`obj.rotation_euler` 或 `obj.parent`，如果不刷新依赖图直接调用 `bpy.ops.export_scene.dag(...)`，导出器读到的 `matrix_world` 还是旧缓存！
-2. **把 `_Clip*Gear` 坐标烘焙进顶点而不是写在 `obj.location`**  
-   千万记住：**Dagor 算三点接地只看 `node.tm.pos`（也就是 `obj.location`）**！把几何放进顶点而让 `obj.location == (0,0,0)`，机库直接黑屏 `NaN`、机场 3 秒淹死。
-3. **忘了在 `Options` 里取消勾选 `Affect Only: Origins`**（界面手动党专属惨案）  
-   手调完轴向忘记关这个开关，后面一按 `G` 移动飞机结果只把原点拖跑了、零件还呆在原地。
-4. **父子物体用 `obj.parent = fuse` 却没设 `matrix_parent_inverse`**  
-   脚本里直接 `child.parent = parent` 时如果不保留世界位置，子物体会被直接瞬移偏移！要么用 `bpy.ops.object.parent_set(type='OBJECT', keep_transform=True)`，要么用局部坐标算好再挂。
-5. **用 `bmesh` / 脚本挖孔或拆件后没清非流形面与法线**  
-   拆完襟翼记得切进 Edit Mode 全选按 `Shift + N` 重算外法线，切勿留反面黑面（单面剔除后游戏里看是隐形的）。
-
----
-
-## 四、一句话工作流保命总结
+## 三、一句话工作流保命总结
 
 > **“先用 1 个方块底座 + 1 条长方体起落架腿 + 1 片矩形襟翼跑通 `daBuild` 和游戏里按 `F`/`G` 实测，再回去精雕 4K 机身。”**  
 > 只要这 3 个丑方块在游戏里能听话地按 `F` 下放、按 `G` 收进肚子里，剩下的只是把丑方块替换成漂亮网格——**零 3ds Max，照样全流程通关**！

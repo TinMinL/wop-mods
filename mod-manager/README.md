@@ -2,6 +2,8 @@
 
 [首页](../README.md) / 工坊源码 · [使用教程（1.1.0-beta）](使用教程.md) · [历次改动与验证](开发记录-统一模组工坊.md) · [详细介绍与安全说明](详细介绍与安全说明.txt)
 
+**想弄懂原理，先读 [点下“应用更改”之后](../docs/guides/workshop/README.md)。** 只有 Python 也能在 [examples/](examples/) 跑 [三行菜单实验](../docs/guides/workshop/README.md#lab)。遇到运行错误请查 [启动与工坊排错](../docs/troubleshooting/startup.md)。
+
 工坊把载具、脚本和社区归档放在同一个 Windows 桌面工具中管理。看界面先读 [图文资料](../docs/player-guides/WOPModWorkshop/README.md)。读代码可以从一个问题开始，例如“设置在哪儿保存？”
 
 | 要追踪的行为 | 入口 | 对照 |

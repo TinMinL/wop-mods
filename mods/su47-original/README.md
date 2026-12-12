@@ -9,7 +9,7 @@
 | [stage-a-cube](stage-a-cube/) | Stage A 最小可飞方块验证工程（`su47orig_cube.blend` 等） |
 | [stage-b-blockout](stage-b-blockout/) · [stage-b-v2-su47](stage-b-v2-su47/) · [stage-b-v3-su47](stage-b-v3-su47/) | 机体白模迭代与结构/UV 探针阶段工程 |
 | [stage-b-v4-su47](stage-b-v4-su47/) | `0.4.0` 完整全动画主机体与座舱阶段工程（含 `su47_orig_v4.blend`、`su47_orig_v4_cockpit.blend`、`build_su47_v4_model.py`） |
-| [tools](tools/) | `Blender` / `daBuild` / 二进制动画树辅助验证脚本集合 |
+| [工具目录](tools/README.md) | `Blender` / `daBuild` / 二进制动画树辅助验证脚本集合 |
 | [恢复清单](recovered-dsh/RECOVERY_MANIFEST.md) | 早期对话工作区找回的脚本与文档索引 · [工具链规划原稿](recovered-dsh/first-writes/seq295_MODEL-TOOLCHAIN-PLAN.md) |
 
 ---

@@ -8,6 +8,8 @@
 
 ---
 
+**分类约定** · 从零制作写进 [guides](docs/guides/README.md)，已有报错写进 [troubleshooting](docs/troubleshooting/README.md)，争议、AI 纠错和证据对照放在 [reviews](docs/reviews/README.md)。链接到原记录即可。移动代码先核对导入、构建收集规则、脚本工作目录和两仓的相对路径。
+
 ## 一、先认清世界观：目录边界与“过渡期管理器”定位
 
 1. **两个长得像双胞胎的根目录，看错直接寄**：

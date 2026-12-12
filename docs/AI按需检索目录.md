@@ -26,7 +26,7 @@
 | 仓库目录 / 文件 | 定位与收录内容 |
 | --- | --- |
 | [../AGENTS.md](../AGENTS.md) | **AI 开发制导**（目录边界、证据分层、沙箱/ACL 红线、多 AI 交接协议） |
-| [../README.md](../README.md) | **公开仓首页**：协议边界、协作者致谢、置顶检索与全仓地图 |
+| [公开仓首页](../README.md) | [TinMinL 和阿末（GSEMS）的代表工作](../README.md#作者与协作者)、置顶教学、近期进展与项目目录 |
 | [wtomod开发记录.md](wtomod开发记录.md) | **全模组作战总录**：现状总表、演进编年史、多 AI 协作心法与最新滚动摘要 |
 | [guides/README.md](guides/README.md) | **制作教学与技术参考**：`0.9.6` / `0.9.5+` 升级排雷、`ModCompat` 架构互鉴、阿末技术检索、3D/Blender 动画、脚本跨版本指南 |
 | [player-guides/README.md](player-guides/README.md) | **面向玩家的使用教程**：`WOPModWorkshop` 公开介绍与扫描留档、`WOP AI Mod Pack` 图文教程 |

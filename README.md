@@ -1,14 +1,19 @@
 # WOP Mods · 离线模组开发知识库
 
-这里记录 TinMinL 和协作者在 War Thunder Offline（WOP）里做模组的过程。你可以从一个能跑的 Python 示例开始，顺着配置找到源码，再对照作者的测试记录看改动如何生效。
+这里记录 War Thunder Offline（WOP）模组的开发过程。你可以从一个能跑的 Python 示例开始，顺着配置找到源码，再对照作者的测试记录看改动如何生效。
 
 **只提供技术参考、源码和教学资料，不提供模组成品、安装器或下载链接。** 文档中的文件名和校验值用于辨认历史版本。第三方模型、游戏本体和个人存档需自行合法取得。
+
+## 作者与协作者
+
+- **TinMinL** 是本仓主创和维护者。他开发了[统一模组工坊](mod-manager/README.md)、脚本加载器、空战编队和海战 AI，也写了从襟翼节点到整套起落架的 [Blender 动画教程](docs/guides/blender-aircraft-animation/README.md)。
+- **阿末（GSEMS）** 参与 F-22A、Su-37、T-14 等载具模组开发。为什么机库里看着正常，一开动轮子就卡住了？他的[实测案例与交接手册](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md)记录了这类动画问题怎么复测、换版本时怎么核对。
+
+## 置顶 · 两条动手路线
 
 **从这里开始**　[第一次动手](docs/动手入门.md) · [系统教学](docs/guides/README.md) · [按症状排错](docs/troubleshooting/README.md) · [AI 纠错复盘](docs/reviews/README.md) · [项目进度](docs/wtomod开发记录.md#current)
 
 > **AI 开工**　先读 [AGENTS.md](AGENTS.md) 和 [任务表](docs/AI按需检索目录.md#task-routing) 中对应的一行。只看目标工程的状态卡和最近两轮记录。遇到明确报错再查 [症状索引](docs/troubleshooting/README.md)，不要递归读取全仓。
-
-## 置顶 · 两条动手路线
 
 | 想学什么 | 第一步 | 怎么知道做对了 |
 | --- | --- | --- |
@@ -36,7 +41,7 @@
 | 对照空战、海战和 ADM-141 三个脚本项目 | [源码、设计与测试目录](script-mods/projects/README.md) | [跨版本工具指南](docs/guides/脚本模组跨版本与工具调用指南.md) |
 | 看桌面工具怎样合并、回滚模组 | [工坊引擎、界面与测试](mod-manager/README.md) | [ModCompat 与统一工坊实践](docs/guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) |
 | 从 Blender 动画学到游戏模型 | [襟翼与起落架系列](docs/guides/blender-aircraft-animation/README.md) | [2.61 模型、材质与动画手册](docs/guides/2.61-原创3D模型与动画避坑手册.md) |
-| 找载具项目或对照旧实现 | [八个工程与开发记录](mods/README.md) | [Su-47 自建](mods/su47-original/README.md) · [S-37 适配](mods/su47-s37/README.md) · [阿末的技术经验](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md) |
+| 找载具项目或对照旧实现 | [`mods/` 下的八个工程与开发记录](mods/README.md) | [Su-47 自建](mods/su47-original/README.md) · [S-37 适配](mods/su47-s37/README.md) |
 | 查第三方接口和早期设计 | [v1.6 过渡接口](docs/guides/wop-v1.6-transitional/README.md) | [历史归档](docs/archive/README.md) · [全部文档](docs/README.md) |
 
 ## 使用与署名

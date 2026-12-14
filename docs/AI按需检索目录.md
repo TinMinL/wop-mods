@@ -1,7 +1,7 @@
 # WOP Mods AI 按需检索总目录（公开仓反全盘扫描指南）
 
 > [按任务找文件](#task-routing) · [按症状排错](troubleshooting/README.md) · [纠错复盘](reviews/README.md)
-> **导航更新**：`2026-12-12` ｜ **公开仓**：[TinMinL/wop-mods](https://github.com/TinMinL/wop-mods)（强传染开源 `TinMinL NC-Copyleft v1.0`，不含成品 `.zip` / `.exe` 与私有协作资产）
+> **导航更新**：`2026-12-14` ｜ **公开仓**：[TinMinL/wop-mods](https://github.com/TinMinL/wop-mods)（强传染开源 `TinMinL NC-Copyleft v1.0`，不含成品 `.zip` / `.exe` 与私有协作资产）
 
 ---
 
@@ -57,6 +57,7 @@
 | **C2 Ariete（公羊 C2 陆战 3D 主战坦克）** | [../mods/ariete-c2/](../mods/ariete-c2/) | [mods/ariete-c2/README.md](../mods/ariete-c2/README.md)<br>[mods/ariete-c2/开发记录.md](../mods/ariete-c2/开发记录.md) | [2.61-原创3D模型与动画避坑手册 §六](guides/2.61-原创3D模型与动画避坑手册.md)<br>[WOP-0.9.5-载具模组开发与交接手册](guides/WOP-0.9.5-载具模组开发与交接手册.md) |
 | **制作独立载具 + 挂架 / 查过渡期 v1.6 清单** | — | [guides/README.md](guides/README.md) | [CFA44_X02A模型导入与挂架开发日志](guides/CFA44_X02A模型导入与挂架开发日志.md)<br>[wop-v1.6-transitional/README.md](guides/wop-v1.6-transitional/README.md) |
 | **WOP `0.9.5 → 0.9.5+ → 0.9.6` 升级与管理器架构互鉴** | — | [WOP-0.9.6 适配指南](guides/WOP-0.9.6-升级与模组安装差异及适配指南.md)<br>[0.9.5+ 升级与 Bug 排雷手册](guides/WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md) | [ModCompat 架构互鉴](guides/WOP模组管理器架构互鉴与排坑参考-ModCompat与统一工坊实践.md) |
+| **阿末 · 苏-37 座舱闪退、收放穿模、菜单冲突** | — | [按症状复测](troubleshooting/models.md#su37) | [协作者技术索引](guides/协作者阿末-GSEMS-贡献与技术检索.md) |
 | **协作者阿末（`GSEMS`）载具排查经验检索** | — | [协作者阿末-GSEMS-贡献与技术检索](guides/协作者阿末-GSEMS-贡献与技术检索.md) | [WOP-0.9.5-载具模组开发与交接手册](guides/WOP-0.9.5-载具模组开发与交接手册.md) |
 
 ---

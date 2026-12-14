@@ -22,10 +22,11 @@
 
 ## 近期进展
 
-**2026-12-12 更新教学与目录** · 下表按截至 12 月 7 日的功能记录整理，主力环境为 WOP `0.9.6b`、客户端 `2.61.0.11`。各项目的实测范围见原记录。
+**2026-12-14 更新** · 阿末的苏-37 记录来自 WOP `0.9.5+`。其余项目按 12 月 7 日的记录整理，主力环境为 WOP `0.9.6b`。两边客户端均为 `2.61.0.11`。
 
 | 项目 | 最近一次变化 | 查证 |
 | --- | --- | --- |
+| [阿末 · 苏-37](docs/guides/协作者阿末-GSEMS-贡献与技术检索.md) | `1.1.39` 更新翼尖外观，完整试飞待确认。回看座舱闪退、收放中途穿模和菜单冲突的排查过程。 | [三个复测案例](docs/troubleshooting/models.md#su37) |
 | [空战编队 AC8](script-mods/projects/air-wingman-ac8-mod/package/air_wingman_ac8/README.md) | `0.6.4-mvp` 新增敌机进攻倾向和追击数量设置，工坊与游戏设置窗口同步。 | [版本与测试](script-mods/projects/air-wingman-ac8-mod/开发记录-空战编队与AC8指令.md) |
 | [统一模组工坊](mod-manager/README.md) | 跟进脚本设置，修正旧 ZIP 文件名混入开关的问题。[苏-57 转换器](mods/su57-felon/README.md) 已接入作者飞行模型，待实机复测。 | [工坊记录](mod-manager/开发记录-统一模组工坊.md) · [适配记录](mods/su57-felon/开发记录.md) |
 | [公羊 C2](mods/ariete-c2/README.md) | `0.4.0` 更新材质与模型，已有离线回读和 Blender 检查，游戏内表现另验。 | [模型记录](mods/ariete-c2/开发记录.md) |

@@ -1,5 +1,6 @@
 # Dagor `AnimTree` 控制器与 `2.61` 实查参数速查表
 
+> **本页重点**：收录 `2.61.0.11` 已去掉老旧 `stateDesc` 的合法 `AnimTree` 骨架、双波浪号 `~~` 防转义规则，以及实查可动的 `p_*` 襟翼/舵面/机轮控制器写法。  
 > **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
 > 专门治两类毛病：  
 > 1. 照抄老 CDK `_aircraft_animtree.blk` 导致 `2.61` 实机报错 `bad cond_target=1`；  
@@ -21,7 +22,12 @@
 
 ## 二、常用程序化控制器字段速查
 
+**程序化动画靠 `rotateNode`、`moveNode`、`paramsCtrl` 和 `condHide` 四个积木按局部轴向与参数联动，写对双波浪号前缀和局部 `+Y` 旋转轴就能跑通大半动作。**
+
 ### 1. `rotateNode`（绕局部轴旋转：舵面 / 襟翼 / 轮转 / 单轴收放）
+
+下面这段控制器块把左右襟翼节点 `flap_l` / `flap_r` 绑定到实时气动参数 `p_flaps`，按 Blender 对齐好的局部 `+Y` 轴叠加偏转角度：
+
 ```blk
 rotateNode{
   name:t="~~flaps_proc"
@@ -37,6 +43,9 @@ rotateNode{
 ```
 
 ### 2. `moveNode`（沿轴平移：起落架避震压缩 `oleo`）
+
+起落架减震支柱压缩走 `moveNode` 沿轴平移，把 `gear_l_oleo` 绑定到 `p_wheel_sink_1` 并在 `Global` 参考系下调正方向：
+
 ```blk
 moveNode{
   name:t="~~sink_wheel_l"
@@ -48,6 +57,9 @@ moveNode{
 ```
 
 ### 3. `paramsCtrl`（轮子/螺旋桨持续累加旋转）
+
+轮子与螺旋桨这类持续自转的部件靠 `paramsCtrl` 按时间累加参数值（取余 `360` 防数值溢出）：
+
 ```blk
 paramsCtrl{
   name:t="#rot_wheels"
@@ -61,6 +73,9 @@ paramsCtrl{
 ```
 
 ### 4. `condHide`（条件显隐：挂架/火焰/断裂替代件）
+
+外挂武器架、加力尾焰或战损残骸等按开关隐藏的部件，由 `condHide` 按条件比较参数控制显示与否：
+
 ```blk
 condHide{
   name:t="nodeVisCtrl"
@@ -82,7 +97,7 @@ condHide{
 | **起落架收放** | `p_gear`、`p_gear_1..7`、`p_gear_control` | **2.61 二进制实查存在**；纯 `rotateNode` 收放待小方块探针实机测正负号 | `p_gear` 为全局收放；`p_gear_1..7` 可对应分腿/分门独立状态 |
 | **其他常用机械** | `p_blister`（座舱盖）、`p_bomb_hatch`（弹舱）、`p_hook`（尾钩）、`p_nozzle_1..7`（矢量/收放喷口）、`p_wing_sweep_rel`（可变后掠翼） | **2.61 二进制实查存在** | 其中 `p_wing_sweep_rel` / `p_bomb_hatch` 等可按同样 `rotateNode` 模式挂接验证 |
 
-> **一句话实战建议**：永远先拿一个最简单的立方体/长条小样（`1` 条腿 + `1` 片襟翼）写进 `.animTree.blk` 上机按 `F` 和 `G`，**实机看到往哪个方向转、角度对不对，再把参数抄回正式精模**——这比空想一万字参数规格管用得多。
+> **一句话实战建议**：永远先拿一个最简单的立方体/长条小样（`1` 条腿 + `1` 片襟翼）写进 `.animTree.blk` 上机按 `F` 和 `G`，**实机看到往哪个方向转、角度对不对，再把参数抄回正式精模**。这比空想一万字参数规格管用得多。
 
 ---
 *© 2026 TinMinL · 本作品采用 TinMinL 自定义「署名-非商业-强传染开源」许可证 v1.0（NC-Copyleft），仅限个人离线学习；必须署名、严禁商用倒卖，二改再分发必须同协议开源全部源码与文档。*

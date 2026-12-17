@@ -2,6 +2,8 @@
 
 [按症状返回](README.md) · [节点与层级](../guides/blender-aircraft-animation/WT-CDK-飞机节点命名与父子层级规范.md) · [从头做一遍](../guides/blender-aircraft-animation/README.md)
 
+> **本页重点**：模型进游戏隐身、机库报错黑屏或起落架错位，九成出在 `bones`（骨骼节点层级）、`AnimTree`（动画控制状态树）轴向与 `DDSx`（压缩贴图包）属性漏勾；下面按现象对照排查，别忘了保留带 `#` 的原锚点定位。
+
 <a id="nodes"></a>
 
 ## 先分清哪一步开始出错

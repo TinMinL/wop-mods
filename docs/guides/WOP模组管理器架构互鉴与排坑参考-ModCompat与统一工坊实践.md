@@ -2,11 +2,14 @@
 
 > **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商业倒卖、二改再分发必须同协议强传染开源，详见 `LICENSE` 与 `NOTICE.md`）  
 > **适用基线**：WOP `0.9.5` / `0.9.5+`（客户端 `2.61.0.11`）  
-> **技术背景**：本手册整理自两方面的一手实战沉淀——一是旁路审查社区新管理器 **`ModCompat`（v0.1.3 / v0.1.4）** 源码与实测报告后输出的排坑参考，二是作者在打造 `0.9.5+` 统一模组工坊、全链路跑通沙盒实测后，从 `ModCompat` 设计中反向吸收的四条高价值防御经验。
+> **技术背景**：本手册整理自两手实战记录：一是旁路审查社区新管理器 **`ModCompat`（v0.1.3 / v0.1.4）** 源码与实测报告后整理的排坑参考，二是作者在打造 `0.9.5+` 统一模组工坊并跑通沙盒实测后，从 `ModCompat` 设计中反向吸收的四条高价值防御经验。  
+> **本页重点**：拿社区 `ModCompat` 管理器与本仓统一工坊对照排雷，拆解 4 条可直接抄作业的工程防御规则（非阻塞文件锁探针、`base-aces` 接力、`VROMFS`（虚拟只读文件系统）内存打包与 `wpcost` 分块合并）。
 
 ---
 
 ## 一、核心卡点：Mod API 启动重建洗白 `client/aces.vromfs.bin`（无需改启动器、无需二次重启）
+
+**把 `aces` 增量改动写进基准档案 `base-aces` 而非覆盖客户端成品，就能顺着官方重建接力一次合入所有载具与脚本且不触发二次洗白。**
 
 ### 1.1 为什么刚合并完的 `aces` 进游戏就没了？
 官方 `tools/rebuild_mod_resources.py` 并不是拿着现有的 `client/aces.vromfs.bin` 做增量叠加，而是每次都会从 **`data/client-build.json` → `resourceBuild.baseAcesArchive`（即 `data/client-base/2.61.0.11/aces.vromfs.bin`）** 出发，把 `Mod/` 包重新编译到顶上，然后整份覆盖 `client/aces.vromfs.bin`。
@@ -26,6 +29,8 @@
 ---
 
 ## 二、彻底治好 `resource-build.lock` 误判、ACL 回滚与重打包慢病
+
+**用非阻塞试锁取代猜时间、按 `*S-1-5-11` 放行回滚权限并改成纯内存重排 `VROMFS`，能同时去掉假死锁、权限报错和几分钟卡顿。**
 
 ### 2.1 `resource-build.lock` 假陈旧锁的真相（别按文件存在 / `mtime` 猜）
 官方 `tools/rebuild_mod_resources.py` 用的是 Windows 非阻塞文件锁：
@@ -116,7 +121,9 @@ def pack_vromfs_in_memory(members: dict[str, bytes]) -> bytes:
 
 ## 三、突破 `char/wpcost.blk` 单 Owner 限制：按顶层载具块自动合并
 
-很多挂载/经济模组只是各自改了自己对应的几架飞机（例如 A 包只改 `f_14b`/`fa_18c_late`，B 包只改 `f_16c_block_50`，C 包只改 `j_16`），如果一刀切整表互斥就会把明明毫无关系的模组全拦死。直接调用游戏自带 `tools/` 里的编解码器即可实现**无损按载具单位块合并**：
+**拆解到单个载具顶层块后再深拷贝合并并写出内嵌名表的 `FAT_ZST`，能让多个挂载或经济包共存且互不干扰。**
+
+很多挂载/经济模组只是各自改了自己对应的几架飞机（例如 A 包只改 `f_14b`/`fa_18c_late`，B 包只改 `f_16c_block_50`，C 包只改 `j_16`），如果一刀切整表互斥就会把明明毫无关系的模组全拦死。调用游戏自带 `tools/` 里的编解码器即可实现**无损按载具单位块合并**：
 
 1. **兼容读入不同 BLK 编码**：
    - 基线 `char/wpcost.blk` 常见为 `SLIM_ZST`（首字节 `0x04`/`0x05`，需传 `char` 归档的 `arc.nm` 与 `arc.dctx` 给 `compose_partial_slim_zst`）；
@@ -125,14 +132,16 @@ def pack_vromfs_in_memory(members: dict[str, bytes]) -> bytes:
    - 逐一比对顶层键（约 3,472 个，首次解析约十余秒，缓存进 JSON 后扫描只要毫秒级），算出每个包的 `changedKeys` / `addedKeys` / `removedKeys`；
    - **冲突判据精准到单个载具**：两个包真正改动同一架飞机时才明确拦下报错；如果不重叠，就把各自改动的顶层块 `copy.deepcopy` 嫁接到基线 `DictSection` 上。
 3. **写回 `FAT_ZST`（免碰外部 `nm` 名表）**：
-   - 直接调用 `blk.binary.serialize_fat_zst(merged_section, ZstdCompressor(), out_stream)`（自带首字节 `0x02` 与内嵌名表，**不需要去动 `char.vromfs.bin` 的外部 `nm`**），写完再 `compose_partial_fat_zst` 回读校验合并块一致性。
+   - 改用 `blk.binary.serialize_fat_zst(merged_section, ZstdCompressor(), out_stream)`（自带首字节 `0x02` 与内嵌名表，**不需要去动 `char.vromfs.bin` 的外部 `nm`**），写完再 `compose_partial_fat_zst` 回读校验合并块一致性。
 
 ---
 
 ## 四、适配 `WOP 0.9.5+`（内置 `m1agds`/`zbd100`/三时代步兵版）必踩三颗暗雷
 
-1. **暗雷 #1：卸载或停用过载具 Mod 的存档，回滚后直接登不进游戏**
-   - 只要玩家存档 `ownedUnits` 里残留着曾买过的 Mod 载具 ID，`0.9.5+` 原版 `backend/service.py` 会在 `_is_owned`、`_sync_linked_units`、`_rank_available` 三处对 `self.catalog[name]` 做无保护下标访问，当场抛 `KeyError` 炸断登录（详细代码见 [WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md#bug-1登录后提示本地登录服务响应失败请重试)）。
+**兼容 `0.9.5+` 要同时防住旧存档 `KeyError` 断登、飞机 BLK 路径错拼和有序块折叠这三颗隐形地雷。**
+
+1. **暗雷 #1：卸载或停用过载具 Mod 的存档，回滚后登不进游戏**
+   - 只要玩家存档 `ownedUnits` 里残留着曾买过的 Mod 载具 ID，`0.9.5+` 原版 `backend/service.py` 会在 `_is_owned`、`_sync_linked_units`、`_rank_available` 三处对 `self.catalog[name]` 做无保护下标访问，立刻抛 `KeyError` 炸断登录（详细代码见 [WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md](WOP-0.9.5-升级0.9.5plus指南与常见Bug排雷手册.md#bug-1登录后提示本地登录服务响应失败请重试)）。
    - **设计建议**：将“停用全部模组（保留这 3 处容错以正常进游戏）”与“完全还原纯净原版（连带撤回这 3 处以通过 `WtSynth` 官方补丁校验）”拆为两档功能，且**绝对不要通过删 `Save/` 规避问题**。
 2. **暗雷 #2：`backend/mod_loader.py` 原生自带一条飞机 BLK 路径上游 Bug**
    - `0.9.5` 与 `0.9.5+` 原版 `backend/mod_loader.py` 统一把单位 BLK 拼成 `gamedata/units/{family}/{name}.blk`，陆战 `tankmodels` 蒙混过关，飞机 `flightmodels` 却落到错误路径，导致游戏报 `BLK not found`。修复逻辑必须分流：

@@ -13,7 +13,7 @@
 | [aim9x-block3/](aim9x-block3/README.md) | **AIM-9X Block III 跨版本移植适配**<br>`0.9.0 -> 0.9.5` 挂载与单 ZIP 生命周期验证脚本 | `v1.1.0` 已过沙盒生命周期与回读 | [开发记录.md](aim9x-block3/开发记录.md) |
 | [pl15-j16/](pl15-j16/README.md) | **PL-15 / Kh-38 / J-16 系列挂架与双联架研究**<br>构建器、`audit-tools/`、`validation-logs/` 与翼下双联实验演变 | `v2.1.0` / `v2.3.1` 稳定，双联架研究完毕 | [开发记录.md](pl15-j16/开发记录.md) |
 | [su47-s37/](su47-s37/README.md) | **Su-47 / S-37 苏联原型机炭黑 `"01"` 与传感器**<br>4K PBR 重绘脚本、实骨校准、自定义雷达传感器与外壳审计 | `v1.0.8` 机体主力（无第三方外壳二进制） | [开发记录.md](su47-s37/开发记录.md) |
-| [su47-original/](su47-original/README.md) | **Su-47 完全原创自建模型与 2.61 全动画管线实验**<br>Stage A/B 白模与座舱、2.61 骨骼/AnimTree 实证工程 | `0.4.0` 打通管线后结档封存 | [开发记录-原创Su47.md](su47-original/开发记录-原创Su47.md) |
+| [su47-original/](su47-original/README.md) | **Su-47 完全原创自建模型与 2.61 全动画管线实验**<br>Stage A/B 白模与座舱、2.61 骨骼/AnimTree 实证工程 | `0.4.0` 走通管线后结档封存 | [开发记录-原创Su47.md](su47-original/开发记录-原创Su47.md) |
 | [su47-ace/](su47-ace/README.md) | **Su-47 早期移植参考线（Avarik 外壳适配记录）**<br>早期 PowerShell/Python 装卸与 34120 日志审计对照 | 早期参考线（已由 `su47-s37` 接棒） | [开发记录-Su47.md](su47-ace/开发记录-Su47.md) |
 
 - 返回全仓总录：[../docs/wtomod开发记录.md](../docs/wtomod开发记录.md)

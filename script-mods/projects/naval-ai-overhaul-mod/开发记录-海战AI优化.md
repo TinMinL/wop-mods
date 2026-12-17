@@ -1,7 +1,7 @@
 # 海战 AI 优化重构开发记录
 
-> **0.5.0-rc2 · 2026-12-03。** 游戏离线设置页的「海战设置」现在打开独立弹窗。在工坊也可通过「编队 / 海战设置」编辑同一份配置。
-
+> **本页重点**：海战 AI 优化已演进到 `0.5.0-rc2`，把「海战设置」独立弹窗接入离线设置页和统一工坊，并在 `0.9.6` 社区沙盒会话里修通了配置修改退出后持久写回。[修复与还原记录](#session-settings-096)  
+> **0.5.0-rc2 · 2026-12-03。** 游戏离线设置页的「海战设置」现在打开独立弹窗。在工坊也可通过「编队 / 海战设置」编辑同一份配置。  
 > **0.9.6 社区会话保存修复，2026-12-03。** 本机已备份并修正启动脚本。设置保存、退出、下次启动读回已用实际安装的脚本在临时目录验证。[修复与还原记录](#session-settings-096)
 
 > **0.5.0-rc1 历史候选版（已补充 WOP 0.9.6 适配），2026-12-03。** 海战 21/21（跳过 5 项本地可选实盘/外部条件项）、加载器 17/17 通过，已同步完成 `0.9.6` `scripts/offline/missionbuilder.nut`（`bot.unit` -> `actorUnit`）第 3 候选锚点适配并更新 `dist/naval_ai_overhaul-0.5.0-rc1.zip`（`43,229 bytes`，SHA-256 `f7587598fe5bb09035599975d5c3d04f2ff3d856c71cefdca2aa0467caecfff8`，已同步至 `release/latest/`）。实机画面、对战手感和战后界面待作者验收。
@@ -22,7 +22,7 @@
 
 - **0.2.7 历史基线**已通过 15 项海战自测、16 项加载器测试和 2.61.0.11 的目录及 ZIP 基线检查。实机首生、重生和日志待验，见本页末尾的 2026-11-28 条目。
 - **0.2.6 历史阶段（Phase 2 #1 `ammoPolicy`）**：第三轮实机（`0.2.5-mvp`，`2026_11_27_18_53_50__28316.clog`）验证 **0 报错**、`mixedRoster`（BR 8.7：快艇 4 / 驱逐 6 / 巡洋 7 / 主力 6）、26 次 `unstuck` 全数仅发生在 `nearShallow=true` 近岸浅滩、深水零误触、270 次避浅与 151 次损管正常运行后；`0.2.6-mvp` 完成 `2.61.0.11` 海战 AI 弹药链路调研、局内切弹 API 边界核查与开局/重生 `ammoPolicy` 分舰种配弹落地（14 项海战单测/E2E、`16` 项加载器回归、`check-compat` 目录/ZIP 与打包均通过；未直写真实游戏目录）。
-- **0.2.4 / 0.2.5 历史阶段**：`0.2.4-mvp` 完成 Codex 审校“深水交战 vs 近岸受阻”五判据收口与对照验证；GPT 在 `0.2.5-mvp` 修复了 `wtoffline_naval_has_direct_gunnery_target` 的 `rayhit_normalized` 局部方向向量传参并在实机通过。
+- **0.2.4 / 0.2.5 历史阶段**：`0.2.4-mvp` 完成 Codex 审校“深水交战 vs 近岸受阻”五判据定型与对照验证；GPT 在 `0.2.5-mvp` 修复了 `wtoffline_naval_has_direct_gunnery_target` 的 `rayhit_normalized` 局部方向向量传参并在实机通过。
 - **只读基线档案指纹（2026-11-27 从 `baseline\2.61.0.11` 核对一致）**：
   - `game.vromfs.bin`：`1efc0f2d39964ded0dc31305ee17420dddbb6ee35978137aa56a32a941cde38e`（`1.84 MB`，`1134` 个成员）
   - `gui.vromfs.bin`：`9167c9b2fd23d951c41051b8e259cbd1e94427341e2c59719ee4b23eafafb697`（`10.84 MB`，`3252` 个成员）
@@ -52,7 +52,7 @@
   - `destroyerPrimary: "sap_or_he"`（SAP > 触爆HE > VT > AP）
   - `boatPrimary: "he_or_aphe"`（HE > SAP > APHE > 纯固AP）
   - `aaBeltMode: "he_or_universal"`（按防空弹链 `heRatio` + 混装穿甲占比打分，拒绝纯固 AP 弹链）
-- **`files/gui/mod_naval_ai.nut` 新增**：`classifyBulletTypes`、`scoreNavalShellCandidate`（采用 `5000/4000/3000/2000/1000` 严格大档差 + 封顶穿深/装药次级平局决胜，杜绝低优弹高穿深反超）、`chooseNavalAmmo`（按主口径 `>=92%` / 副炮 / `<58mm` 或 `isBulletBelt` 弹链自动分槽）与 `applyNavalAmmo`（清理残余槽位并写入紧凑 `bullets{i}` + `bulletsWeapon{i}` + 容量足额 `bulletsCount{i}`），并新增 2 处跨版本 `insert_after` 补丁接入 `missionbuilder.nut`（#2）与 `aidirector.nut`（#10）。
+- **`files/gui/mod_naval_ai.nut` 新增**：`classifyBulletTypes`、`scoreNavalShellCandidate`（采用 `5000/4000/3000/2000/1000` 严格大档差 + 封顶穿深/装药次级平局决胜，杜绝低优弹高穿深反超）、`chooseNavalAmmo`（按主炮膛径 `>=92%` / 副炮 / `<58mm` 或 `isBulletBelt` 弹链自动分槽）与 `applyNavalAmmo`（清理残余槽位并写入紧凑 `bullets{i}` + `bulletsWeapon{i}` + 容量足额 `bulletsCount{i}`），并新增 2 处跨版本 `insert_after` 补丁接入 `missionbuilder.nut`（#2）与 `aidirector.nut`（#10）。
 - **验证成果**：
   - 海战单元测试新增 `test_naval_ammo_policy_selection_against_real_261_ships`，直接解包真实 `2.61.0.11` 炮表实证：大和 460mm 优选 `460mm_jp_type91_navy_apc`（`apcbc_tank`）、衣阿华 406mm 优选 `406mm_us_mk8_mod6_navy_apcbc`（`apcbc_tank`）、亚特兰大 127mm 优选 `special_common_tank`、岛风 127mm 保留触爆 `he_frag_tank`、Pr.1124 76mm 优选 `he_frag_tank`、九六式 25mm 防空炮优选 `25mm_type96_naval_incendiary`。
   - **全套测试与校验（2026-11-27）**：
@@ -65,9 +65,9 @@
 
 ---
 
-## 1. `v0.2.4-mvp` 审校收口与第二轮实机取证（`2026_11_27_16_37_12__46448.clog`）
+## 1. `v0.2.4-mvp` 审校定型与第二轮实机取证（`2026_11_27_16_37_12__46448.clog`）
 
-### 1.1 Codex 审校收口：区分“有航行目标却被阻卡死”与“深水主动停船/慢速炮战”
+### 1.1 Codex 审校定型：区分“有航行目标却被阻卡死”与“深水主动停船/慢速炮战”
 在 `v0.2.3-mvp` 基础上结合对上一轮 15 次 `unstuck`（其中 14 次在 119~264m 深水）的审校复盘，`v0.2.4-mvp` 进一步补齐 **5 信号联合判据**（详见 [design/总体设计与实机探针清单.md](design/总体设计与实机探针清单.md) 第 5 节）：
 1. **浅滩与地形遮挡实测**：`minSurroundingDepth < max(safeDepth * 3, 20m)`（250m 四向探深最小值）或前向/目标向 `140m` 水平 `rayhit_normalized` 命中岛屿/建筑（`terrainBlocked`）；
 2. **活跃航行目标与到点判据**：`hasActiveGoal` 为假（无航行指令）或已进入目标球半径（主力/巡洋 `450m`、驱逐/快艇 `220m`）时深水绝不触发脱困；
@@ -86,7 +86,7 @@
 | 问题 / 需求 | 实机日志与源码 / 二进制定位根因 | `v0.2.3-mvp` 解决方案 |
 |---|---|---|
 | **1. 深水慢船炮击/到点待命误触 20s 脱困** | 日志实测 `ally_13`（水深 `135~263 m`）在 `t=713.33..854.93` 每隔 ~20.2s 连续触发 8 次 `unstuck`、`enemy_4`（水深 `118~156 m`）连续触发 6 次；根因是 `naval_stuck_evaluate` 未区分水深、目标区到达状态、修复状态，且固定 `12s` 冷却并来回翻转 `unstuckSide` | 新增 `naval_evaluate_stall` / `naval_choose_unstuck_direction` / `naval_arrival_radius`：1) 深水已到达目标球区（主力舰 `450m` / 驱逐快艇 `220m`）重置计时不判卡；2) 深水维修/抽水时暂停计时；3) 区分浅滩受阻（`minSurroundingDepth < max(safe*3, 20m)`，20s 窗 + `15→28→41→60s` 退避）与深水真停滞（50s 窗 + 低频 `±60°` 微调，航速 `>= 1.8m/s` 慢速炮战仅按 `0.25x` 计窗）；4) 连续移动正常后清零 `consecutiveStucks` |
-| **2. 重生后 3D 头顶名牌仍变舰船名（计分板/播报正常）** | 对 `2.61.0.11` `aces.exe` 与 VROMFS 只读逆向证实：<br>• 首生经 `actor.props.uniqueName` -> `unit_init_params`（`setting__uniqueName` `0x116e1c6`）-> `create_unit__construction`（`0x41f700`）写入自定义名；<br>• 重生调用 `call_mission_action("changeUnit", blk)`（`0x12418e0..0x1242a9b`），该函数**从不解析 `props.uniqueName` 或 `uniqueName`**，而 `ship` 模板带 `unit__reCreateOnRespawn:b=yes` 导致重建实体 `uniqueName` 置空；<br>• `unitSetProperties` 无此字段、`Unit` daScript 绑定无 setter、`setting__uniqueName`（FNV hash `0x37d5a961`）无 `on_appear` 系统消费 | 确认为 **C++ `changeUnit` 引擎边界**（严格遵守零偏移、零 `.exe` 版本锁规范，不绕过安全红线）；保留 `request.props.uniqueName` 向前兼容，并确保 `mixedRoster` 下 `bot.unit` 与 `activeBattle.botPlan` 全链路同步，维持计分板、`botidentity.nut:registerTitle` 军衔头衔与舰种副标题行一致显示 |
+| **2. 重生后 3D 头顶名牌仍变舰船名（计分板/播报正常）** | 对 `2.61.0.11` `aces.exe` 与 VROMFS 只读逆向证实：<br>• 首生经 `actor.props.uniqueName` -> `unit_init_params`（`setting__uniqueName` `0x116e1c6`）-> `create_unit__construction`（`0x41f700`）写入自定义名；<br>• 重生调用 `call_mission_action("changeUnit", blk)`（`0x12418e0..0x1242a9b`），该函数**从不解析 `props.uniqueName` 或 `uniqueName`**，而 `ship` 模板带 `unit__reCreateOnRespawn:b=yes` 导致重建实体 `uniqueName` 置空；<br>• `unitSetProperties` 无此字段、`Unit` daScript 绑定无 setter、`setting__uniqueName`（FNV hash `0x37d5a961`）无 `on_appear` 系统消费 | 确认为 **C++ `changeUnit` 引擎边界**（严格遵守零偏移、零 `.exe` 版本锁规范，不绕过安全红线）；保留 `request.props.uniqueName` 向前兼容，并确保 `mixedRoster` 下 `bot.unit` 与 `activeBattle.botPlan` 全程保持同步，维持计分板、`botidentity.nut:registerTitle` 军衔头衔与舰种副标题行一致显示 |
 | **3. 局内诊断更直观可观** | 默认 `inGameChatReport: false` 不干扰游玩；开启后单一高频 `dc` 播报易占用全域 `8s` 冷却窗口挤掉导航/重生提示 | `minReportIntervalSec` 调优为 `6.0s`，`emitDiagChat` 增加分类独立冷却（`roster:12s / dc:8s / nav:6s / respawn:4s`）与舰种短标签（`[快艇]/[驱逐]/[防空巡]/[巡洋]/[主力]`），并接入 `shallowCount` 与混编开局摘要 `reportRoster` |
 | **4. 新增 `mixedRoster` 多舰种混编出击** | 原版顶级海战 `botPlan` 32 名 AI 全选 `tier=5` 战列/战巡（清一色 `naval_flank_*` + `speed=42`），无法看出快艇抢点、驱逐支援与主力舰外侧炮战分工 | 在 `defaults.json` 新增 `mixedRoster`（默认开启，可随时改 `false` 退回原版，配 `ratios: boat 0.15 / destroyer 0.25 / cruiser 0.30 / battleship 0.30`、按房权重自动分层解锁、同国优先、`applyToRespawns` 多舰种轮换）；从只读 `unit-catalog.json` + `hidden-vehicle-pool.json` + `wpcost` 严格过滤可玩 `inShop` 舰船（排除 `masterUnit`/`slaveUnits`/箱车/`exp_naval_ferry_barge`，保留海岸快艇浅水泊位安全约束）；通过 `missionbuilder.nut:configure` + `profile.nut`（函数内懒加载同步 `snapshot`）保证战局/计分板/击杀归属/重生完全一致 |
 
@@ -160,7 +160,7 @@
 
 ## 3. WarShipModel API 边界说明
 
-- 严格遵守《兼容性与跨版本适配规范》铁律 1：**零内存偏移、零 `aces.exe` 版本锁**，不杜撰未核实的 C++ 火控解算函数，不修改原版乘员损管时间/速率常数，亦不破解 C++ `changeUnit`。
+- 严格遵守《兼容性与跨版本适配规范》底线第 1 条：**零内存偏移、零 `aces.exe` 版本锁**，不杜撰未核实的 C++ 火控解算函数，不修改原版乘员损管时间/速率常数，亦不破解 C++ `changeUnit`。
 - 通过 `daslib/type_traits` 的 `static_if typeinfo has_field<字段>(*ptr) || typeinfo safe_has_property<字段>(*ptr)` 对 `Unit const?`、`WarShipModel const?`、`App const?` 的可选属性（`vel`、`isVeryFewCrew`、`isCoverDestroyed`、`isShip`、`usefulTotalTime`）做编译期保护。
 
 ---
@@ -225,7 +225,7 @@
 ## 2026-11-28 · **Codex 整合复核** · 海战 0.2.7-mvp
 
 - **开发归属**。上节 0.2.7 的全权重混编、同队泊位分配和重生选船，以及当时打包，来自 Codex 会话「解除 AI 海战舰船权重限制」。本会话只整合记录、复跑测试和复核双模组叠加，海战版本及程序源码沿用该会话成果。
-- **本轮 Codex 验证**。海战 15/15、管理器 16/16，海战源码的 2.61.0.11 兼容检查命中 15 个首选锚点。管理器只读盘点显示已安装版本和本地源码都为 0.2.7-mvp，既有 ZIP 哈希和原交付一致。用本地海战源码与空战 0.4.1-mvp 源码在同一隔离基线副本启用，读回 `missionbuilder.nut` 和 `profile.nut` 的两套入口，重复启用与恢复后的三个档案哈希符合预期。 [管理器联合记录](../../开发记录-脚本模组叠加器.md)
+- **本轮 Codex 验证**。海战 15/15、管理器 16/16，海战源码的 2.61.0.11 兼容检查命中 15 个首选锚点。管理器只读清单核对显示已安装版本和本地源码都为 0.2.7-mvp，既有 ZIP 哈希和原交付一致。用本地海战源码与空战 0.4.1-mvp 源码在同一隔离基线副本启用，读回 `missionbuilder.nut` 和 `profile.nut` 的两套入口，重复启用与恢复后的三个档案哈希符合预期。 [管理器联合记录](../../开发记录-脚本模组叠加器.md)
 
 收工结语：海战全权重混编和同队泊位代码仍在原主目录。此次复核完成源码回归、兼容和双模组档案读回。实际水深、碰撞、重生换舰与局内配弹仍沿用上一节实机验收清单。本次未生成新分发包。
 
@@ -450,6 +450,8 @@ $env:PYTHONDONTWRITEBYTECODE = '1'
 <a id="session-settings-096"></a>
 
 ## 2026-12-03 · Codex · 修复 0.9.6 启用社区模组后的海战设置保存
+
+**只在启用海战模组时向 `0.9.6` 社区会话注入独立配置与开关，并在退出时比对写回主配置，修好了会话改设 `saved=false` 丢配置的问题。**
 
 19:15 的游戏日志中，两次保存均返回 `saved=false`，主配置与 `.prev` 均在临时会话中打开失败。主安装的配置存在且可解析。官方启动器为社区模组新建 `work` 目录，海战界面和后端因此读不到工坊已启用的设置。
 

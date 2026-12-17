@@ -1,17 +1,19 @@
 # WT CDK 飞机节点命名与父子层级规范
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
-> 对照来源：War Thunder CDK 官方飞机模型规范、本地 CDK `sample_i_185` / `_aircraft_animtree.blk`、真机 `2.61.0.11` 二进制实查，以及 `mods/su47-original/stage-b-v4-su47` 实机验证层级。
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）  
+> **对照来源**：War Thunder CDK 官方飞机模型规范、本地 CDK `sample_i_185` / `_aircraft_animtree.blk`、真机 `2.61.0.11` 二进制实查，以及 `mods/su47-original/stage-b-v4-su47` 实机验证层级。  
+> **本页重点**：战雷 Dagor 引擎按节点名查找舵面、座舱盖和起落架并沿 `fuse` 父子层级联动，命名写错或零件漏挂在 `fuse` 下面会引发动画失效与 `.clog` 节点缺失报错。
 
 ---
 
-## 一、必须死守的两条层级铁律
+## 一、必须守住的两条节点层级规范
 
-1. **所有外观网格都必须挂在 `fuse`（机身）节点下**：
-   - `fuse` 是引擎默认查找的根骨架父节点；如果你把座舱盖 `blister1` 或襟翼留在场景顶层没挂到 `fuse` 下面，进游戏 `.clog` 会直接刷 `tree node 'blister1' not found` 并让动画罢工。
-2. **父子关系严格按“带谁一起动”来挂**：
-   - 主起落架支柱收起来时，避震内筒和机轮必须跟着整条腿走，所以层级必须是：  
-     `fuse` → `gear_l` → `gear_l_oleo` → `wheel_l`
+**外观部件全部收归根骨架 `fuse`（机身）之下，需要一起运动的避震支柱与机轮则按“父带子”串联挂载。**
+
+1. **所有外观网格都必须挂在 `fuse`（机身）节点下**：`fuse` 是引擎默认查找的根骨架父节点；座舱盖 `blister1` 或襟翼留在场景顶层没挂进 `fuse`，进游戏 `.clog` 会报错 `tree node 'blister1' not found` 并让动画罢工。
+2. **父子关系照“谁带着谁一起动”来挂**：主起落架收起时避震内筒和机轮跟着整条腿转，层级顺序固定为 `fuse` -> `gear_l` -> `gear_l_oleo` -> `wheel_l`。
+
+下面这张标准层级树列出了 `fuse` 根下各活动部件（翼面、尾翼、起落架与机枪外挂）的父子从属关系，导出 `.dag` 前在大纲视图逐层对号摆放即可：
 
 ```text
 fuse                          (唯一外观主根)

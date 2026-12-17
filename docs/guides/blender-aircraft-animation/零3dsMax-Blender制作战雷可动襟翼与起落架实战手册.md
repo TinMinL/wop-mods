@@ -1,6 +1,7 @@
 # 零 3ds Max！Blender 制作战雷可动襟翼与起落架实战手册
 
-> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）
+> **作者**：TinMinL ｜ **原创首发**：https://github.com/TinMinL/wop-mods ｜ **许可**：TinMinL NC-Copyleft v1.0（强制署名、严禁商用倒卖、二改再分发必须同协议强传染开源，详见 LICENSE 与 NOTICE.md）  
+> **本页重点**：做可动襟翼与起落架关键在“把零件原点挪上铰链线且让局部 `+Y` 对齐转轴”，再配合 `animated_node:b = True` 与 `obj.location` 写入 `_Clip*Gear` 接地碰撞点，用纯 Blender 即可替代 3ds Max。
 
 [动画目录](README.md) · [节点命名表](WT-CDK-飞机节点命名与父子层级规范.md) · [遇到报错](../../troubleshooting/models.md)
 
@@ -44,7 +45,7 @@
    - `flap_l`、`flap_r`、`aileron_l`、`aileron_r`、`gear_c`、`gear_l`、`gear_r` → 本例挂在 `fuse` 底下。独立开合的舱门跟机身，随支柱一起收放的舱门跟对应的 `gear_*`。
    - `gear_c_oleo` → 挂在 `gear_c` 底下（左右主起落架同理）
    - `wheel_c` → 挂在 `gear_c_oleo` 底下（左右同理）
-2. 搭完后你在大纲视图点一下 `gear_l` 试着旋转，会发现 `gear_l_oleo` 和 `wheel_l` 乖乖跟着整条腿一起转——这就对了！
+2. 搭完后你在大纲视图点一下 `gear_l` 试着旋转，会发现 `gear_l_oleo` 和 `wheel_l` 乖乖跟着整条腿一起转，层级联动就对了！
 
 ### Step 3 · 最核心一步：把原点（Origin）放上铰链，让局部 `+Y` 轴对着转轴！
 **为什么很多人做完襟翼一动就飞到机翼外面去，或者歪着拧麻花？**  
@@ -59,15 +60,15 @@
    - 点视口右上角 **`Options` → 勾选 `Affect Only: Origins`**（只旋转坐标轴，不拖着网格一起乱转）。
    - 把局部坐标轴转到 **`+Y` 轴沿着刚才的铰链边方向**（可开轴向显示：`Object Properties -> Viewport Display -> Axes`）。
    - **千万记得把 `Options -> Affect Only: Origins` 取消勾选！**
-5. **现场验货**：把顶部坐标系切回 **`Local`**，选中你的 `flap_l` 或 `gear_l`，按 **`R` 然后按 `Y`** 拧两下——如果它像真飞机那样绕着铰链丝滑翻转不穿模，按下右键或 `Esc` 撤销恢复原位，这根轴就完美过关了！（详见 [Blender-铰链轴心与脚本动画防坑笔记.md](Blender-铰链轴心与脚本动画防坑笔记.md) 里的公式与矩阵技巧。）
+5. **现场验货**：把顶部坐标系切回 **`Local`**，选中你的 `flap_l` 或 `gear_l`，按 **`R` 然后按 `Y`** 拧两下。如果它像真飞机那样绕着铰链丝滑翻转不穿模，按下右键或 `Esc` 撤销恢复原位，这根轴就过关了！（详见 [Blender-铰链轴心与脚本动画防坑笔记.md](Blender-铰链轴心与脚本动画防坑笔记.md) 里的公式与矩阵技巧。）
 
 ### Step 4 · 打上 Dagor 骨骼开关与轮胎接地点（防变空气 & 防淹死）
 1. **本例给每个可动部件写 `animated_node:b = True`**：
-   - 在 dag4blend 的对象属性中设置并核对导出结果。本仓 [建模脚本](../../../mods/su47-original/stage-b-v4-su47/build_su47_v4_model.py) 的 `finish_mesh_obj` 写入 `obj.dagorprops["animated_node:b"]`。仅添加同名的普通自定义属性不保证插件会导出它。
+   - 在 `dag4blend` 的对象属性中设置并核对导出结果。本仓 [建模脚本](../../../mods/su47-original/stage-b-v4-su47/build_su47_v4_model.py) 的 `finish_mesh_obj` 写入 `obj.dagorprops["animated_node:b"]`。仅添加同名的普通自定义属性不保证插件会导出它。
    - 对照 [编译脚本](../../../mods/su47-original/stage-b-v4-su47/compile_and_pack_su47_v4.py) 搜索 `flap_l`，你会看到控制器如何把 `p_flaps` 关联到左右两个节点。
 2. **加 3 个轮胎接地碰撞点**：
    - 新建 3 个小六面体/八面体网格，分别命名为 `_ClipCGear`、`_ClipLGear`、`_ClipRGear`（放到 `_dm.dag` 损伤/碰撞模型文件里）。
-   - **致命红线**：在物体模式下**直接用 `obj.location` 把它们摆到前轮和左右主轮的最低接地点**（千万别把物体原点留在 `(0,0,0)` 只在编辑模式移动顶点，否则机库黑屏、机场出生变 `NaN` 当场沉底淹死！）。
+   - **关键要求**：在物体模式下**直接用 `obj.location` 把它们摆到前轮和左右主轮的最低接地点**（千万别把物体原点留在 `(0,0,0)` 只在编辑模式移动顶点，否则机库黑屏、机场出生变 `NaN` 瞬间沉底淹死！）。
 
 ### Step 5 · 导出 `.dag` 并交给 `daBuild` 编译
 1. 确保 `.folder.blk` 开启了 `all_animated:b=yes`、`all_animated_nodes:b=yes`、`reduceNodes:b=no`（完整示范见 [Dagor-dag4blend-安装与a2d动画导出指南.md](Dagor-dag4blend-安装与a2d动画导出指南.md)）。
@@ -77,7 +78,11 @@
 
 ## 二、对照源码 · `bpy` 属性示范 + `2.61` 可用 `.animTree.blk` 模板
 
+**下面两段示范分别管住导出前的 Blender 骨骼开关标记和 `daBuild` 编译时的 `.animTree.blk` 旋转参数映射。**
+
 ### 1. Python（`bpy`）核心几行示范（来自本仓 `2.61` 实机验证管线）
+
+下面这个函数用于在 Blender 自动化脚本里给可动零件和接地碰撞点写 `dag4blend` 专属 `dagorprops` 属性并强制刷新依赖图；运行导出前调用它能保住全部骨骼节点不被 `daBuild` 合并塌缩：
 
 ```python
 import bpy
@@ -173,7 +178,7 @@ AnimBlendCtrl{
 }
 ```
 
-> **提示**：如果你的机轮放下在地面时想“一格到位”，注意 `p_gear` 从 `0`（放下）到 `1`（收起）还是从 `1` 到 `0`——若试飞发现“机库里轮子缩进肚子、按 `G` 才放下来”，把 `kMul` 取反并在 Blender 里摆好收起姿态，或者加 `offset`/`kAdd`（或在 `paramsCtrl` / `animateNode` 分段）即可，**先拿一个方块当起落架上机按 `G` 看一眼方向，一分钟就测清**！
+> **提示**：如果你的机轮放下在地面时想“一格到位”，注意 `p_gear` 从 `0`（放下）到 `1`（收起）还是从 `1` 到 `0`。若试飞发现“机库里轮子缩进肚子、按 `G` 才放下来”，把 `kMul` 取反并在 Blender 里摆好收起姿态，或者加 `offset`/`kAdd`（或在 `paramsCtrl` / `animateNode` 分段）即可，**先拿一个方块当起落架上机按 `G` 看一眼方向，一分钟就测清**！
 
 ---
 

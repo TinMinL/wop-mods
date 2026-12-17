@@ -1,5 +1,7 @@
 # 空战 AI 编队飞行与 AC8 友军指令开发记录
 
+> **本页重点**：`air_wingman_ac8` 现已演进到 `0.6.4-mvp`，在不写死 `aces.exe` 内存偏移的前提下，跑通长机无线电指令、`SOFT_LOCK` 柔顺伴飞、独立离线设置弹窗与「敌机仇恨」围剿策略，并完成 `0.9.5`/`0.9.5+`/`0.9.6`/`0.9.6b` 适配校验。
+
 > **2026-12-12 文档核对** · [项目说明](package/air_wingman_ac8/README.md) 已对齐清单版本。下列哈希对应 12 月 7 日的旧构建。说明文件也在包中，重新打包会改变哈希。本轮未发新版。
 
 > **当前状态卡（2026-12-07） · `0.6.4-mvp` 已交付（适配 `0.9.5` / `0.9.5+` / `0.9.6` / `0.9.6b`）**
@@ -35,7 +37,7 @@
 | 归档 | 包内源文件 | VROMFS 目标路径 | 职责说明 |
 |---|---|---|---|
 | `game` | `files/game/mod_air_wingman_policy_common.das` | `game/es/mod_air_wingman_policy_common.das` | 共享纯逻辑模块（`module mod_air_wingman_policy_common shared`，无 ECS/引擎绑定）：5 种编队偏移表、安全优先级仲裁 `wingman_safety_owner`、速度投影与加力/减速板滞后 `wingman_speed_matching`、指令状态机 `wingman_step_order`。 |
-| `game` | `files/game/mod_air_wingman.das` | `game/es/mod_air_wingman.das` | 独立 ECS 系统 `wtoffline_air_wingman_es`（`[es(tag=server, after=wtoffline_air_participant_es)]`），在 0.25s 采样帧同步介入：执行安全优先退出、`offlineAirWingmanFormation` / `missionFighter` 切换、`unitMoveTo(follow_target=true, follow_offset=..., tas=true)`、加力/减速板闭环及 `HOLD_FIRE` / `useAuxWeapon` 门控。 |
+| `game` | `files/game/mod_air_wingman.das` | `game/es/mod_air_wingman.das` | 独立 ECS 系统 `wtoffline_air_wingman_es`（`[es(tag=server, after=wtoffline_air_participant_es)]`），在 0.25s 采样帧同步介入：执行安全优先退出、`offlineAirWingmanFormation` / `missionFighter` 切换、`unitMoveTo(follow_target=true, follow_offset=..., tas=true)`、加力/减速板自动收放及 `HOLD_FIRE` / `useAuxWeapon` 门控。 |
 | `gui` | `files/gui/mod_air_wingman_orders.nut` | `scripts/offline/mod_air_wingman_orders.nut` | AC8 指挥官模块：每 ~2s 读取 `air_wingman_ac8.json` 热开关与参数；挑选 1~3 名友军僚机（优先 `squadId == 1` 且偏好战斗机）；实现 6 大指令 + 队形轮换 + SP 武器开关；读取玩家 `wtoffline_air_ai__contact`；目标击毁/丢失 >10s 自动回退 `COVER_ME`；通过 `mpChatModel.onOfflineMessage` + `radioaudio.enqueue` 播报无线电。 |
 
 ### 1.3 精确文本补丁（`textPatches`，共 15 处，已在真实 2.61.0.11 档案核实 `count == 1`）
@@ -123,7 +125,7 @@
    - **原缺陷**：`preAirUpdate` 中只要任意 1 架僚机先完成返航重起飞（`!returning && airborne`），就把全局 `activeCommand` 改回 `CMD_COVER_ME`，导致一前一后返航的其他僚机中断或错过返航流程。
    - **修复**：引入 `rtbRequestedActors`（待发起）与 `rtbInProgressActors`（正在返航/落地补给/重起飞）及 `clearRtbTracking()`；逐机推进并在离场/阵亡时自动修剪陈旧键防死锁；仅当 `rtbRequestedActors.len() == 0 && rtbInProgressActors.len() == 0` 全部归队时才切回 `CMD_COVER_ME`；`postAirUpdate` 允许已先重起飞归队的单机先行切入 `phase = 9` 伴飞等待其余僚机。
 3. **补强 `.das` `unitMoveTo` 关键日志与局部子表热配置合并**
-   - `mod_air_wingman.das` 在关键 `unitMoveTo`（首次进入/指令变更/安全恢复/加力切换）打印 `WTOFFLINE wingman unitMoveTo actor=... slot=... tree=offlineAirWingmanFormation ab=... tgtTas=... dist=... aim=...`，与 `squad synced` -> `ecs sync (appliedPhase9=...)` -> `enter formation` -> `formation ... dist=...` 构成闭环证据链。
+   - `mod_air_wingman.das` 在关键 `unitMoveTo`（首次进入/指令变更/安全恢复/加力切换）打印 `WTOFFLINE wingman unitMoveTo actor=... slot=... tree=offlineAirWingmanFormation ab=... tgtTas=... dist=... aim=...`，与 `squad synced` -> `ecs sync (appliedPhase9=...)` -> `enter formation` -> `formation ... dist=...` 串成完整实机验证证据。
    - `mod_air_wingman_orders.nut:reloadConfig()` 新增 `SUBTABLE_MERGE_KEYS` 键级合并，支持局部只覆盖 `{"wingmanCount": 1, "rally": {"enableSafeTeleport": false}}` 而不丢失其余默认值。
 
 <details>
@@ -136,6 +138,8 @@
 
 ### 3.1 空战 Mod 单元测试 + 真实 2.61.0.11 基线拷贝端到端测试（10/10）
 
+运行下方单元测试集，校核编队策略、per-wingman 状态机以及在真实 `2.61.0.11` 副本上的 `install -> enable -> restore_all` 全流程字节还原：
+
 ```powershell
 D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -B -X utf8 -m unittest discover -s D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod\tests -v
 ```
@@ -146,12 +150,16 @@ D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -B -X utf8 -m u
 
 ### 3.2 `wop-script-mod-loader` 回归套件（13/13）
 
+随后跑一遍通用加载器自身 13 条回归测试，确认没有破坏叠包引擎或其它脚本模组的公共底座：
+
 ```powershell
 D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -B -X utf8 -m unittest discover -s D:\WarThunderOffline\wop-script-mod-loader\tests -v
 ```
 结果：`Ran 13 tests in 6.758s - OK`
 
 ### 3.3 分发 ZIP 打包、只读兼容性检查与游戏状态只读核验
+
+依次执行打单层包、针对源码目录与成品 ZIP 的两次只读 `check-compat` 检查，以及不改动盘面状态的 `status` 查询：
 
 ```powershell
 D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -B -X utf8 D:\WarThunderOffline\wop-script-mod-loader\projects\air-wingman-ac8-mod\tools\build_and_validate.py
@@ -208,7 +216,7 @@ D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -B -X utf8 D:\W
    - 分别测试亚音速平飞、9G 横滚急转、开加力俯冲与突然收油门：观察僚机是否超过 500m 开加力追赶、进入 150m 自动关加力、冲前 >60m 开减速板回落，无剧烈拉锯震荡或急滚转扎地。
 3. **Probe-A2（`useAuxWeapon=false` 导弹门控）**：
    - 带空空导弹的现代喷气机对局下测试 `T -> 7 -> 7. 禁用导弹 (Guns Only)`：在接敌时核实僚机仅使用机炮、不发射 IR/ARH 导弹；切回 `允许导弹` 后恢复正常发射。
-4. **AC8 六大指令与无线电回复闭环**：
+4. **AC8 六大指令与无线电回复清单**：
    - `FORM_UP`（`T->7->1`）：僚机收拢队形并停火，小队频道回复；
    - `ATTACK_TARGET`（`T->7->2`）：无目标锁定时拒绝并回复“未发现长机指定目标”，维持原指令；锁定敌机后发起攻击，目标阵亡或丢失 >10s 自动播报并切回 `COVER_ME`；
    - `COVER_ME`（`T->7->3`）：有敌机追尾长机（5 km 内）时优先拦截，无威胁时贴近长机伴飞；
@@ -220,6 +228,8 @@ D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe -B -X utf8 D:\W
 ---
 
 ## 5. 联合上机启用与一键回滚命令（管理员终端运行）
+
+下面这套管理员 PowerShell 命令依次完成空海两套剧本的联装启用、完整性复核与单停/全量无损回滚：
 
 ```powershell
 $PY = "D:\WarThunderOffline\WarThunderOffline\runtime\python\python.exe"
@@ -471,7 +481,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 - **Codex 查证**。 `2026_11_28_18_16_54__76116.clog` 解码后第 5221–5231 行和 `2026_11_28_18_14_06__84320.clog` 第 5470–5480 行，均报告 `setTm` 的第一参数为只读飞行模型。该错误使整份 `mod_air_wingman.das` 未加载，长机离地标志没有写入。两局均选出三架 J-16 并收到 `FORM_UP`，随后显示 `leader_ground`、`appliedPhase9=0`，全局没有编队飞控遥测。
 - **Codex 修复汇聚绑定**。从现成的可写 `UnitRef&` 访问 `as_fmw(aircraft.unit)`，与原版无人机入口一致。通过原有地形、距离及实体查询后再执行 `setTm` 和速度设置。替代引擎同时声明只读和可写两个绑定，用旧版本再次复现相同的 `30341`，用新版本实际执行变换和速度写入。完整模块也通过这些替代接口的独立编译。
 - **Codex 修复挂载记录**。最新一局有 1,458 条带 `SQRL` 前缀的 `weapon` 缺字段异常。0.3.4 同样存在该异常，同时有 732 条编队遥测。问题出在换机删除旧武器字段后，任务创建临时选了新挂载，而战斗观察的 `watchNativeBombing` 仍直接读取名单。现在用原版任务中的 `botWeapon` 为换机选对空预设，写回名单并在快照刷新后沿用。机种匹配且已有预设时保留已选挂载，缺字段时补上。Quirrel 验证了同机型、同机族、关闭匹配以及快照恢复四条路径。
-- **本轮验收证据**。空战 26/26、管理器 16/16、海战 15/15，共 57 项。源码目录通过 2.61.0.11 兼容检查，24 处全部命中首选锚点。空海源码目录同时启用的隔离副本读回两个战前及快照入口并复原三份档案。比对 0.4.0 归档确认飞控数学、行为树和默认配置逐字节一致。管理器只读盘点识别空战本地 0.4.1 源码和当前客户端 0.4.0。
+- **本轮验收证据**。空战 26/26、管理器 16/16、海战 15/15，共 57 项。源码目录通过 2.61.0.11 兼容检查，24 处全部命中首选锚点。空海源码目录同时启用的隔离副本读回两个战前及快照入口并复原三份档案。比对 0.4.0 归档确认飞控数学、行为树和默认配置逐字节一致。管理器只读清单核对识别空战本地 0.4.1 源码和当前客户端 0.4.0。
 - **接续**。在获准的测试客户端从管理器选择 0.4.1 本地源码目录。先查新 `.clog` 是否出现飞控已加载、`FORM_UP` 后 `appliedPhase9>0` 且 `watchNativeBombing` 无缺字段异常，再确认 `REJOIN → APPROACH → SOFT_LOCK` 与六科表现。 [管理器总记录](../../开发记录-脚本模组叠加器.md) · [海战复核](../naval-ai-overhaul-mod/开发记录-海战AI优化.md)
 
 收工结语：0.4.1-mvp 源码已修复并通过自动验收。当前两项原故障的消失和伴飞效果仍待真实客户端验证。正式游戏目录只读，旧的 0.4.0 ZIP 保留作历史证据，本轮没有生成新分发 ZIP。
@@ -578,7 +588,7 @@ $NAVAL_ZIP = "D:\WarThunderOffline\wop-script-mod-loader\projects\naval-ai-overh
 
 - **实机依据**。本机 `2026_11_29_10_49_26__129288.clog` 第 5275 行确认 0.4.10 的飞控加载，普通集合接管三架。491 条采样内无三架同时守位。八次自动汇聚均记 `rejoin_time`。其中 `ally_6_0` 在约 144–150 秒仍由 2.6 公里接近到约 2.0 公里。约 151 秒的 `ally_5_0` 同向超前约 1.2 公里且比长机快约 77 m/s，旧重编仍持续推高油门。
 - **Codex 实现**。远距截入、自然接近与守位用同一个轨迹控制器。槽位基于航迹方向和世界竖直方向，拐弯时槽位速度随同一航迹旋转。编队阶段持续使用已有的静默行为树，使接近时不会把转向交回原生跟随。油门与减速板用同一个目标速度，原有低表速、地形与安全汇聚入口保留。距离超过 1.2 公里时，原型每缩短至少 30 米更新距离记录并重置停滞计时。3.5 公里的距离汇聚独立判断。默认启用 `strongRejoin.trajectoryPrototype`，设为 `false` 可回到 0.4.10 路径进行对照。
-- **离线对照**。同向超前约 1.2 公里时，旧策略给高油门，原型能收油开板。持续接近时不触发 25 秒停滞汇聚。简化速度模型中，约 2G 持续转弯在第 10 秒后最大槽偏 2.68 米。90° 航向差的单机重编在 60 秒内自行接近槽位，最大距离约 1.80 公里。这两个闭环用例直接积分速度修正，未模拟原生飞行模型、真实舵效、近地气动或三机干扰。
+- **离线对照**。同向超前约 1.2 公里时，旧策略给高油门，原型能收油开板。持续接近时不触发 25 秒停滞汇聚。简化速度模型中，约 2G 持续转弯在第 10 秒后最大槽偏 2.68 米。90° 航向差的单机重编在 60 秒内自行接近槽位，最大距离约 1.80 公里。这两个仿真用例直接积分速度修正，未模拟原生飞行模型、真实舵效、近地气动或三机干扰。
 - **联合验证**。空战 40、加载器 16、海战 15 项通过。完整飞控脚本通过替代引擎编译检查。2.61.0.11 的空战 26、海战 15 个首选锚点全部命中。隔离副本双模组同启、四个飞控及海战脚本读回、重复启用和三份档案按哈希复原通过。 [加载器记录](../../开发记录-脚本模组叠加器.md)
 
 **收工结语**。0.4.11-mvp 源码原型与离线验证已完成。实机先确认 `trajectory=true`、`bindSent=0`，再观察平飞、小转弯和大转弯拉平后的自然归队。高过载全程紧跟、实机姿态与低空避险待验证。正式游戏目录未修改，未生成分发 ZIP。

@@ -1,7 +1,8 @@
 # 制作教学与技术参考
 
 > **维护者**：TinMinL ｜ **协作者**：阿末（`GSEMS`） ｜ **官方仓**：https://github.com/TinMinL/wop-mods  
-> **许可**：原创指南采用 **TinMinL NC-Copyleft v1.0**，第三方参考资料与协作者署名边界见 [../../NOTICE.md](../../NOTICE.md)。
+> **许可**：原创指南采用 **TinMinL NC-Copyleft v1.0**，第三方参考资料与协作者署名边界见 [../../NOTICE.md](../../NOTICE.md)。  
+> **本页重点**：按任务领域归档 WOP 升级排坑、Blender 原创建模动画、脚本兼容指南与协作者实战案例的总手册目录。
 
 [文档目录](../README.md) / 教学 · [已经报错](../troubleshooting/README.md) · [纠错复盘](../reviews/README.md)
 
@@ -27,7 +28,7 @@
 
 | 文档 | 一句话适用场景 |
 | --- | --- |
-| [2.61-原创3D模型与动画避坑手册.md](2.61-原创3D模型与动画避坑手册.md) | `dag4blend` 空槽补丁、紫黄棋盘格探针、`_n.tga` `RAGB` 原通道、`_Clip*Gear` 防 `NaN`、`animated_node` 骨骼铁律、`2.61` AnimGraph 删 `stateDesc` 与 `~~` 转义；**新增 §六 陆战 3D 拼装、骨骼 `CHANGE @ M` / 绕序对齐、`0.9.6` 工坊注入与 WT Live 迁移** |
+| [2.61-原创3D模型与动画避坑手册.md](2.61-原创3D模型与动画避坑手册.md) | `dag4blend` 空槽补丁、紫黄棋盘格探针、`_n.tga` `RAGB` 原通道、`_Clip*Gear` 防 `NaN`、`animated_node` 骨骼规则、`2.61` AnimGraph 删 `stateDesc` 与 `~~` 转义；**新增 §六 陆战 3D 拼装、骨骼 `CHANGE @ M` / 绕序对齐、`0.9.6` 工坊注入与 WT Live 迁移** |
 | [Blender 飞机动画系列](blender-aircraft-animation/README.md) | 从层级、铰链到 DAG 和 AnimTree。另有 [插件能力复盘](../reviews/README.md)。 |
 
 ## 三、脚本模组跨版本与工具调用
@@ -41,7 +42,7 @@
 | 文档 | 一句话适用场景 |
 | --- | --- |
 | [阿末（GSEMS）的技术索引](协作者阿末-GSEMS-贡献与技术检索.md) | [苏-37 座舱、动画与菜单排错](../troubleshooting/models.md#su37) · 九条跨载具排查经验 · 开发与交接参考 |
-| [WOP-0.9.5-载具模组开发与交接手册.md](WOP-0.9.5-载具模组开发与交接手册.md) | 阿末（`GSEMS`）工作区沉淀的 WOP `0.9.5` 载具开发、内构/观瞄/雷达与多 AI 交接通用参考标准 |
+| [WOP-0.9.5-载具模组开发与交接手册.md](WOP-0.9.5-载具模组开发与交接手册.md) | 阿末（`GSEMS`）工作区整理出的 WOP `0.9.5` 载具开发、内构/观瞄/雷达与多 AI 交接通用参考标准 |
 | [Su37-N012与R27EA技术审查及Su47互鉴报告.md](Su37-N012与R27EA技术审查及Su47互鉴报告.md) | 围绕 `Su-37` N012 雷达、`R-27EA` 挂架与 `Su-47` 的跨机型互鉴审查记录 |
 | [CFA44_X02A模型导入与挂架开发日志.md](CFA44_X02A模型导入与挂架开发日志.md) | 独立载具导入、自定义挂架槽位与武器挂点实操参考 |
 
